@@ -12,8 +12,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Quota piena, pre-iscrizione (segue il prezzo del corso) o personalizzata. */
 @SpringBootTest
@@ -97,6 +99,50 @@ class TipoQuotaTest {
             for (Long id : new Long[] {canto3, canto4, canto5}) {
                 pagamentoService.impostaQuota(canto.getId(), id, null, null);
             }
+            Corso ripristino = corsoService.findById(canto.getId());
+            ripristino.setPrezzoPreiscrizione(null);
+            corsoService.save(ripristino);
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = "SEGRETERIA")
+    void dirittoPreiscrizione_conLaQuotaPersonalizzata() {
+        Corso canto = canto();
+        Long allievoId = allievoService.findByUsername("allievo_canto3").orElseThrow().getId();
+        try {
+            // Senza quota personalizzata non si indica; senza prezzo di pre-iscrizione non si spunta
+            assertThrows(IllegalStateException.class,
+                () -> pagamentoService.impostaDirittoPreiscrizione(canto.getId(), allievoId, true));
+            pagamentoService.impostaQuota(canto.getId(), allievoId, new BigDecimal("450"), "fratelli");
+            assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
+            assertThrows(IllegalStateException.class,
+                () -> pagamentoService.impostaDirittoPreiscrizione(canto.getId(), allievoId, true));
+
+            canto.setPrezzoPreiscrizione(new BigDecimal("510"));
+            corsoService.save(canto);
+            pagamentoService.impostaDirittoPreiscrizione(canto.getId(), allievoId, true);
+            // Cambiando importo o motivo il diritto resta
+            pagamentoService.impostaQuota(canto.getId(), allievoId, new BigDecimal("440"), "fratelli");
+            Iscrizione iscrizione = pagamentoService.findIscrizione(canto.getId(), allievoId);
+            assertTrue(iscrizione.isDirittoPreiscrizione());
+            assertTrue(iscrizione.isPreiscritto());
+
+            // Tornando alla piena si toglie
+            pagamentoService.impostaTipoQuota(canto.getId(), allievoId, TipoQuota.PIENA);
+            assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
+            assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isDirittoPreiscrizione());
+
+            // Dalla pre-iscrizione alla personalizzata il diritto resta segnato
+            pagamentoService.impostaTipoQuota(canto.getId(), allievoId, TipoQuota.PREISCRIZIONE);
+            assertTrue(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
+            pagamentoService.impostaQuota(canto.getId(), allievoId, new BigDecimal("400"), "fratelli");
+            assertTrue(pagamentoService.findIscrizione(canto.getId(), allievoId).isDirittoPreiscrizione());
+            // Si può togliere a mano, e anche senza più il prezzo di pre-iscrizione
+            pagamentoService.impostaDirittoPreiscrizione(canto.getId(), allievoId, false);
+            assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
+        } finally {
+            pagamentoService.impostaQuota(canto.getId(), allievoId, null, null);
             Corso ripristino = corsoService.findById(canto.getId());
             ripristino.setPrezzoPreiscrizione(null);
             corsoService.save(ripristino);

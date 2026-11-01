@@ -64,6 +64,13 @@ public class Iscrizione {
     private TipoQuota tipoQuota;
 
     /**
+     * Con la quota personalizzata: l'allievo aveva diritto alla pre-iscrizione (l'ha fatta), anche se paga un'altra
+     * quota; {@code null} = no. Con le altre quote non conta (vedi {@link #isPreiscritto()}).
+     */
+    @Column(name = "diritto_preiscrizione")
+    private Boolean dirittoPreiscrizione;
+
+    /**
      * Gruppo del corso a cui appartiene il partecipante, che frequenta solo il giorno del gruppo; {@code null} =
      * tutti i giorni del corso. Si cambia con {@code CorsoService.assegnaGruppo}, che aggiorna le presenze delle
      * lezioni da fare.
@@ -218,6 +225,24 @@ public class Iscrizione {
 
     public void setTipoQuota(TipoQuota tipoQuota) {
         this.tipoQuota = tipoQuota;
+    }
+
+    /** Diritto alla pre-iscrizione salvato con la quota personalizzata ({@code false} se non indicato). */
+    public boolean isDirittoPreiscrizione() {
+        return Boolean.TRUE.equals(dirittoPreiscrizione);
+    }
+
+    public void setDirittoPreiscrizione(boolean dirittoPreiscrizione) {
+        this.dirittoPreiscrizione = dirittoPreiscrizione ? Boolean.TRUE : null;
+    }
+
+    /** Ha fatto la pre-iscrizione: quota di pre-iscrizione, oppure quota personalizzata con il diritto. */
+    public boolean isPreiscritto() {
+        return switch (getTipoQuota()) {
+            case PIENA -> false;
+            case PREISCRIZIONE -> true;
+            case PERSONALIZZATA -> isDirittoPreiscrizione();
+        };
     }
 
     /**

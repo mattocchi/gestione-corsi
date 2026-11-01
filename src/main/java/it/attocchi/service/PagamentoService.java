@@ -590,7 +590,8 @@ public class PagamentoService {
 
     /**
      * Imposta la quota personalizzata del partecipante, con la nota sul motivo; con {@code null} torna alla quota
-     * piena.
+     * piena. Passando dalla pre-iscrizione alla personalizzata il diritto alla pre-iscrizione resta segnato;
+     * tornando alla piena si toglie.
      */
     @Transactional
     public void impostaQuota(Long corsoId, Long allievoId, BigDecimal quota, String nota) {
@@ -598,6 +599,11 @@ public class PagamentoService {
             throw new IllegalArgumentException("La quota non può essere negativa");
         }
         Iscrizione iscrizione = iscrizione(corsoId, allievoId);
+        if (quota == null) {
+            iscrizione.setDirittoPreiscrizione(false);
+        } else if (iscrizione.getTipoQuota() == TipoQuota.PREISCRIZIONE) {
+            iscrizione.setDirittoPreiscrizione(true);
+        }
         iscrizione.setTipoQuota(quota != null ? TipoQuota.PERSONALIZZATA : TipoQuota.PIENA);
         iscrizione.setQuotaPersonalizzata(quota);
         iscrizione.setNotaQuota(quota != null && nota != null && !nota.isBlank() ? nota.trim() : null);
@@ -619,6 +625,23 @@ public class PagamentoService {
         iscrizione.setTipoQuota(tipo);
         iscrizione.setQuotaPersonalizzata(null);
         iscrizione.setNotaQuota(null);
+        iscrizione.setDirittoPreiscrizione(false);
+    }
+
+    /**
+     * Segna se il partecipante con la quota personalizzata aveva diritto alla pre-iscrizione. Si può segnare solo se
+     * il corso ha un prezzo di pre-iscrizione; togliere si può sempre.
+     */
+    @Transactional
+    public void impostaDirittoPreiscrizione(Long corsoId, Long allievoId, boolean diritto) {
+        Iscrizione iscrizione = iscrizione(corsoId, allievoId);
+        if (iscrizione.getTipoQuota() != TipoQuota.PERSONALIZZATA) {
+            throw new IllegalStateException("Il diritto alla pre-iscrizione si indica solo con la quota personalizzata");
+        }
+        if (diritto && !iscrizione.isDirittoPreiscrizione() && iscrizione.getCorso().getPrezzoPreiscrizione() == null) {
+            throw new IllegalStateException("Il corso non ha un prezzo di pre-iscrizione");
+        }
+        iscrizione.setDirittoPreiscrizione(diritto);
     }
 
     /**
