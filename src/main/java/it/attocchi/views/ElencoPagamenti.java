@@ -2,6 +2,7 @@ package it.attocchi.views;
 
 import it.attocchi.service.AnnoScolasticoService;
 import com.vaadin.flow.server.VaadinService;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
@@ -78,6 +79,8 @@ public class ElencoPagamenti extends VerticalLayout {
     private final ComboBox<Allievo> filtroAllievo = filtro("Tutti gli allievi", "Filtra per allievo", "w-52");
     private final ComboBox<Genitore> filtroGenitore = filtro("Tutti i genitori", "Filtra per genitore", "w-52");
     private final ComboBox<String> filtroAnno = filtro("Tutti gli anni", "Filtra per anno scolastico", "w-40");
+    /** {@code true} = solo chi ha fatto la pre-iscrizione, {@code false} = solo gli altri, vuoto = tutti. */
+    private final Select<Boolean> filtroPreiscrizione = new Select<>();
     private GridListDataView<RigaPagamento> righe;
 
     /**
@@ -106,6 +109,14 @@ public class ElencoPagamenti extends VerticalLayout {
         filtroPagamento.setValue(FiltroPagamento.TUTTI);
         filtroCorsi.addValueChangeListener(e -> applicaFiltri());
         filtroPagamento.addValueChangeListener(e -> applicaFiltri());
+        filtroPreiscrizione.setItems(Boolean.TRUE, Boolean.FALSE);
+        filtroPreiscrizione.setEmptySelectionAllowed(true);
+        filtroPreiscrizione.setEmptySelectionCaption("Pre-iscritti e no");
+        filtroPreiscrizione.setItemLabelGenerator(p -> p == null ? "Pre-iscritti e no"
+            : p ? "Solo pre-iscritti" : "Senza pre-iscrizione");
+        filtroPreiscrizione.setAriaLabel("Filtra per pre-iscrizione");
+        filtroPreiscrizione.addClassNames("w-48");
+        filtroPreiscrizione.addValueChangeListener(e -> applicaFiltri());
         filtroCorso.setItemLabelGenerator(c -> c.getNome() + " (" + c.getAnnoScolastico() + ")");
         filtroAllievo.setItemLabelGenerator(Allievo::getNomeCompleto);
         filtroGenitore.setItemLabelGenerator(Genitore::getNomeCompleto);
@@ -113,7 +124,7 @@ public class ElencoPagamenti extends VerticalLayout {
         HorizontalLayout filtri = new HorizontalLayout();
         filtri.addClassNames("flex-wrap w-full items-center");
         if (gestione) {
-            filtri.add(filtroCorsi, filtroCorso, filtroAllievo, filtroGenitore, filtroAnno);
+            filtri.add(filtroCorsi, filtroCorso, filtroAllievo, filtroGenitore, filtroAnno, filtroPreiscrizione);
         } else {
             filtroAllievo.setPlaceholder("Tutti i figli");
             filtroAllievo.setAriaLabel("Filtra per figlio");
@@ -156,6 +167,9 @@ public class ElencoPagamenti extends VerticalLayout {
             .setSortable(true);
         genitore.setVisible(gestione);
         euro("Quota", Situazione::quota);
+        // Chi ha fatto la pre-iscrizione (anche con una quota personalizzata), solo in gestione
+        grid.addComponentColumn(this::preiscritto).setHeader("Pre-iscrizione").setKey("preiscrizione")
+            .setWidth("9.5rem").setFlexGrow(0).setComparator(r -> r.iscrizione().isPreiscritto()).setVisible(gestione);
         euro("Pagato", Situazione::pagato);
         euro("Residuo", Situazione::residuo);
         grid.addComponentColumn(r -> StatoPagamentoUI.badge(r.situazione())).setHeader("Stato").setWidth("9rem").setFlexGrow(0)
@@ -169,11 +183,17 @@ public class ElencoPagamenti extends VerticalLayout {
             .campo("Gruppo", r -> gestione ? Formati.gruppo(r.iscrizione().getGruppo()) : null)
             .campo("Genitore", r -> gestione && r.genitore() != null ? r.genitore().getNomeCompleto() : null)
             .campo("Quota", r -> Formati.euro(r.situazione().quota()))
+            .campo("Pre-iscrizione", r -> gestione ? preiscritto(r) : null)
             .campo("Pagato", r -> Formati.euro(r.situazione().pagato()))
             .campo("Residuo", r -> Formati.euro(r.situazione().residuo()))
             .azioni(this::createAzioni)
             .applica();
         grid.setEmptyStateText("Nessun partecipante");
+    }
+
+    /** Badge "Pre-iscritto", o {@code null}. */
+    private Component preiscritto(RigaPagamento riga) {
+        return riga.iscrizione().isPreiscritto() ? StatoPagamentoUI.preiscritto() : null;
     }
 
     private Grid.Column<RigaPagamento> euro(String header, Function<Situazione, BigDecimal> valore) {
@@ -246,7 +266,8 @@ public class ElencoPagamenti extends VerticalLayout {
             && (filtroCorso.getValue() == null || filtroCorso.getValue().equals(r.corso()))
             && (filtroAllievo.getValue() == null || filtroAllievo.getValue().equals(r.allievo()))
             && (filtroGenitore.getValue() == null || filtroGenitore.getValue().equals(r.genitore()))
-            && (filtroAnno.getValue() == null || filtroAnno.getValue().equals(r.corso().getAnnoScolastico())));
+            && (filtroAnno.getValue() == null || filtroAnno.getValue().equals(r.corso().getAnnoScolastico()))
+            && (filtroPreiscrizione.getValue() == null || filtroPreiscrizione.getValue() == r.iscrizione().isPreiscritto()));
         aggiornaTotali(righe.getItems().toList());
     }
 

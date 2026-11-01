@@ -39,7 +39,7 @@ applica una quota personalizzata, per sapere chi ha fatto davvero la pre-iscrizi
 |---|---|---|---|---|---|
 | 1 | Campo `dirittoPreiscrizione` + `isPreiscritto()`; `PagamentoService`: `impostaDirittoPreiscrizione` (solo personalizzata, corso con prezzo di pre-iscrizione se si spunta), `impostaQuota` spunta passando da Pre-iscrizione e azzera tornando alla piena, `impostaTipoQuota` azzera; test | `entity/Iscrizione`, `service/PagamentoService`, `TipoQuotaTest` | `./mvnw test` | [x] | |
 | 2 | Casella nel dialog Quota e pagamenti; badge nella colonna Quota degli Iscritti; dati demo | `admin/QuotaPagamentiDialog`, `admin/PartecipantiCorso`, `DatiDemo`, `ViewAccessTest` | `./mvnw test` | [x] | |
-| 3 | Pagamenti: badge e filtro "Solo pre-iscritti"; riepilogo Iscritti: pre-iscritti per corso | `views/ElencoPagamenti`, `service/PagamentoService` (`IscrittiCorso`), `admin/RiepilogoIscrittiView`, test | `./mvnw test` | [ ] | |
+| 3 | Pagamenti: badge e filtro "Solo pre-iscritti"; riepilogo Iscritti: pre-iscritti per corso | `views/ElencoPagamenti`, `service/PagamentoService` (`IscrittiCorso`), `admin/RiepilogoIscrittiView`, test | `./mvnw test` | [x] | |
 | 4 | Conferma e ricevuta: riga "Pre-iscrizione effettuata entro i termini" | `service/DocumentiService`, `templates/importi.ftlh`, `DocumentiServiceTest` | `./mvnw test` | [ ] | F-2026-11-01/QUOTE.1 |
 | 5 | Guida dello staff, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo piano | `./mvnw test` | [ ] | |
 

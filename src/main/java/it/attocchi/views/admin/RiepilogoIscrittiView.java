@@ -103,6 +103,7 @@ public class RiepilogoIscrittiView extends VerticalLayout {
     private final FooterRow totale;
     private Grid.Column<Voce> colonnaNome;
     private Grid.Column<Voce> colonnaIscritti;
+    private Grid.Column<Voce> colonnaPreiscritti;
     private Grid.Column<Voce> colonnaQuota;
     private Grid.Column<Voce> colonnaPagato;
     private Grid.Column<Voce> colonnaResiduo;
@@ -161,6 +162,8 @@ public class RiepilogoIscrittiView extends VerticalLayout {
         colonnaIscritti = grid.addColumn(v -> v.isCorso() ? String.valueOf(v.corso().iscritti().size())
                 : v.isGruppo() ? String.valueOf(v.gruppo().iscritti().size()) : "")
             .setHeader("Iscritti").setWidth("6rem").setFlexGrow(0);
+        colonnaPreiscritti = grid.addComponentColumn(this::preiscritti).setHeader("Pre-iscritti")
+            .setWidth("9.5rem").setFlexGrow(0);
         colonnaQuota = euro("Da pagare", Situazione::quota, IscrittiCorso::quota);
         colonnaPagato = euro("Pagato", Situazione::pagato, IscrittiCorso::pagato);
         colonnaResiduo = euro("Residuo", Situazione::residuo, IscrittiCorso::residuo);
@@ -180,6 +183,7 @@ public class RiepilogoIscrittiView extends VerticalLayout {
             .campo("Gruppo", v -> v.isIscritto() && v.gruppo() == null ? giorni(v) : null)
             .campo("Iscritti", v -> v.isCorso() ? v.corso().iscritti().size() + " (" + saldati(v.corso()) + ")"
                 : v.isGruppo() ? v.gruppo().iscritti().size() : null)
+            .campo("Pre-iscritti", this::preiscrittiCard)
             .campo("Da pagare", v -> Formati.euro(v.importo(Situazione::quota, IscrittiCorso::quota)))
             .campo("Pagato", v -> Formati.euro(v.importo(Situazione::pagato, IscrittiCorso::pagato)))
             .campo("Residuo", v -> Formati.euro(v.importo(Situazione::residuo, IscrittiCorso::residuo)))
@@ -212,6 +216,20 @@ public class RiepilogoIscrittiView extends VerticalLayout {
             return voce.gruppo().gruppo() != null ? Formati.gruppo(voce.gruppo().gruppo()) : "Senza gruppo (tutti i giorni)";
         }
         return voce.iscritto().allievo().getNomeCompleto();
+    }
+
+    /** Numero di pre-iscritti del corso o del gruppo; badge "Pre-iscritto" sull'iscritto. */
+    private Component preiscritti(Voce voce) {
+        if (voce.isIscritto()) {
+            return voce.iscritto().iscrizione().isPreiscritto() ? StatoPagamentoUI.preiscritto() : new Span();
+        }
+        return new Span(String.valueOf(voce.isCorso() ? voce.corso().preiscritti()
+            : IscrittiCorso.preiscritti(voce.gruppo().iscritti())));
+    }
+
+    /** Come {@link #preiscritti(Voce)}, ma sulla card dell'iscritto solo se è pre-iscritto. */
+    private Component preiscrittiCard(Voce voce) {
+        return voce.isIscritto() && !voce.iscritto().iscrizione().isPreiscritto() ? null : preiscritti(voce);
     }
 
     private Component stato(Voce voce) {
@@ -334,6 +352,7 @@ public class RiepilogoIscrittiView extends VerticalLayout {
     private void aggiornaTotale() {
         List<IscrittiCorso> mostrati = corsiMostrati.stream().map(Voce::corso).toList();
         int iscritti = mostrati.stream().mapToInt(c -> c.iscritti().size()).sum();
+        long preiscritti = mostrati.stream().mapToLong(IscrittiCorso::preiscritti).sum();
         BigDecimal quota = somma(mostrati, IscrittiCorso::quota);
         BigDecimal pagato = somma(mostrati, IscrittiCorso::pagato);
         BigDecimal residuo = somma(mostrati, IscrittiCorso::residuo);
@@ -343,12 +362,13 @@ public class RiepilogoIscrittiView extends VerticalLayout {
         BigDecimal margine = somma(conTariffa, this::margine);
         totale.getCell(colonnaNome).setText("Totale (" + mostrati.size() + (mostrati.size() == 1 ? " corso)" : " corsi)"));
         totale.getCell(colonnaIscritti).setText(String.valueOf(iscritti));
+        totale.getCell(colonnaPreiscritti).setText(String.valueOf(preiscritti));
         totale.getCell(colonnaQuota).setText(Formati.euro(quota));
         totale.getCell(colonnaPagato).setText(Formati.euro(pagato));
         totale.getCell(colonnaResiduo).setText(Formati.euro(residuo));
         totale.getCell(colonnaCosto).setText(Formati.euro(costo));
         totale.getCell(colonnaMargine).setText(Formati.euro(margine));
-        totale.getCell(colonnaCard).setText("Totale: " + iscritti + " iscritti · da pagare " + Formati.euro(quota)
+        totale.getCell(colonnaCard).setText("Totale: " + iscritti + " iscritti (" + preiscritti + " pre-iscritti) · da pagare " + Formati.euro(quota)
             + " · pagato " + Formati.euro(pagato) + " · residuo " + Formati.euro(residuo)
             + " · costo insegnanti " + Formati.euro(costo) + " · margine previsto " + Formati.euro(margine));
     }

@@ -1084,7 +1084,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(riepilogo.getRow(corso + 1).isGruppo());
             assertEquals("Principianti – sab 10:00", riepilogo.getCellText(corso + 1, 0));
             assertEquals("1", riepilogo.getCellText(corso + 1, 4));
-            assertEquals("", riepilogo.getCellText(corso + 1, 5));
+            assertEquals("", riepilogo.getCellText(corso + 1, 6));
             assertEquals(allievo, riepilogo.getRow(corso + 2).iscritto().allievo());
             assertEquals("Principianti – sab 10:00", riepilogo.getCellText(corso + 2, 3));
             assertEquals("Senza gruppo (tutti i giorni)", riepilogo.getCellText(corso + 3, 0));
@@ -2317,16 +2317,16 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("Corso di Canto", grid.getCellText(0, 0));
             assertEquals("gio", grid.getCellText(0, 3));
             assertEquals("7", grid.getCellText(0, 4));
-            assertEquals("4.200,00 €", grid.getCellText(0, 5));
-            assertEquals("600,00 €", grid.getCellText(0, 6));
-            assertEquals("3.600,00 €", grid.getCellText(0, 7));
+            assertEquals("4.200,00 €", grid.getCellText(0, 6));
+            assertEquals("600,00 €", grid.getCellText(0, 7));
+            assertEquals("3.600,00 €", grid.getCellText(0, 8));
             // Preventivo: costo stimato dell'insegnante (30 lezioni × 7 allievi × 40 min a 25 €/h) e margine
-            assertEquals("3.500,00 €", grid.getCellText(0, 9));
-            assertEquals("700,00 €", grid.getCellText(0, 10));
-            assertEquals("", grid.getCellText(1, 9));
+            assertEquals("3.500,00 €", grid.getCellText(0, 10));
+            assertEquals("700,00 €", grid.getCellText(0, 11));
+            assertEquals("", grid.getCellText(1, 10));
             int riga = IntStream.range(1, 8).filter(r -> grid.getRow(r).iscritto().allievo().equals(allievo)).findFirst().orElseThrow();
-            assertEquals("600,00 €", grid.getCellText(riga, 6));
-            assertEquals("0,00 €", grid.getCellText(riga, 7));
+            assertEquals("600,00 €", grid.getCellText(riga, 7));
+            assertEquals("0,00 €", grid.getCellText(riga, 8));
             assertTrue(grid.getRow(8).isCorso());
             assertEquals("Corso di Chitarra", grid.getCellText(8, 0));
 
@@ -2343,6 +2343,38 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
         }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_vedeIPreiscrittiInPagamentiEIscritti() {
+        // Dati demo, Pianoforte 2026/2027: Alice Greco in pre-iscrizione, Nicolò Fontana con quota personalizzata e diritto
+        navigate(GestionePagamentiView.class);
+        var righe = test((Grid<RigaPagamento>) find(Grid.class).single());
+        test(filtro("Filtra per corso")).selectItem("Pianoforte (2026/2027)");
+        int nicolo = IntStream.range(0, righe.size())
+            .filter(r -> righe.getRow(r).allievo().getNomeCompleto().equals("Nicolò Fontana")).findFirst().orElseThrow();
+        assertEquals("Pre-iscritto", ((Badge) righe.getCellComponent(nicolo, "preiscrizione")).getText());
+        Select<Boolean> preiscrizione = find(Select.class).all().stream()
+            .filter(c -> "Filtra per pre-iscrizione".equals(c.getAriaLabel().orElse(null))).findFirst().orElseThrow();
+        preiscrizione.setValue(true);
+        assertEquals(List.of("Alice Greco", "Nicolò Fontana"), IntStream.range(0, righe.size())
+            .mapToObj(r -> righe.getRow(r).allievo().getNomeCompleto()).sorted().toList());
+        preiscrizione.setValue(false);
+        assertTrue(IntStream.range(0, righe.size()).noneMatch(r -> righe.getRow(r).iscrizione().isPreiscritto()));
+        assertTrue(righe.size() > 0);
+
+        // Iscritti: il numero dei pre-iscritti sulla riga del corso
+        navigate(RiepilogoIscrittiView.class);
+        var grid = new com.vaadin.flow.component.treegrid.TreeGridTester<>(
+            (com.vaadin.flow.component.treegrid.TreeGrid<RiepilogoIscrittiView.Voce>) find(com.vaadin.flow.component.treegrid.TreeGrid.class).single());
+        test(find(ComboBox.class).withPlaceholder("Tutti gli anni").single()).selectItem("2026/2027");
+        int pianoforte = IntStream.range(0, grid.size())
+            .filter(r -> grid.getRow(r).isCorso() && grid.getRow(r).corso().corso().getNome().equals("Pianoforte"))
+            .findFirst().orElseThrow();
+        assertEquals(2, grid.getRow(pianoforte).corso().preiscritti());
+        assertEquals("2", ((Span) grid.getCellComponent(pianoforte, 5)).getText());
     }
 
     @Test

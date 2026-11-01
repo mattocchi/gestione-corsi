@@ -235,6 +235,15 @@ public class PagamentoService {
         public long saldati() {
             return iscritti.stream().filter(r -> r.situazione().stato() == StatoPagamento.SALDATO).count();
         }
+
+        /** Iscritti che hanno fatto la pre-iscrizione (anche con una quota personalizzata). */
+        public long preiscritti() {
+            return preiscritti(iscritti);
+        }
+
+        public static long preiscritti(List<RigaPagamento> iscritti) {
+            return iscritti.stream().filter(r -> r.iscrizione().isPreiscritto()).count();
+        }
     }
 
     private static final Comparator<RigaPagamento> PER_ALLIEVO_E_CORSO = Comparator
