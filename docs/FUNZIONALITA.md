@@ -540,3 +540,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-10-31: in "Quota e pagamenti" una scelta a pulsanti Quota piena / Pre-iscrizione / Personalizzata (con importo e motivo solo per la personalizzata); Pre-iscrizione è disattivata con il motivo se il corso non ha il prezzo di pre-iscrizione. La scelta è salvata sull'iscrizione: con Pre-iscrizione la quota segue il prezzo del corso. All'avvio le quote personalizzate uguali al prezzo di pre-iscrizione, senza motivo o con motivo "pre-iscrizione", diventano Pre-iscrizione._
 * [x] verifica che nella stampa e conferma iscrizione non sia riportato nessuna informazione aggiuntiva se quota piena, o indicato quota pre-iscrizione come nota sulla quota, oppure la motivazione indicata se è una quota personalizzata _(completata 2026-10-31)_
   _Chiarimento 2026-10-31: conferma e ricevuta (email e PDF): quota piena nessuna riga in più; pre-iscrizione il listino barrato e "Sconto applicato (pre-iscrizione)"; personalizzata la stessa riga con il motivo scritto. Lo stesso nel riepilogo annuale, nel dettaglio pagamenti delle famiglie e nella colonna Quota degli Iscritti._
+
+## FUNZIONALITA del 01-11-2026
+
+### CONFERMA ISCRIZIONE
+
+* [ ] puoi aggiungere al footer della conferma ordine la parte rilevante dell'invito ad accedere con il per accedere in modo "rapido" ovvero imposta password ed entra che abbiamo fatto per l'invito agli utenti?
