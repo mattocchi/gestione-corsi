@@ -45,6 +45,7 @@ Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segn
 - *PDF*: anteprima in una nuova scheda o scarica.
 - *Invia per email*: mostra l'anteprima dell'email e la manda alla famiglia (o all'insegnante).
 - Scelto un corso: *Invia conferme di iscrizione a tutti* (anche dalla scheda *Iscritti* del corso).
+- Se chi riceve la conferma non è mai entrato nell'app, in fondo all'email trova il nome utente e il link *Imposta la password ed entra* (valido 30 giorni, come un invito): non serve mandargli anche l'invito.
 - *Riepilogo corsi*: stampa dei corsi attivi con gli iscritti, da inviare alla tua email.
 
 **[Cronologia](email-inviate)**: le email inviate e i documenti aperti dalle famiglie, con filtro per tipo e ricerca.
