@@ -33,7 +33,7 @@ con il link «Imposta la password ed entra», come nell'invito agli utenti.
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `LinkInvitoService`: crea il link d'invito (token, scadenza, `invitatoIl`), usato da `RecuperoPasswordService.invita` | `LinkInvitoService`, `RecuperoPasswordService` | `./mvnw test` | [ ] |
+| 1 | `LinkInvitoService`: crea il link d'invito (token, scadenza, `invitatoIl`), usato da `RecuperoPasswordService.invita` | `LinkInvitoService`, `RecuperoPasswordService` | `./mvnw test` | [x] |
 | 2 | Conferma: piede con nome utente/email e «Imposta la password ed entra» per chi non è mai entrato, link valido 30 giorni; anteprima con link d'esempio; test | `EmailService`, `DocumentiService`, `email/piede.ftlh`, `email/conferma.ftlh`, test | `./mvnw test` | [ ] |
 | 3 | Guida e CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw -q compile` | [ ] |
 

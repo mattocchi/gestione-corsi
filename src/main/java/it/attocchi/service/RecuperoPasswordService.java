@@ -55,11 +55,12 @@ public class RecuperoPasswordService {
     private final DocumentiService documentiService;
     private final RecuperoPasswordProperties proprieta;
     private final Environment environment;
+    private final LinkInvitoService linkInvitoService;
 
     public RecuperoPasswordService(UserRepository userRepository, RecuperoPasswordRepository recuperoPasswordRepository,
                                    PasswordEncoder passwordEncoder, EmailService emailService,
                                    DocumentiService documentiService, RecuperoPasswordProperties proprieta,
-                                   Environment environment) {
+                                   Environment environment, LinkInvitoService linkInvitoService) {
         this.userRepository = userRepository;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
         this.passwordEncoder = passwordEncoder;
@@ -67,6 +68,7 @@ public class RecuperoPasswordService {
         this.documentiService = documentiService;
         this.proprieta = proprieta;
         this.environment = environment;
+        this.linkInvitoService = linkInvitoService;
         if (environment.acceptsProfiles(Profiles.of("prod")) && proprieta.url().contains("localhost")) {
             log.warn("APP_URL non impostata: i link di recupero password punterebbero a {}", proprieta.url());
         }
@@ -152,7 +154,7 @@ public class RecuperoPasswordService {
         User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("Utente non trovato"));
         TipoInvito tipo = verificaInvito(user, username);
         return new AnteprimaInvito(tipo, user.getEmail(), oggettoInvito(tipo),
-            corpoInvito(user, tipo, proprieta.linkNuovaPassword("…")));
+            corpoInvito(user, tipo, linkInvitoService.esempio()));
     }
 
     /**
@@ -172,12 +174,7 @@ public class RecuperoPasswordService {
             user.setPassword(passwordEncoder.encode(nuovoToken()));
             log.info("Accesso di {} reimpostato da {}", user.getUsername(), username);
         }
-        String token = nuovoToken();
-        recuperoPasswordRepository.deleteByUserId(user.getId());
-        recuperoPasswordRepository.save(new RecuperoPassword(user, hash(token),
-            LocalDateTime.now().plusDays(VALIDITA_INVITO_GIORNI), true));
-        user.setInvitatoIl(LocalDateTime.now());
-        String link = proprieta.linkNuovaPassword(token);
+        String link = linkInvitoService.crea(user, VALIDITA_INVITO_GIORNI);
         var esito = emailService.inviaMessaggio(user.getEmail(), oggettoInvito(tipo), corpoInvito(user, tipo, link));
         if (esito == Esito.ERRORE) {
             throw new IllegalStateException("Invio dell'email non riuscito per " + user.getUsername());
@@ -293,7 +290,7 @@ public class RecuperoPasswordService {
         return nome.isEmpty() ? user.getUsername() : nome;
     }
 
-    private static String nuovoToken() {
+    static String nuovoToken() {
         byte[] byteCasuali = new byte[32];
         RANDOM.nextBytes(byteCasuali);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(byteCasuali);
