@@ -2455,7 +2455,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
         SegmentedControl<Festivita.Tipo> tipo = find(SegmentedControl.class).single();
         test(tipo.getPulsante(Festivita.Tipo.DATE)).click();
         test(find(TextField.class).withLabel("Nome").single()).setValue("Ponte di prova");
-        LocalDate ponte = LocalDate.now().plusYears(3);
+        // Data fissa non festiva (oggi + 3 anni il 1° novembre cadrebbe su Ognissanti)
+        LocalDate ponte = LocalDate.of(LocalDate.now().getYear() + 3, 10, 14);
         test(find(DatePicker.class).withLabel("Dal").single()).setValue(ponte);
         test(find(Button.class).withText("Salva").single()).click();
 
