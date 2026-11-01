@@ -14,6 +14,7 @@ import it.attocchi.repository.InvioEmailRepository;
 import it.attocchi.repository.IscrizioneRepository;
 import it.attocchi.repository.PagamentoRepository;
 import it.attocchi.repository.UserRepository;
+import it.attocchi.service.DocumentiService.Accesso;
 import it.attocchi.service.DocumentiService.Pdf;
 import it.attocchi.service.RiepilogoCorsiService.RiepilogoCorsi;
 import it.attocchi.views.Formati;
@@ -75,6 +76,9 @@ public class EmailService {
     public record EsitoTest(Esito esito, String oggetto, String errore) {
     }
 
+    /** Giorni di validità del link per impostare la password nel piede della conferma di iscrizione. */
+    public static final int VALIDITA_LINK_CONFERMA_GIORNI = 30;
+
     private final PagamentoService pagamentoService;
     private final DocumentiService documentiService;
     private final IscrizioneRepository iscrizioneRepository;
@@ -84,13 +88,15 @@ public class EmailService {
     private final ObjectProvider<JavaMailSender> mailSender;
     private final MailProperties mail;
     private final LetteraIncaricoService letteraIncaricoService;
+    private final LinkInvitoService linkInvitoService;
 
     public EmailService(PagamentoService pagamentoService, DocumentiService documentiService,
                         IscrizioneRepository iscrizioneRepository, PagamentoRepository pagamentoRepository,
                         InvioEmailRepository invioEmailRepository, UserRepository userRepository,
                         ObjectProvider<JavaMailSender> mailSender, MailProperties mail,
-                        LetteraIncaricoService letteraIncaricoService) {
+                        LetteraIncaricoService letteraIncaricoService, LinkInvitoService linkInvitoService) {
         this.letteraIncaricoService = letteraIncaricoService;
+        this.linkInvitoService = linkInvitoService;
         this.pagamentoService = pagamentoService;
         this.documentiService = documentiService;
         this.iscrizioneRepository = iscrizioneRepository;
@@ -197,8 +203,36 @@ public class EmailService {
         invio.setAllegato(documentiService.nomeFile(tipo, iscrizione));
         invio.setInviatoDa(username);
 
-        return spedisciERegistra(invio, () -> documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome()),
+        Accesso accesso = accesso(tipo, iscrizione, false);
+        InvioEmail registrato = spedisciERegistra(invio,
+            () -> documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome(), accesso),
             () -> documentiService.documentoPdf(tipo, corsoId, allievoId));
+        if (accesso != null && accesso.primoAccesso() && registrato.getEsito() == Esito.SIMULATA) {
+            log.info("Link d'accesso nella conferma per {} (invio simulato): {}", accesso.username(), accesso.link());
+        }
+        return registrato;
+    }
+
+    /**
+     * Accesso del destinatario per il piede della conferma di iscrizione (null per gli altri documenti): a chi non è
+     * mai entrato ({@link RecuperoPasswordService#invitabile}) un nuovo link d'invito valido
+     * {@link #VALIDITA_LINK_CONFERMA_GIORNI} giorni, che annulla i precedenti ({@code esempio}: link d'esempio per
+     * l'anteprima, senza creare nulla).
+     */
+    private Accesso accesso(TipoDocumento tipo, Iscrizione iscrizione, boolean esempio) {
+        if (tipo != TipoDocumento.CONFERMA_ISCRIZIONE) {
+            return null;
+        }
+        User user = utenteDestinatario(iscrizione.getAllievo()).orElse(null);
+        if (user == null || !RecuperoPasswordService.invitabile(user)) {
+            return Accesso.GIA_ENTRATO;
+        }
+        // L'email vale per entrare solo se è di un unico account (UserDetailsServiceImpl)
+        String email = user.getEmail().strip();
+        boolean emailUnica = userRepository.findByEmailIgnoreCase(email).size() == 1;
+        String link = esempio ? linkInvitoService.esempio()
+            : linkInvitoService.crea(user, VALIDITA_LINK_CONFERMA_GIORNI);
+        return Accesso.primo(user.getUsername(), emailUnica ? email : null, link, VALIDITA_LINK_CONFERMA_GIORNI);
     }
 
     /** Corpo e PDF di un invio, calcolati solo al momento di spedire (un errore diventa l'esito dell'invio). */
@@ -437,7 +471,7 @@ public class EmailService {
         Iscrizione iscrizione = pagamentoService.findIscrizione(corsoId, allievoId);
         Destinatario destinatario = verificaInviabile(tipo, iscrizione);
         return new Anteprima(destinatario, oggetto(tipo, iscrizione),
-            documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome()),
+            documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome(), accesso(tipo, iscrizione, true)),
             documentiService.nomeFile(tipo, iscrizione), documentiService.documentoPdf(tipo, corsoId, allievoId));
     }
 
@@ -531,8 +565,9 @@ public class EmailService {
         invio.setCorsoNome(iscrizione.getCorso().getNome());
         invio.setAllievoId(allievoId);
         invio.setAllievoNome(iscrizione.getAllievo().getNomeCompleto());
-        return spedisciERegistra(invio, () -> documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome()),
-            pdf::contenuto);
+        // Chi si invia il documento è già entrato: nel piede solo il link all'Area Corsi
+        return spedisciERegistra(invio, () -> documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome(),
+            tipo == TipoDocumento.CONFERMA_ISCRIZIONE ? Accesso.GIA_ENTRATO : null), pdf::contenuto);
     }
 
     /** Come {@link #inviaAMe} per il riepilogo annuale del genitore ({@code genitoreId}) o dell'allievo adulto. */
@@ -665,6 +700,15 @@ public class EmailService {
             return Optional.of(new Destinatario(allievo.getNomeCompleto(), allievo.getUser().getEmail().strip()));
         }
         return Optional.empty();
+    }
+
+    /** Account del destinatario dei documenti dell'allievo, scelto come {@link #destinatarioDi}. */
+    private static Optional<User> utenteDestinatario(Allievo allievo) {
+        Genitore genitore = allievo.getGenitore();
+        if (genitore != null && genitore.getUser() != null && conEmail(genitore.getUser())) {
+            return Optional.of(genitore.getUser());
+        }
+        return Optional.ofNullable(allievo.getUser()).filter(EmailService::conEmail);
     }
 
     private static boolean conEmail(User user) {

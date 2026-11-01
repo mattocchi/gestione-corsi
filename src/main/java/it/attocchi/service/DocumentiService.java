@@ -634,9 +634,39 @@ public class DocumentiService {
 
     /** Corpo HTML dell'email che accompagna il documento; {@code saluto} è il nome del destinatario. */
     public String emailHtml(TipoDocumento tipo, Long corsoId, Long allievoId, String saluto) {
+        return emailHtml(tipo, corsoId, allievoId, saluto, null);
+    }
+
+    /**
+     * Come {@link #emailHtml(TipoDocumento, Long, Long, String)}, con nel piede l'accesso del destinatario
+     * ({@code null} = piede generico, con il suggerimento per il primo accesso).
+     */
+    public String emailHtml(TipoDocumento tipo, Long corsoId, Long allievoId, String saluto, Accesso accesso) {
         Map<String, Object> modello = modello(conDati(pagamentoService.ricevuta(corsoId, allievoId), tipo));
         modello.put("saluto", saluto);
+        if (accesso != null) {
+            modello.put("accesso", Map.of("primo", accesso.primoAccesso(), "username", testo(accesso.username()),
+                "email", testo(accesso.email()), "link", testo(accesso.link()), "giorni", accesso.giorni()));
+        }
         return render("email/" + tipo.getTemplate() + ".ftlh", modello);
+    }
+
+    /**
+     * Accesso all'Area Corsi del destinatario per il piede dell'email: chi non è mai entrato ({@link #primo}) trova con
+     * cosa entrare ({@code email} null se è di più account e non basta) e il link per impostare la password, valido
+     * {@code giorni} giorni; chi è già entrato ({@link #GIA_ENTRATO}) solo il link all'Area Corsi.
+     */
+    public record Accesso(String username, String email, String link, int giorni) {
+
+        public static final Accesso GIA_ENTRATO = new Accesso(null, null, null, 0);
+
+        public static Accesso primo(String username, String email, String link, int giorni) {
+            return new Accesso(username, email, link, giorni);
+        }
+
+        public boolean primoAccesso() {
+            return link != null;
+        }
     }
 
     /** Corpo HTML di prova del template, compilato con i dati fittizi di {@link #ricevutaEsempio()}. */

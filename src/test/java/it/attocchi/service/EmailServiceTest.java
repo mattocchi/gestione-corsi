@@ -7,7 +7,11 @@ import it.attocchi.entity.InvioEmail.Esito;
 import it.attocchi.entity.MetodoPagamento;
 import it.attocchi.entity.Pagamento;
 import it.attocchi.entity.TipoDocumento;
+import it.attocchi.entity.RecuperoPassword;
+import it.attocchi.entity.User;
 import it.attocchi.repository.InvioEmailRepository;
+import it.attocchi.repository.RecuperoPasswordRepository;
+import it.attocchi.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,9 +54,17 @@ class EmailServiceTest {
     @Autowired
     private GenitoreService genitoreService;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private RecuperoPasswordRepository recuperoPasswordRepository;
+
     @AfterEach
     void pulisci() {
         invioEmailRepository.deleteAll();
+        // Link d'accesso creati dalle conferme a chi non è mai entrato
+        recuperoPasswordRepository.deleteAll();
     }
 
     @Test
@@ -103,8 +116,8 @@ class EmailServiceTest {
             allievo.getId(), "segreteria");
         assertEquals("genitore3@example.com", anteprima.destinatario().email());
         assertEquals("Conferma di iscrizione – Corso di Canto 2024/2025 – Allievo Canto3", anteprima.oggetto());
-        assertEquals(documentiService.emailHtml(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(),
-            anteprima.destinatario().nome()), anteprima.corpoHtml());
+        assertTrue(anteprima.corpoHtml().contains("confermiamo l'iscrizione di <strong>Allievo Canto3</strong>"),
+            anteprima.corpoHtml());
         assertTrue(anteprima.allegato().endsWith(".pdf"));
         assertTrue(anteprima.pdf().length > 0);
         // In fondo il link all'Area Corsi (app.url) per documenti e pagamenti
@@ -117,6 +130,84 @@ class EmailServiceTest {
             () -> emailService.anteprima(TipoDocumento.RICEVUTA, canto.getId(), allievo.getId(), "segreteria"));
         assertThrows(IllegalStateException.class,
             () -> emailService.anteprima(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(), "insegnante1"));
+    }
+
+    @Test
+    void conferma_aChiNonEMaiEntrato_linkPerImpostareLaPasswordEdEntrare() {
+        Corso canto = canto();
+        Allievo allievo = allievoService.findByUsername("allievo_canto3").orElseThrow();
+        User genitore = userRepository.findByUsername("genitore3").orElseThrow();
+        LocalDateTime ultimoAccesso = genitore.getUltimoAccesso();
+        LocalDateTime invitatoIl = genitore.getInvitatoIl();
+        try {
+            genitore.setUltimoAccesso(null);
+            genitore.setInvitatoIl(null);
+            userRepository.save(genitore);
+
+            // Anteprima: link d'esempio, nessun link creato
+            String corpo = emailService.anteprima(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(),
+                "segreteria").corpoHtml();
+            assertTrue(corpo.contains("Imposta la password ed entra"), corpo);
+            assertTrue(corpo.contains("il nome utente <strong>genitore3</strong>"), corpo);
+            assertTrue(corpo.contains("nuova-password?token="), corpo);
+            assertTrue(corpo.contains("entro 30 giorni"), corpo);
+            assertFalse(corpo.contains("Primo accesso?"), corpo);
+            assertTrue(linkDi(genitore).isEmpty());
+
+            // Invio: nuovo link d'invito valido 30 giorni e data dell'invito aggiornata
+            assertEquals(Esito.SIMULATA, emailService.invia(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(),
+                allievo.getId(), "segreteria").getEsito());
+            List<RecuperoPassword> link = linkDi(genitore);
+            assertEquals(1, link.size());
+            assertTrue(link.getFirst().isInvito());
+            assertTrue(link.getFirst().getScadenza().isAfter(LocalDateTime.now().plusDays(29)));
+            assertTrue(link.getFirst().getScadenza().isBefore(LocalDateTime.now().plusDays(31)));
+            assertNotNull(userRepository.findByUsername("genitore3").orElseThrow().getInvitatoIl());
+
+            // Un secondo invio annulla il link precedente: ne vale uno per volta
+            emailService.invia(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(), "segreteria");
+            List<RecuperoPassword> nuovi = linkDi(genitore);
+            assertEquals(1, nuovi.size());
+            assertFalse(nuovi.getFirst().getTokenHash().equals(link.getFirst().getTokenHash()));
+
+        } finally {
+            recuperoPasswordRepository.deleteAll(linkDi(genitore));
+            User ripristino = userRepository.findByUsername("genitore3").orElseThrow();
+            ripristino.setUltimoAccesso(ultimoAccesso);
+            ripristino.setInvitatoIl(invitatoIl);
+            userRepository.save(ripristino);
+        }
+    }
+
+    @Test
+    void conferma_aChiEGiaEntrato_soloIlLinkAllAreaCorsi() {
+        Corso canto = canto();
+        Allievo allievo = allievoService.findByUsername("allievo_canto3").orElseThrow();
+        User genitore = userRepository.findByUsername("genitore3").orElseThrow();
+        LocalDateTime ultimoAccesso = genitore.getUltimoAccesso();
+        try {
+            genitore.setUltimoAccesso(LocalDateTime.now());
+            userRepository.save(genitore);
+
+            String corpo = emailService.anteprima(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(),
+                "segreteria").corpoHtml();
+            assertTrue(corpo.contains("nell'Area Corsi"), corpo);
+            assertFalse(corpo.contains("Imposta la password ed entra"), corpo);
+            assertFalse(corpo.contains("Primo accesso?"), corpo);
+
+            emailService.invia(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(), "segreteria");
+            assertTrue(linkDi(genitore).isEmpty());
+        } finally {
+            User ripristino = userRepository.findByUsername("genitore3").orElseThrow();
+            ripristino.setUltimoAccesso(ultimoAccesso);
+            userRepository.save(ripristino);
+        }
+    }
+
+    private List<RecuperoPassword> linkDi(User user) {
+        return recuperoPasswordRepository.findAll().stream()
+            .filter(link -> link.getUser().getId().equals(user.getId()))
+            .toList();
     }
 
     @Test

@@ -34,7 +34,8 @@ con il link «Imposta la password ed entra», come nell'invito agli utenti.
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `LinkInvitoService`: crea il link d'invito (token, scadenza, `invitatoIl`), usato da `RecuperoPasswordService.invita` | `LinkInvitoService`, `RecuperoPasswordService` | `./mvnw test` | [x] |
-| 2 | Conferma: piede con nome utente/email e «Imposta la password ed entra» per chi non è mai entrato, link valido 30 giorni; anteprima con link d'esempio; test | `EmailService`, `DocumentiService`, `email/piede.ftlh`, `email/conferma.ftlh`, test | `./mvnw test` | [ ] |
+| 2 | Conferma: piede con nome utente/email e «Imposta la password ed entra» per chi non è mai entrato, link valido 30 giorni; anteprima con link d'esempio; test | `EmailService`, `DocumentiService`, `email/piede.ftlh`, test | `./mvnw test` (unico errore preesistente, passo 2.1) | [x] |
+| 2.1 | Test festività: il "ponte" a oggi + 3 anni cade su una festività nazionale quando oggi è festa (1° novembre), usare una data fissa non festiva | `ViewAccessTest` | `./mvnw test` | [ ] |
 | 3 | Guida e CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw -q compile` | [ ] |
 
 ## Fuori ambito
