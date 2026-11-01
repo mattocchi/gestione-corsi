@@ -1,6 +1,6 @@
 <#-- Importi di conferma e ricevuta, uguali nell'email e nel PDF: con uno sconto (o maggiorazione) il prezzo di
-     listino barrato e la variazione con il motivo, poi le opzioni aggiuntive attive (es. il kit) e la quota dovuta in
-     evidenza.
+     listino barrato e la variazione con il motivo (e, con una quota personalizzata a chi aveva diritto alla
+     pre-iscrizione, la riga che lo dice), poi le opzioni aggiuntive attive (es. il kit) e la quota dovuta in evidenza.
      XHTML ben formato (lo usa anche OpenHTMLtoPDF); con email=true gli stili sono in linea per i client di posta. -->
 <#macro blocco email=false>
 <#if email>
@@ -9,6 +9,9 @@
   <#if importi.conVariazione>
   <tr><td style="${cella} color: #555;">Prezzo di listino del corso</td><td style="text-align: right; color: #555;"><s>${importi.listino}</s></td></tr>
   <tr><td style="${cella} color: #555;">${importi.etichettaVariazione}</td><td style="text-align: right; color: #555;">${importi.variazione}</td></tr>
+  </#if>
+  <#if importi.preiscrizioneEffettuata>
+  <tr><td colspan="2" style="${cella} color: #555;">Pre-iscrizione effettuata entro i termini</td></tr>
   </#if>
   <#if importi.conOpzioni>
   <#if !importi.conVariazione>
@@ -28,6 +31,9 @@
   <tr class="listino"><td>Prezzo di listino del corso</td><td class="valore"><s>${importi.listino}</s></td></tr>
   <tr class="listino"><td>${importi.etichettaVariazione}</td><td class="valore">${importi.variazione}</td></tr>
   </#if>
+  <#if importi.preiscrizioneEffettuata>
+  <tr class="listino"><td colspan="2">Pre-iscrizione effettuata entro i termini</td></tr>
+  </#if>
   <#if importi.conOpzioni>
   <#if !importi.conVariazione>
   <tr class="listino"><td>Quota del corso</td><td class="valore">${importi.quotaCorso}</td></tr>
@@ -36,7 +42,7 @@
   <tr class="listino"><td>Opzione: ${opzione.descrizione}</td><td class="valore">${opzione.importo}</td></tr>
   </#list>
   </#if>
-  <tr class="evidenza<#if importi.conVariazione || importi.conOpzioni> separa</#if>"><td>QUOTA DOVUTA</td><td class="valore">${importi.quota}</td></tr>
+  <tr class="evidenza<#if importi.conVariazione || importi.conOpzioni || importi.preiscrizioneEffettuata> separa</#if>"><td>QUOTA DOVUTA</td><td class="valore">${importi.quota}</td></tr>
   <tr><td class="normale">Già pagato</td><td class="valore normale">${importi.pagato}</td></tr>
   <tr class="evidenza"><td>DA PAGARE</td><td class="valore">${importi.residuo}</td></tr>
 </table>

@@ -137,11 +137,16 @@ class DocumentiServiceTest {
 
     @Test
     void conferma_suUnaSolaPaginaAncheConScontoGenitoreEBonifico() throws IOException {
-        // Il caso più lungo: sconto con motivo (listino, sconto e nota), due opzioni aggiuntive, genitore, IBAN, rate e regole
+        // Il caso più lungo: sconto con motivo (listino, sconto e nota), pre-iscrizione effettuata, due opzioni
+        // aggiuntive, genitore, IBAN, rate e regole
         Iscrizione iscrizione = iscrizione();
         Long corsoId = iscrizione.getCorso().getId();
         Long allievoId = iscrizione.getAllievo().getId();
+        it.attocchi.entity.Corso conPreiscrizione = corsoService.findById(corsoId);
+        conPreiscrizione.setPrezzoPreiscrizione(new BigDecimal("510.00"));
+        corsoService.save(conPreiscrizione);
         pagamentoService.impostaQuota(corsoId, allievoId, new BigDecimal("450"), "fratelli iscritti allo stesso corso");
+        pagamentoService.impostaDirittoPreiscrizione(corsoId, allievoId, true);
         corsoService.salva(corsoService.findById(corsoId), List.of(
             new it.attocchi.entity.OpzioneCorso(null, "Kit strumentario", new BigDecimal("30")),
             new it.attocchi.entity.OpzioneCorso(null, "Gita di fine corso", new BigDecimal("15"))));
@@ -161,10 +166,12 @@ class DocumentiServiceTest {
             // Le opzioni dopo lo sconto, comprese nella quota dovuta: 450 + 30 + 15
             assertTrue(testo.contains("Opzione: Kit strumentario +30,00 €"), testo);
             assertTrue(testo.contains("Opzione: Gita di fine corso +15,00 €"), testo);
+            assertTrue(testo.contains("Pre-iscrizione effettuata entro i termini"), testo);
             assertTrue(testo.contains("QUOTA DOVUTA 495,00 €"), testo);
             // Anche nell'email
             String email = documentiService.emailHtml(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId, "Genitore");
             assertTrue(email.contains("Opzione: Kit strumentario"), email);
+            assertTrue(email.contains("Pre-iscrizione effettuata entro i termini"), email);
 
             // Senza sconto la quota del corso, a cui si sommano le opzioni
             pagamentoService.impostaQuota(corsoId, allievoId, null, null);
@@ -176,6 +183,9 @@ class DocumentiServiceTest {
             pagamentoService.impostaQuota(corsoId, allievoId, null, null);
             corsoService.opzioni(corsoId).forEach(o -> corsoService.impostaOpzione(corsoId, allievoId, o.getId(), false));
             opzioneCorsoRepository.deleteAll(opzioneCorsoRepository.findByCorsoIdOrderById(corsoId));
+            it.attocchi.entity.Corso ripristino = corsoService.findById(corsoId);
+            ripristino.setPrezzoPreiscrizione(null);
+            corsoService.save(ripristino);
         }
     }
 
@@ -230,6 +240,7 @@ class DocumentiServiceTest {
             assertTrue(testo.contains("Sconto applicato (fratelli) -150,00 €"), testo);
             assertTrue(testo.contains("QUOTA DOVUTA 450,00 €"), testo);
             assertFalse(testo.contains("solo un riferimento"), testo);
+            assertFalse(testo.contains("Pre-iscrizione effettuata"), testo);
 
             String email = documentiService.emailHtml(TipoDocumento.RICEVUTA, corsoId, allievoId, "Mario Rossi");
             assertTrue(email.contains("<s>600,00 €</s>"));
@@ -254,12 +265,23 @@ class DocumentiServiceTest {
             assertTrue(pdf.contains("Sconto applicato (pre-iscrizione) -90,00 €"), pdf);
             assertTrue(pdf.contains("QUOTA DOVUTA 510,00 €"), pdf);
 
+            // Personalizzata uguale al listino a chi aveva diritto alla pre-iscrizione: solo la riga della pre-iscrizione
+            pagamentoService.impostaQuota(corsoId, allievoId, new BigDecimal("600"), null);
+            pagamentoService.impostaDirittoPreiscrizione(corsoId, allievoId, true);
+            String diritto = testo(documentiService.documentoPdf(TipoDocumento.RICEVUTA, corsoId, allievoId))
+                .replaceAll("\\s+", " ");
+            assertTrue(diritto.contains("Pre-iscrizione effettuata entro i termini"), diritto);
+            assertFalse(diritto.contains("Sconto"), diritto);
+            assertTrue(documentiService.emailHtml(TipoDocumento.RICEVUTA, corsoId, allievoId, "Mario Rossi")
+                .contains("Pre-iscrizione effettuata entro i termini"));
+
             // Quota piena: nessuna riga in più
             pagamentoService.impostaTipoQuota(corsoId, allievoId, TipoQuota.PIENA);
             String piena = testo(documentiService.documentoPdf(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId))
                 .replaceAll("\\s+", " ");
             assertFalse(piena.contains("Prezzo di listino"), piena);
             assertFalse(piena.contains("Sconto"), piena);
+            assertFalse(piena.contains("Pre-iscrizione effettuata"), piena);
             assertTrue(piena.contains("QUOTA DOVUTA 600,00 €"), piena);
         } finally {
             pagamentoService.impostaQuota(corsoId, allievoId, null, null);
