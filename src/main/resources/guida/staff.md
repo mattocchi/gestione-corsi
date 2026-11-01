@@ -35,7 +35,8 @@ Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segn
 ## Economia
 
 **[Pagamenti](pagamenti)**: quote e pagamenti di tutti i partecipanti, per stato del pagamento (schede) e per corso, allievo, genitore e anno.
-- *Aggiungi pagamento* (icona +) registra una rata; *Quota e pagamenti* (icona €) sceglie *Quota piena*, *Pre-iscrizione* (il prezzo del corso, se c'è) o *Personalizzata* con importo e motivo. Conferma e ricevuta riportano lo sconto con "pre-iscrizione" o il motivo; con la quota piena nessuna riga in più.
+- *Aggiungi pagamento* (icona +) registra una rata; *Quota e pagamenti* (icona €) sceglie *Quota piena*, *Pre-iscrizione* (il prezzo del corso, se c'è) o *Personalizzata* con importo e motivo. Con la personalizzata spunta *Aveva diritto alla pre-iscrizione* per chi l'ha fatta (già spuntata se prima aveva la pre-iscrizione). Conferma e ricevuta riportano lo sconto con "pre-iscrizione" o il motivo (e "Pre-iscrizione effettuata entro i termini" se spuntata); con la quota piena nessuna riga in più.
+- La colonna *Pre-iscrizione* e il filtro *Solo pre-iscritti* mostrano chi ha fatto la pre-iscrizione, anche con una quota personalizzata; in *Iscritti* il numero per corso.
 
 **[Rimborsi](rimborsi)**: per ogni insegnante i rimborsi del mese, le lezioni svolte e il *Bilancio* dell'anno scolastico.
 

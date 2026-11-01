@@ -41,7 +41,7 @@ applica una quota personalizzata, per sapere chi ha fatto davvero la pre-iscrizi
 | 2 | Casella nel dialog Quota e pagamenti; badge nella colonna Quota degli Iscritti; dati demo | `admin/QuotaPagamentiDialog`, `admin/PartecipantiCorso`, `DatiDemo`, `ViewAccessTest` | `./mvnw test` | [x] | |
 | 3 | Pagamenti: badge e filtro "Solo pre-iscritti"; riepilogo Iscritti: pre-iscritti per corso | `views/ElencoPagamenti`, `service/PagamentoService` (`IscrittiCorso`), `admin/RiepilogoIscrittiView`, test | `./mvnw test` | [x] | |
 | 4 | Conferma e ricevuta: riga "Pre-iscrizione effettuata entro i termini" | `service/DocumentiService`, `templates/importi.ftlh`, `DocumentiServiceTest` | `./mvnw test` | [x] | F-2026-11-01/QUOTE.1 |
-| 5 | Guida dello staff, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo piano | `./mvnw test` | [ ] | |
+| 5 | Guida dello staff, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo piano | `./mvnw test` | [x] | |
 
 ## Fuori ambito
 
@@ -50,3 +50,10 @@ applica una quota personalizzata, per sapere chi ha fatto davvero la pre-iscrizi
 
 ## Registro
 
+- 1: campo, servizio e `TipoQuotaTest.dirittoPreiscrizione_conLaQuotaPersonalizzata`.
+- 2: casella nel dialog e badge nella scheda Iscritti; caso demo Nicolò Fontana (Pianoforte, 520 € "Merito", con
+  diritto): il totale "Da incassare" del test della dashboard passa da 10.365 a 10.235 €.
+- 3: in Iscritti la nuova colonna "Pre-iscritti" sposta di uno gli indici delle colonne successive nei test.
+- 4: la conferma più lunga (sconto con motivo, pre-iscrizione effettuata, due opzioni) resta su una pagina.
+- Verifica finale: `./mvnw test` 374 test, 0 errori. Nessuna prova nel browser. In produzione la colonna
+  `diritto_preiscrizione` è aggiunta da `ddl-auto=update`, nessuno script.
