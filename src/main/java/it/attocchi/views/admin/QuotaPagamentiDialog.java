@@ -2,6 +2,7 @@ package it.attocchi.views.admin;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -52,6 +53,7 @@ public class QuotaPagamentiDialog extends Dialog {
     private final Div riepilogo = new Div();
     private final Grid<Pagamento> grid = new Grid<>(Pagamento.class, false);
     private final GrigliaInvii invii = new GrigliaInvii(false);
+    private final Checkbox diritto = new Checkbox("Aveva diritto alla pre-iscrizione");
 
     public QuotaPagamentiDialog(PagamentoService pagamentoService, Corso corso, Allievo allievo) {
         this.pagamentoService = pagamentoService;
@@ -108,13 +110,37 @@ public class QuotaPagamentiDialog extends Dialog {
             motivo.setValue(nuovo.isEmpty() ? null : nuovo);
         });
 
-        FormLayout quotaForm = new FormLayout(quota, motivo);
+        // Chi ha fatto la pre-iscrizione lo resta anche con una quota personalizzata
+        diritto.setValue(iscrizione.isDirittoPreiscrizione());
+        if (preiscrizione == null && !iscrizione.isDirittoPreiscrizione()) {
+            diritto.setEnabled(false);
+            diritto.setHelperText("Il corso non ha un prezzo di pre-iscrizione");
+        } else {
+            diritto.setHelperText("Ha fatto la pre-iscrizione, anche se paga questa quota");
+        }
+        diritto.addValueChangeListener(e -> {
+            if (!e.isFromClient() || quota.getValue() == null) {
+                // Senza importo si salva insieme alla quota
+                return;
+            }
+            try {
+                pagamentoService.impostaDirittoPreiscrizione(corso.getId(), allievo.getId(), e.getValue());
+            } catch (RuntimeException ex) {
+                Notification.show("Errore nel salvataggio della pre-iscrizione: " + ex.getMessage());
+            }
+        });
+
+        FormLayout quotaForm = new FormLayout(quota, motivo, diritto);
+        quotaForm.setColspan(diritto, 2);
         quotaForm.setVisible(tipo.getValue() == TipoQuota.PERSONALIZZATA);
         tipo.addValueChangeListener(e -> {
             if (!e.isFromClient() || e.getValue() == null) {
                 return;
             }
             quotaForm.setVisible(e.getValue() == TipoQuota.PERSONALIZZATA);
+            // Dalla pre-iscrizione il diritto parte segnato; con le altre quote non c'è
+            diritto.setValue(e.getValue() == TipoQuota.PERSONALIZZATA && e.getOldValue() == TipoQuota.PREISCRIZIONE
+                && diritto.isEnabled());
             if (e.getValue() == TipoQuota.PERSONALIZZATA) {
                 // Si salva quando c'è l'importo
                 if (quota.getValue() != null) {
@@ -274,6 +300,9 @@ public class QuotaPagamentiDialog extends Dialog {
     private void salvaQuota(BigDecimal valore, String nota) {
         try {
             pagamentoService.impostaQuota(corso.getId(), allievo.getId(), valore, nota);
+            if (valore != null) {
+                pagamentoService.impostaDirittoPreiscrizione(corso.getId(), allievo.getId(), diritto.getValue());
+            }
             aggiornaRiepilogo();
         } catch (RuntimeException ex) {
             Notification.show("Errore nel salvataggio della quota: " + ex.getMessage());

@@ -194,6 +194,9 @@ class DatiDemo {
         pagamentoService.impostaTipoQuota(pianoforte.getId(), alice.getId(), TipoQuota.PREISCRIZIONE);
         paga(pianoforte, alice, "2026-06-15", "276.25", MetodoPagamento.BONIFICO);
         paga(pianoforte, alice, "2026-10-15", "276.25", MetodoPagamento.BONIFICO);
+        // Pre-iscritto ma con una quota personalizzata
+        pagamentoService.impostaQuota(pianoforte.getId(), nicolo.getId(), new BigDecimal("520.00"), "Merito");
+        pagamentoService.impostaDirittoPreiscrizione(pianoforte.getId(), nicolo.getId(), true);
         paga(propedeutica, sara, "2026-09-19", "380.00", MetodoPagamento.CASSA);
         pagamentoService.impostaQuota(propedeutica.getId(), tommaso.getId(), new BigDecimal("340.00"), "Secondo figlio");
         paga(propedeutica, tommaso, "2026-10-03", "170.00", MetodoPagamento.CASSA);

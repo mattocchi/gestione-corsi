@@ -30,6 +30,13 @@ public final class StatoPagamentoUI {
         };
     }
 
+    /** Badge "Pre-iscritto": ha fatto la pre-iscrizione (quota di pre-iscrizione o personalizzata con il diritto). */
+    public static Badge preiscritto() {
+        Badge badge = new Badge("Pre-iscritto", VaadinIcon.CALENDAR_CLOCK.create());
+        badge.addThemeVariants(BadgeVariant.CONTRAST);
+        return badge;
+    }
+
     /**
      * Colora il pulsante dei pagamenti secondo lo stato e ne aggiorna il tooltip: su mobile la colonna
      * con il badge è nascosta e lo stato si legge dal colore del pulsante.

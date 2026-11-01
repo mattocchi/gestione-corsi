@@ -200,7 +200,8 @@ public class PartecipantiCorso extends VerticalLayout {
 
     /**
      * Quota dovuta (opzioni attive comprese) e, sotto, da dove viene: "Prezzo di listino", "Pre-iscrizione" o
-     * "Personalizzata" con la nota, e la differenza dal listino; con opzioni attive anche il dettaglio corso + opzioni.
+     * "Personalizzata" con la nota, e la differenza dal listino (con il badge "Pre-iscritto" se aveva diritto alla
+     * pre-iscrizione); con opzioni attive anche il dettaglio corso + opzioni.
      */
     private Div createQuota(Iscrizione iscrizione) {
         Span importo = new Span(Formati.euro(iscrizione.getQuotaDovuta()));
@@ -226,6 +227,9 @@ public class PartecipantiCorso extends VerticalLayout {
                     + Formati.euro(listino.subtract(iscrizione.getQuotaCorso()).abs()));
                 differenza.addThemeVariants(confronto < 0 ? BadgeVariant.SUCCESS : BadgeVariant.WARNING);
                 origine.add(differenza);
+            }
+            if (tipo == TipoQuota.PERSONALIZZATA && iscrizione.isDirittoPreiscrizione()) {
+                origine.add(StatoPagamentoUI.preiscritto());
             }
         }
         quota.add(origine);

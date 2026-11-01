@@ -433,7 +433,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             // corso ma non il kit da 30 €, come Tommaso)
             int saldati = indicatori().indexOf("Saldati: 3");
             assertEquals(List.of("Saldati: 3", "Pagamento parziale: 5", "Senza pagamenti: 18",
-                    "Incassato: 2.457,50 € (19% del totale)", "Da incassare: 10.365,00 € (81% del totale)"),
+                    "Incassato: 2.457,50 € (19% del totale)", "Da incassare: 10.235,00 € (81% del totale)"),
                 indicatori().subList(saldati, saldati + 5));
 
             var grid = test((Grid<RiepilogoPagamenti>) find(Grid.class).all().getLast());
@@ -2067,6 +2067,28 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Component quota = partecipanti.getCellComponent(riga, "quota");
             assertTrue(find(Span.class).from(quota).withText("Pre-iscrizione").exists());
             assertEquals("-90,00 €", find(Badge.class).from(quota).single().getText());
+
+            // Quota personalizzata a chi aveva la pre-iscrizione: il diritto parte segnato e resta
+            test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
+            QuotaPagamentiDialog personalizzata = find(QuotaPagamentiDialog.class).single();
+            test(tipoQuota(personalizzata).getPulsante(TipoQuota.PERSONALIZZATA)).click();
+            Checkbox diritto = find(Checkbox.class).from(personalizzata).withLabel("Aveva diritto alla pre-iscrizione").single();
+            assertTrue(diritto.getValue());
+            new TextFieldTester<>(find(BigDecimalField.class).from(personalizzata).withLabel("Quota personalizzata").single())
+                .setValue(new BigDecimal("450"));
+            Iscrizione iscrizione = pagamentoService.findIscrizione(canto.getId(), allievoId);
+            assertEquals(TipoQuota.PERSONALIZZATA, iscrizione.getTipoQuota());
+            assertTrue(iscrizione.isPreiscritto());
+            personalizzata.close();
+            assertTrue(find(Badge.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
+
+            // Tolto a mano non è più pre-iscritto
+            test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
+            QuotaPagamentiDialog riaperto = find(QuotaPagamentiDialog.class).single();
+            test(find(Checkbox.class).from(riaperto).withLabel("Aveva diritto alla pre-iscrizione").single()).click();
+            assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
+            riaperto.close();
+            assertFalse(find(Badge.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
         } finally {
             pagamentoService.impostaQuota(canto.getId(), allievoId, null, null);
             Corso ripristino = corsoService.findById(canto.getId());
