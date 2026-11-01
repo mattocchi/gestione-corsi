@@ -547,3 +547,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] puoi aggiungere al footer della conferma ordine la parte rilevante dell'invito ad accedere con il per accedere in modo "rapido" ovvero imposta password ed entra che abbiamo fatto per l'invito agli utenti? _(completata 2026-11-01)_
   _Chiarimento 2026-11-01: solo l'email di conferma di iscrizione (anche l'invio a tutti); il destinatario che non è mai entrato trova nel piede con cosa entrare (nome utente o email) e il link «Imposta la password ed entra», valido 30 giorni, che annulla i link precedenti e aggiorna la data dell'invito in Utenti; chi è già entrato riceve il piede con il solo link all'Area Corsi._
+
+### QUOTE
+
+* [ ] vorrei impostare per ogni allievo se aveva diritto al prezzo pre-iscrizione anche se ho aggiunto un prezzo personalizzato. questo ci permette di capire chi ha effettivamente fatto la preiscrizion ed avrebbe diritto, al di la che poi impostiamo un prezzo personalizzato
