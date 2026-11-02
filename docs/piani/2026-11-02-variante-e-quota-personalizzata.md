@@ -24,7 +24,7 @@ personalizzata.
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `Iscrizione.getOpzioniApplicate()` / `getVarianteApplicata()` (senza variante con la personalizzata), usate da quota dovuta e `Situazione` | `entity/Iscrizione`, `service/PagamentoService`, test | `./mvnw test` | [x] |
-| 2 | UI: scelta della variante disattivata con la personalizzata (Iscritti e dialog), dettaglio della colonna Quota | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `ViewAccessTest` | `./mvnw test` | [ ] |
+| 2 | UI: scelta della variante disattivata con la personalizzata (Iscritti e dialog), dettaglio della colonna Quota | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 3 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [ ] |
 
 ## Fuori ambito

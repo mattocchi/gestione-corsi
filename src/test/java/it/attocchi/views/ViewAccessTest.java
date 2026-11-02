@@ -1228,9 +1228,20 @@ class ViewAccessTest extends SpringBrowserlessTest {
             ComboBox<OpzioneCorso> nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog)
                 .withLabel("Variante di prezzo").single();
             assertEquals("Chitarra", nelDialog.getValue().getDescrizione());
+            // Con la quota personalizzata la variante resta salvata ma non si applica e non si sceglie
+            SegmentedControl<TipoQuota> tipo = tipoQuota(dialog);
+            test(tipo.getPulsante(TipoQuota.PERSONALIZZATA)).click();
+            new TextFieldTester<>(find(BigDecimalField.class).from(dialog).withLabel("Quota personalizzata").single())
+                .setValue(new BigDecimal("500"));
+            assertFalse(nelDialog.isEnabled());
+            assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
+            test(tipo.getPulsante(TipoQuota.PIENA)).click();
+            assertTrue(nelDialog.isEnabled());
+            assertEquals(0, new BigDecimal("580").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
             test(nelDialog).selectItem(null);
             assertTrue(pagamentoService.situazione(canto.getId(), allievoId).opzioni().isEmpty());
         } finally {
+            pagamentoService.impostaQuota(canto.getId(), allievoId, null, null);
             corsoService.impostaVariante(canto.getId(), allievoId, null);
             opzioneCorsoRepository.deleteAll(opzioneCorsoRepository.findByCorsoIdOrderById(canto.getId()));
         }

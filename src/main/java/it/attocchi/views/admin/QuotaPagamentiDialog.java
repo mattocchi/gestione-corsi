@@ -80,10 +80,11 @@ public class QuotaPagamentiDialog extends Dialog {
         variante.setItemLabelGenerator(Formati::opzione);
         variante.setPlaceholder("Prezzo base del corso");
         variante.setClearButtonVisible(true);
-        variante.setHelperText("Si somma alla quota applicata; con la pre-iscrizione vale il suo importo di pre-iscrizione");
+
         variante.addClassNames("w-full");
         variante.setValue(iscrizione.getVariante().orElse(null));
         variante.setVisible(!varianti.isEmpty());
+        abilitaVariante(variante, iscrizione.getTipoQuota());
         variante.addValueChangeListener(e -> {
             if (!e.isFromClient()) {
                 return;
@@ -165,6 +166,7 @@ public class QuotaPagamentiDialog extends Dialog {
                 return;
             }
             quotaForm.setVisible(e.getValue() == TipoQuota.PERSONALIZZATA);
+            abilitaVariante(variante, e.getValue());
             // Dalla pre-iscrizione il diritto parte segnato; con le altre quote non c'è
             diritto.setValue(e.getValue() == TipoQuota.PERSONALIZZATA && e.getOldValue() == TipoQuota.PREISCRIZIONE
                 && diritto.isEnabled());
@@ -192,6 +194,7 @@ public class QuotaPagamentiDialog extends Dialog {
                 // Svuotata: torna la quota piena
                 tipo.setValue(TipoQuota.PIENA);
                 quotaForm.setVisible(false);
+                abilitaVariante(variante, TipoQuota.PIENA);
             }
             salvaQuota(e.getValue(), motivo.getValue());
         });
@@ -334,6 +337,15 @@ public class QuotaPagamentiDialog extends Dialog {
         } catch (RuntimeException ex) {
             Notification.show("Errore nel salvataggio della quota: " + ex.getMessage());
         }
+    }
+
+    /** La variante di prezzo si applica con la quota piena e la pre-iscrizione; con la personalizzata resta salvata. */
+    private static void abilitaVariante(ComboBox<OpzioneCorso> variante, TipoQuota tipo) {
+        boolean applicabile = tipo != TipoQuota.PERSONALIZZATA;
+        variante.setEnabled(applicabile);
+        variante.setHelperText(applicabile
+            ? "Si somma alla quota applicata; con la pre-iscrizione vale il suo importo di pre-iscrizione"
+            : "Non si applica con la quota personalizzata: torna a valere con la quota piena o la pre-iscrizione");
     }
 
     /** Riga con da pagare, pagato, residuo e stato. */
