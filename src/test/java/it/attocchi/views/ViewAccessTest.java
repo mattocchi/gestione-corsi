@@ -430,10 +430,10 @@ class ViewAccessTest extends SpringBrowserlessTest {
             navigate(HomeView.class);
             // 13 partecipanti da 600 € nei due corsi di prova con una rata da 200 €, più i 13 dei dati demo dei corsi
             // attivi: saldati Marta, Alice e Stefano (Pulizia), parziali Luca, Tommaso, Francesca e Sara (che ha pagato il
-            // corso ma non il kit da 30 €, come Tommaso)
+            // corso ma non il kit da 30 €, come Tommaso); Matteo ha la variante di prezzo -40 €
             int saldati = indicatori().indexOf("Saldati: 3");
             assertEquals(List.of("Saldati: 3", "Pagamento parziale: 5", "Senza pagamenti: 18",
-                    "Incassato: 2.457,50 € (19% del totale)", "Da incassare: 10.235,00 € (81% del totale)"),
+                    "Incassato: 2.457,50 € (19% del totale)", "Da incassare: 10.195,00 € (81% del totale)"),
                 indicatori().subList(saldati, saldati + 5));
 
             var grid = test((Grid<RiepilogoPagamenti>) find(Grid.class).all().getLast());
