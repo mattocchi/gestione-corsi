@@ -34,11 +34,14 @@ pre-iscrizione, poi si applica la quota personalizzata (senza sommarle o toglier
 | 1 | `Iscrizione.getListino()` / `getListinoPreiscrizione()` (con la variante salvata); `Situazione` porta la variante non sommata | `entity/Iscrizione`, `service/PagamentoService`, `IscrizioneTest` | `./mvnw test` | [x] |
 | 2 | Conferma e ricevuta: listino della variante e quota personalizzata | `service/DocumentiService`, `templates/importi.ftlh`, `DocumentiServiceTest` | `./mvnw test` (una pagina) | [x] |
 | 3 | UI: scelta della variante attiva con la personalizzata, badge sul listino della variante (Iscritti, famiglie) | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `views/PrezziCorso`, `ViewAccessTest` | `./mvnw test` | [x] |
-| 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [ ] |
+| 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
 - Stampa con quota piena o pre-iscrizione e variante: invariata.
 
 ## Registro
-
+- 2026-11-02: passi 1–4 completati, `./mvnw test` completo verde. Test: `IscrizioneTest` (listino e pre-iscrizione
+  della variante), `DocumentiServiceTest` (righe della conferma, ancora su una pagina), `ViewAccessTest` (variante
+  scelta con la personalizzata senza cambiare la quota, badge e riga del listino in Iscritti). Il badge dei prezzi
+  delle famiglie (`PrezziCorso`) non ha un test dedicato. Nessun cambiamento ai dati. Non verificato nel browser.
