@@ -169,9 +169,11 @@ public class CorsoService {
     }
 
     /**
-     * Salva il corso ({@link #save}) e le sue opzioni aggiuntive come nell'elenco {@code opzioni}: quelle senza id si
-     * aggiungono, le altre si aggiornano (descrizione e importo, che valgono subito per chi le ha attive), quelle non più
-     * nell'elenco si eliminano, solo dall'admin e solo se nessun iscritto le ha attive. Tutto o niente.
+     * Salva il corso ({@link #save}) e le sue opzioni (aggiuntive e varianti di prezzo) come nell'elenco
+     * {@code opzioni}: quelle senza id si aggiungono, le altre si aggiornano (descrizione e importi, anche negativi ma non
+     * zero, che valgono subito per chi le ha attive; il tipo non cambia), quelle non più nell'elenco si eliminano, solo
+     * dall'admin e solo se nessun iscritto le ha attive. Rifiutato se la quota dovuta di un iscritto andrebbe sotto
+     * zero. Tutto o niente.
      */
     @Transactional
     public Corso salva(Corso corso, List<OpzioneCorso> opzioni) {
@@ -184,8 +186,12 @@ public class CorsoService {
                 throw new IllegalArgumentException("La descrizione di un'opzione può avere al massimo "
                     + OpzioneCorso.LUNGHEZZA_DESCRIZIONE + " caratteri");
             }
-            if (opzione.getImporto() == null || opzione.getImporto().signum() <= 0) {
-                throw new IllegalArgumentException("L'importo dell'opzione \"" + descrizione + "\" deve essere maggiore di zero");
+            if (opzione.getImporto() == null || opzione.getImporto().signum() == 0) {
+                throw new IllegalArgumentException("Indica l'importo (diverso da zero) di \"" + descrizione + "\"");
+            }
+            if (opzione.getImportoPreiscrizione() != null && opzione.getImportoPreiscrizione().signum() == 0) {
+                throw new IllegalArgumentException("L'importo di pre-iscrizione di \"" + descrizione
+                    + "\" non può essere zero: lascialo vuoto per usare lo stesso importo");
             }
             opzione.setDescrizione(descrizione);
         }
@@ -194,7 +200,7 @@ public class CorsoService {
             .collect(Collectors.toMap(OpzioneCorso::getId, o -> o));
         for (OpzioneCorso opzione : opzioni) {
             if (opzione.getId() == null) {
-                opzioneRepository.save(new OpzioneCorso(salvato, opzione.getDescrizione(), opzione.getImporto()));
+                opzioneRepository.save(opzione.copiaPer(salvato));
             } else {
                 OpzioneCorso esistente = esistenti.remove(opzione.getId());
                 if (esistente == null) {
@@ -202,6 +208,7 @@ public class CorsoService {
                 }
                 esistente.setDescrizione(opzione.getDescrizione());
                 esistente.setImporto(opzione.getImporto());
+                esistente.setImportoPreiscrizione(opzione.getImportoPreiscrizione());
             }
         }
         for (OpzioneCorso tolta : esistenti.values()) {
@@ -215,25 +222,61 @@ public class CorsoService {
             }
             opzioneRepository.delete(tolta);
         }
+        verificaQuote(salvato.getId());
         return salvato;
     }
 
     /**
      * Attiva o toglie un'opzione aggiuntiva del corso al partecipante: la sua quota cambia dell'importo. Possibile anche
-     * nei corsi non attivi, come quote e pagamenti.
+     * nei corsi non attivi, come quote e pagamenti. Per le varianti di prezzo si usa {@link #impostaVariante}.
      */
     @Transactional
     public void impostaOpzione(Long corsoId, Long allievoId, Long opzioneId, boolean attiva) {
-        Iscrizione iscrizione = iscrizioneRepository.findById(new IscrizioneId(corsoId, allievoId))
-            .orElseThrow(() -> new IllegalArgumentException("L'allievo " + allievoId + " non è iscritto al corso " + corsoId));
-        OpzioneCorso opzione = opzioneRepository.findById(opzioneId)
-            .filter(o -> o.getCorso().getId().equals(corsoId))
-            .orElseThrow(() -> new IllegalArgumentException("L'opzione non è di questo corso"));
+        Iscrizione iscrizione = iscrizioneDelCorso(corsoId, allievoId);
+        OpzioneCorso opzione = opzioneDelCorso(corsoId, opzioneId);
+        if (opzione.isVariante()) {
+            throw new IllegalArgumentException("\"" + opzione.getDescrizione() + "\" è una variante di prezzo");
+        }
         if (attiva) {
             iscrizione.getOpzioni().add(opzione);
         } else {
             iscrizione.getOpzioni().remove(opzione);
         }
+        PagamentoService.verificaQuotaNonNegativa(iscrizione);
+    }
+
+    /**
+     * Imposta la variante di prezzo del partecipante (al massimo una), sostituendo quella che aveva; {@code null} =
+     * nessuna (prezzo base del corso). Possibile anche nei corsi non attivi.
+     */
+    @Transactional
+    public void impostaVariante(Long corsoId, Long allievoId, Long varianteId) {
+        Iscrizione iscrizione = iscrizioneDelCorso(corsoId, allievoId);
+        OpzioneCorso variante = varianteId != null ? opzioneDelCorso(corsoId, varianteId) : null;
+        if (variante != null && !variante.isVariante()) {
+            throw new IllegalArgumentException("\"" + variante.getDescrizione() + "\" non è una variante di prezzo");
+        }
+        iscrizione.getOpzioni().removeIf(OpzioneCorso::isVariante);
+        if (variante != null) {
+            iscrizione.getOpzioni().add(variante);
+        }
+        PagamentoService.verificaQuotaNonNegativa(iscrizione);
+    }
+
+    private Iscrizione iscrizioneDelCorso(Long corsoId, Long allievoId) {
+        return iscrizioneRepository.findById(new IscrizioneId(corsoId, allievoId))
+            .orElseThrow(() -> new IllegalArgumentException("L'allievo " + allievoId + " non è iscritto al corso " + corsoId));
+    }
+
+    private OpzioneCorso opzioneDelCorso(Long corsoId, Long opzioneId) {
+        return opzioneRepository.findById(opzioneId)
+            .filter(o -> o.getCorso().getId().equals(corsoId))
+            .orElseThrow(() -> new IllegalArgumentException("L'opzione non è di questo corso"));
+    }
+
+    /** Rifiuta se un iscritto del corso ha la quota dovuta sotto zero (prezzi del corso o importi delle opzioni). */
+    private void verificaQuote(Long corsoId) {
+        iscrizioneRepository.findByCorsoIdWithAllievo(corsoId).forEach(PagamentoService::verificaQuotaNonNegativa);
     }
 
     /** Gruppi del corso, per giorno e orario. */
@@ -495,7 +538,7 @@ public class CorsoService {
             gruppoRepository.save(new GruppoCorso(salvata, gruppo.getNome(), gruppo.getGiorno(), gruppo.getOrario()));
         }
         for (OpzioneCorso opzione : opzioneRepository.findByCorsoIdOrderById(corsoId)) {
-            opzioneRepository.save(new OpzioneCorso(salvata, opzione.getDescrizione(), opzione.getImporto()));
+            opzioneRepository.save(opzione.copiaPer(salvata));
         }
         return salvata;
     }

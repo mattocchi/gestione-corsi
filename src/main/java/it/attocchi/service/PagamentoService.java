@@ -12,7 +12,9 @@ import it.attocchi.entity.Iscrizione;
 import it.attocchi.entity.OpzioneCorso;
 import it.attocchi.entity.IscrizioneId;
 import it.attocchi.entity.Pagamento;
+import it.attocchi.entity.TipoOpzione;
 import it.attocchi.entity.TipoQuota;
+import it.attocchi.views.Formati;
 import it.attocchi.repository.AllievoRepository;
 import it.attocchi.repository.CorsoRepository;
 import it.attocchi.repository.GenitoreRepository;
@@ -62,10 +64,31 @@ public class PagamentoService {
     }
 
     /**
-     * Quota dovuta e totale pagato da un partecipante; {@code opzioni} = opzioni aggiuntive attive, già comprese nella
-     * quota.
+     * Opzione attiva di un partecipante con l'importo che gli si applica (pieno o di pre-iscrizione, anche negativo):
+     * la variante di prezzo o un'opzione aggiuntiva.
      */
-    public record Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneCorso> opzioni) {
+    public record OpzioneApplicata(String descrizione, BigDecimal importo, boolean variante) {
+
+        static OpzioneApplicata di(Iscrizione iscrizione, OpzioneCorso opzione) {
+            return new OpzioneApplicata(opzione.getDescrizione(), iscrizione.importoDi(opzione), opzione.isVariante());
+        }
+
+        /** "Variante di prezzo: Chitarra" o "Opzione: Kit strumentario". */
+        public String etichetta() {
+            return (variante ? TipoOpzione.VARIANTE : TipoOpzione.AGGIUNTIVA).getDescrizione() + ": " + descrizione;
+        }
+
+        /** Importo con il segno, es. "+30,00 €" o "-20,00 €" (trattino normale: il meno tipografico non è nei PDF). */
+        public String importoConSegno() {
+            return (importo.signum() < 0 ? "-" : "+") + Formati.euro(importo.abs());
+        }
+    }
+
+    /**
+     * Quota dovuta e totale pagato da un partecipante; {@code opzioni} = variante di prezzo e opzioni aggiuntive attive,
+     * già comprese nella quota.
+     */
+    public record Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneApplicata> opzioni) {
 
         public Situazione(BigDecimal quota, BigDecimal pagato) {
             this(quota, pagato, List.of());
@@ -73,12 +96,13 @@ public class PagamentoService {
 
         /** Situazione dell'iscrizione con quanto ha pagato. */
         public static Situazione di(Iscrizione iscrizione, BigDecimal pagato) {
-            return new Situazione(iscrizione.getQuotaDovuta(), pagato, iscrizione.getOpzioniOrdinate());
+            return new Situazione(iscrizione.getQuotaDovuta(), pagato, iscrizione.getOpzioniOrdinate().stream()
+                .map(o -> OpzioneApplicata.di(iscrizione, o)).toList());
         }
 
         /** Quota del corso senza le opzioni. */
         public BigDecimal quotaCorso() {
-            return opzioni.stream().map(OpzioneCorso::getImporto).reduce(quota, BigDecimal::subtract);
+            return opzioni.stream().map(OpzioneApplicata::importo).reduce(quota, BigDecimal::subtract);
         }
 
         public BigDecimal residuo() {
@@ -616,6 +640,7 @@ public class PagamentoService {
         iscrizione.setTipoQuota(quota != null ? TipoQuota.PERSONALIZZATA : TipoQuota.PIENA);
         iscrizione.setQuotaPersonalizzata(quota);
         iscrizione.setNotaQuota(quota != null && nota != null && !nota.isBlank() ? nota.trim() : null);
+        verificaQuotaNonNegativa(iscrizione);
     }
 
     /**
@@ -635,6 +660,7 @@ public class PagamentoService {
         iscrizione.setQuotaPersonalizzata(null);
         iscrizione.setNotaQuota(null);
         iscrizione.setDirittoPreiscrizione(false);
+        verificaQuotaNonNegativa(iscrizione);
     }
 
     /**
@@ -651,6 +677,19 @@ public class PagamentoService {
             throw new IllegalStateException("Il corso non ha un prezzo di pre-iscrizione");
         }
         iscrizione.setDirittoPreiscrizione(diritto);
+        verificaQuotaNonNegativa(iscrizione);
+    }
+
+    /**
+     * Rifiuta (con rollback della transazione) una quota dovuta sotto zero, che le varianti di prezzo e le opzioni
+     * negative renderebbero possibile.
+     */
+    public static void verificaQuotaNonNegativa(Iscrizione iscrizione) {
+        BigDecimal quota = iscrizione.getQuotaDovuta();
+        if (quota.signum() < 0) {
+            throw new IllegalStateException("La quota dovuta di " + iscrizione.getAllievo().getNomeCompleto()
+                + " diventerebbe " + Formati.euro(quota) + ": non può essere sotto zero");
+        }
     }
 
     /**

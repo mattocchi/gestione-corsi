@@ -40,9 +40,9 @@ public class PagamentiAllievoDialog extends Dialog {
             content.add(quota);
         }
         if (!situazione.opzioni().isEmpty()) {
-            // Opzioni aggiuntive attive, già comprese nella quota
-            Span opzioni = new Span("Comprende le opzioni: " + situazione.opzioni().stream()
-                .map(o -> o.getDescrizione() + " +" + Formati.euro(o.getImporto())).collect(Collectors.joining(", ")));
+            // Variante di prezzo e opzioni aggiuntive attive, già comprese nella quota
+            Span opzioni = new Span("Comprende: " + situazione.opzioni().stream()
+                .map(o -> o.etichetta() + " " + o.importoConSegno()).collect(Collectors.joining(", ")));
             opzioni.addClassNames(Stili.TESTO_SECONDARIO);
             content.add(opzioni);
         }

@@ -8,7 +8,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.function.SerializableFunction;
 import it.attocchi.entity.Corso;
-import it.attocchi.entity.OpzioneCorso;
+import it.attocchi.service.PagamentoService.OpzioneApplicata;
 import it.attocchi.service.PagamentoService.Situazione;
 
 import java.math.BigDecimal;
@@ -48,7 +48,7 @@ public final class PrezziCorso {
 
     /**
      * Quota dovuta in evidenza, con il badge "Sconto -X €" (o "Maggiorazione +X €") della quota del corso rispetto al
-     * listino e, su righe a sé, le opzioni aggiuntive attive.
+     * listino e, su righe a sé, la variante di prezzo ("Variante di prezzo: Chitarra -20,00 €") e le opzioni aggiuntive attive.
      */
     private static Component quotaDovuta(Corso corso, Situazione situazione) {
         Span importo = new Span(situazione != null ? Formati.euro(situazione.quota()) : "");
@@ -66,8 +66,9 @@ public final class PrezziCorso {
             badge.addThemeVariants(sconto ? BadgeVariant.SUCCESS : BadgeVariant.WARNING);
             cella.add(badge);
         }
-        for (OpzioneCorso opzione : situazione.opzioni()) {
-            Span riga = new Span(opzione.getDescrizione() + " +" + Formati.euro(opzione.getImporto()));
+        for (OpzioneApplicata opzione : situazione.opzioni()) {
+            Span riga = new Span((opzione.variante() ? opzione.etichetta() : opzione.descrizione()) + " "
+                + opzione.importoConSegno());
             riga.addClassNames("basis-full " + Stili.TESTO_SECONDARIO);
             cella.add(riga);
         }

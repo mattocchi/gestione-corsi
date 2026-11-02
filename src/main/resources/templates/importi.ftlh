@@ -1,6 +1,6 @@
 <#-- Importi di conferma e ricevuta, uguali nell'email e nel PDF: con uno sconto (o maggiorazione) il prezzo di
      listino barrato e la variazione con il motivo (e, con una quota personalizzata a chi aveva diritto alla
-     pre-iscrizione, la riga che lo dice), poi le opzioni aggiuntive attive (es. il kit) e la quota dovuta in evidenza.
+     pre-iscrizione, la riga che lo dice), poi la variante di prezzo e le opzioni aggiuntive attive (es. il kit) e la quota dovuta in evidenza.
      XHTML ben formato (lo usa anche OpenHTMLtoPDF); con email=true gli stili sono in linea per i client di posta. -->
 <#macro blocco email=false>
 <#if email>
@@ -18,7 +18,7 @@
   <tr><td style="${cella} color: #555;">Quota del corso</td><td style="text-align: right; color: #555;">${importi.quotaCorso}</td></tr>
   </#if>
   <#list importi.opzioni as opzione>
-  <tr><td style="${cella} color: #555;">Opzione: ${opzione.descrizione}</td><td style="text-align: right; color: #555;">${opzione.importo}</td></tr>
+  <tr><td style="${cella} color: #555;">${opzione.etichetta}</td><td style="text-align: right; color: #555;">${opzione.importo}</td></tr>
   </#list>
   </#if>
   <tr><td style="${cella} border-top: 1px solid #999;"><strong>QUOTA DOVUTA</strong></td><td style="text-align: right; border-top: 1px solid #999;"><strong>${importi.quota}</strong></td></tr>
@@ -39,7 +39,7 @@
   <tr class="listino"><td>Quota del corso</td><td class="valore">${importi.quotaCorso}</td></tr>
   </#if>
   <#list importi.opzioni as opzione>
-  <tr class="listino"><td>Opzione: ${opzione.descrizione}</td><td class="valore">${opzione.importo}</td></tr>
+  <tr class="listino"><td>${opzione.etichetta}</td><td class="valore">${opzione.importo}</td></tr>
   </#list>
   </#if>
   <tr class="evidenza<#if importi.conVariazione || importi.conOpzioni || importi.preiscrizioneEffettuata> separa</#if>"><td>QUOTA DOVUTA</td><td class="valore">${importi.quota}</td></tr>

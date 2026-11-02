@@ -806,7 +806,7 @@ public class DocumentiService {
     /**
      * Importi della conferma e della ricevuta: quota dovuta, pagato e residuo; con la quota piena nient'altro, con la
      * pre-iscrizione o una quota personalizzata diversa dal listino anche il prezzo di listino e la riga dello sconto
-     * (o maggiorazione) con il motivo ("pre-iscrizione" o quello della quota personalizzata); con opzioni aggiuntive attive una riga per opzione (e, senza
+     * (o maggiorazione) con il motivo ("pre-iscrizione" o quello della quota personalizzata); con variante di prezzo o opzioni attive una riga per ognuna (e, senza
      * variazione, la quota del corso a cui si sommano). Con la quota personalizzata a chi aveva diritto alla
      * pre-iscrizione anche la riga "Pre-iscrizione effettuata entro i termini".
      */
@@ -832,11 +832,11 @@ public class DocumentiService {
         }
         importi.put("preiscrizioneEffettuata",
             iscrizione.getTipoQuota() == TipoQuota.PERSONALIZZATA && iscrizione.isDirittoPreiscrizione());
-        // Opzioni aggiuntive attive (es. il kit), già comprese nella quota dovuta
+        // Variante di prezzo e opzioni aggiuntive attive (es. il kit), già comprese nella quota dovuta
         importi.put("conOpzioni", !situazione.opzioni().isEmpty());
         importi.put("quotaCorso", Formati.euro(situazione.quotaCorso()));
         importi.put("opzioni", situazione.opzioni().stream()
-            .map(o -> Map.of("descrizione", o.getDescrizione(), "importo", "+" + Formati.euro(o.getImporto())))
+            .map(o -> Map.of("etichetta", o.etichetta(), "importo", o.importoConSegno()))
             .toList());
         return importi;
     }

@@ -2,6 +2,8 @@ package it.attocchi.service;
 
 import it.attocchi.entity.Corso;
 import it.attocchi.entity.OpzioneCorso;
+import it.attocchi.entity.TipoOpzione;
+import it.attocchi.entity.TipoQuota;
 import it.attocchi.service.PagamentoService.Situazione;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +52,8 @@ class OpzioniCorsoTest {
             Situazione situazione = pagamentoService.situazione(canto.getId(), canto3);
             assertEquals(0, new BigDecimal("630").compareTo(situazione.quota()));
             assertEquals(0, new BigDecimal("600").compareTo(situazione.quotaCorso()));
-            assertEquals(List.of(kit), situazione.opzioni());
+            assertEquals(List.of(new PagamentoService.OpzioneApplicata("Kit", new BigDecimal("30.00"), false)),
+                situazione.opzioni());
             // Chi non l'attiva paga la quota del corso
             assertEquals(0, new BigDecimal("600").compareTo(pagamentoService.situazione(canto.getId(), canto4).quota()));
 
@@ -105,6 +108,66 @@ class OpzioniCorsoTest {
             }
             corsoService.impostaOpzione(canto.getId(), canto3, kit.getId(), false);
             eliminaOpzioni(canto);
+        }
+        assertTrue(corsoService.opzioni(canto.getId()).isEmpty());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void varianti_unaPerIscritto_importoSecondoLaPreiscrizione_eQuotaMaiNegativa() {
+        Corso canto = canto();
+        Long canto3 = allievoService.findByUsername("allievo_canto3").orElseThrow().getId();
+        Corso copia = null;
+        try {
+            canto.setPrezzoPreiscrizione(new BigDecimal("510"));
+            corsoService.salva(canto, List.of(
+                new OpzioneCorso(null, TipoOpzione.VARIANTE, "Chitarra", new BigDecimal("-100"), new BigDecimal("-90")),
+                new OpzioneCorso(null, TipoOpzione.VARIANTE, "Basso", new BigDecimal("-50"), null),
+                new OpzioneCorso(null, "Kit", new BigDecimal("30"))));
+            List<OpzioneCorso> opzioni = corsoService.opzioni(canto.getId());
+            OpzioneCorso chitarra = opzioni.get(0);
+            OpzioneCorso basso = opzioni.get(1);
+            assertTrue(chitarra.isVariante());
+
+            // Una sola variante: la seconda sostituisce la prima
+            corsoService.impostaVariante(canto.getId(), canto3, chitarra.getId());
+            corsoService.impostaVariante(canto.getId(), canto3, basso.getId());
+            assertEquals(0, new BigDecimal("550").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
+            corsoService.impostaVariante(canto.getId(), canto3, chitarra.getId());
+            assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
+            // Con la pre-iscrizione l'importo di pre-iscrizione: 510 - 90
+            pagamentoService.impostaTipoQuota(canto.getId(), canto3, TipoQuota.PREISCRIZIONE);
+            assertEquals(0, new BigDecimal("420").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
+            // Le varianti non si attivano come opzioni aggiuntive
+            assertThrows(IllegalArgumentException.class,
+                () -> corsoService.impostaOpzione(canto.getId(), canto3, basso.getId(), true));
+
+            // Quota sotto zero: rifiutato, sia sull'iscritto sia cambiando gli importi del corso
+            assertThrows(IllegalStateException.class,
+                () -> pagamentoService.impostaQuota(canto.getId(), canto3, new BigDecimal("50"), "Sconto"));
+            List<OpzioneCorso> modificate = new ArrayList<>(corsoService.opzioni(canto.getId()));
+            modificate.getFirst().setImportoPreiscrizione(new BigDecimal("-600"));
+            assertThrows(IllegalStateException.class,
+                () -> corsoService.salva(corsoService.findById(canto.getId()), modificate));
+            assertEquals(0, new BigDecimal("420").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
+
+            // Duplica copia tipo e importi
+            copia = corsoService.duplica(canto.getId());
+            OpzioneCorso copiata = corsoService.opzioni(copia.getId()).getFirst();
+            assertTrue(copiata.isVariante());
+            assertEquals(0, new BigDecimal("-90").compareTo(copiata.getImportoPreiscrizione()));
+
+            corsoService.impostaVariante(canto.getId(), canto3, null);
+            assertTrue(pagamentoService.situazione(canto.getId(), canto3).opzioni().isEmpty());
+        } finally {
+            if (copia != null) {
+                corsoService.delete(corsoService.findById(copia.getId()));
+            }
+            corsoService.impostaVariante(canto.getId(), canto3, null);
+            pagamentoService.impostaTipoQuota(canto.getId(), canto3, TipoQuota.PIENA);
+            Corso pulito = corsoService.findById(canto.getId());
+            pulito.setPrezzoPreiscrizione(null);
+            corsoService.salva(pulito, List.of());
         }
         assertTrue(corsoService.opzioni(canto.getId()).isEmpty());
     }

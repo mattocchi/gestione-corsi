@@ -137,8 +137,8 @@ class DocumentiServiceTest {
 
     @Test
     void conferma_suUnaSolaPaginaAncheConScontoGenitoreEBonifico() throws IOException {
-        // Il caso più lungo: sconto con motivo (listino, sconto e nota), pre-iscrizione effettuata, due opzioni
-        // aggiuntive, genitore, IBAN, rate e regole
+        // Il caso più lungo: sconto con motivo (listino, sconto e nota), pre-iscrizione effettuata, variante di
+        // prezzo e due opzioni aggiuntive, genitore, IBAN, rate e regole
         Iscrizione iscrizione = iscrizione();
         Long corsoId = iscrizione.getCorso().getId();
         Long allievoId = iscrizione.getAllievo().getId();
@@ -148,9 +148,17 @@ class DocumentiServiceTest {
         pagamentoService.impostaQuota(corsoId, allievoId, new BigDecimal("450"), "fratelli iscritti allo stesso corso");
         pagamentoService.impostaDirittoPreiscrizione(corsoId, allievoId, true);
         corsoService.salva(corsoService.findById(corsoId), List.of(
+            new it.attocchi.entity.OpzioneCorso(null, it.attocchi.entity.TipoOpzione.VARIANTE, "Chitarra",
+                new BigDecimal("-20"), new BigDecimal("-15")),
             new it.attocchi.entity.OpzioneCorso(null, "Kit strumentario", new BigDecimal("30")),
             new it.attocchi.entity.OpzioneCorso(null, "Gita di fine corso", new BigDecimal("15"))));
-        corsoService.opzioni(corsoId).forEach(o -> corsoService.impostaOpzione(corsoId, allievoId, o.getId(), true));
+        corsoService.opzioni(corsoId).forEach(o -> {
+            if (o.isVariante()) {
+                corsoService.impostaVariante(corsoId, allievoId, o.getId());
+            } else {
+                corsoService.impostaOpzione(corsoId, allievoId, o.getId(), true);
+            }
+        });
         try {
             byte[] pdf = documentiService.documentoPdf(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId);
             if (System.getProperty("conferma.pdf") != null) {
@@ -163,11 +171,12 @@ class DocumentiServiceTest {
             assertTrue(testo.contains("Genitore"), testo);
             assertTrue(testo.contains("IT60X0542811101000000123456"), testo);
             assertTrue(testo.contains("Data di nascita " + Formati.dataNumerica(iscrizione.getAllievo().getDataNascita())), testo);
-            // Le opzioni dopo lo sconto, comprese nella quota dovuta: 450 + 30 + 15
+            // Variante (importo di pre-iscrizione: c'è il diritto) e opzioni dopo lo sconto: 450 - 15 + 30 + 15
+            assertTrue(testo.contains("Variante di prezzo: Chitarra -15,00 €"), testo);
             assertTrue(testo.contains("Opzione: Kit strumentario +30,00 €"), testo);
             assertTrue(testo.contains("Opzione: Gita di fine corso +15,00 €"), testo);
             assertTrue(testo.contains("Pre-iscrizione effettuata entro i termini"), testo);
-            assertTrue(testo.contains("QUOTA DOVUTA 495,00 €"), testo);
+            assertTrue(testo.contains("QUOTA DOVUTA 480,00 €"), testo);
             // Anche nell'email
             String email = documentiService.emailHtml(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId, "Genitore");
             assertTrue(email.contains("Opzione: Kit strumentario"), email);
@@ -178,10 +187,13 @@ class DocumentiServiceTest {
             testo = testo(documentiService.documentoPdf(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId));
             assertTrue(testo.contains("Quota del corso 600,00 €"), testo);
             assertFalse(testo.contains("Prezzo di listino"), testo);
-            assertTrue(testo.contains("QUOTA DOVUTA 645,00 €"), testo);
+            assertTrue(testo.contains("Variante di prezzo: Chitarra -20,00 €"), testo);
+            assertTrue(testo.contains("QUOTA DOVUTA 625,00 €"), testo);
         } finally {
             pagamentoService.impostaQuota(corsoId, allievoId, null, null);
-            corsoService.opzioni(corsoId).forEach(o -> corsoService.impostaOpzione(corsoId, allievoId, o.getId(), false));
+            corsoService.impostaVariante(corsoId, allievoId, null);
+            corsoService.opzioni(corsoId).stream().filter(o -> !o.isVariante())
+                .forEach(o -> corsoService.impostaOpzione(corsoId, allievoId, o.getId(), false));
             opzioneCorsoRepository.deleteAll(opzioneCorsoRepository.findByCorsoIdOrderById(corsoId));
             it.attocchi.entity.Corso ripristino = corsoService.findById(corsoId);
             ripristino.setPrezzoPreiscrizione(null);
