@@ -86,18 +86,27 @@ public class PagamentoService {
 
     /**
      * Quota dovuta e totale pagato da un partecipante; {@code opzioni} = variante di prezzo (non con la quota
-     * personalizzata) e opzioni aggiuntive attive, già comprese nella quota.
+     * personalizzata) e opzioni aggiuntive attive, già comprese nella quota; {@code varianteListino} = con la quota
+     * personalizzata, la variante scelta con il suo importo pieno: indica il listino dell'iscritto e non è sommata
+     * ({@code null} altrimenti).
      */
-    public record Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneApplicata> opzioni) {
+    public record Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneApplicata> opzioni,
+                             OpzioneApplicata varianteListino) {
 
         public Situazione(BigDecimal quota, BigDecimal pagato) {
-            this(quota, pagato, List.of());
+            this(quota, pagato, List.of(), null);
+        }
+
+        public Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneApplicata> opzioni) {
+            this(quota, pagato, opzioni, null);
         }
 
         /** Situazione dell'iscrizione con quanto ha pagato. */
         public static Situazione di(Iscrizione iscrizione, BigDecimal pagato) {
             return new Situazione(iscrizione.getQuotaDovuta(), pagato, iscrizione.getOpzioniApplicate().stream()
-                .map(o -> OpzioneApplicata.di(iscrizione, o)).toList());
+                .map(o -> OpzioneApplicata.di(iscrizione, o)).toList(),
+                iscrizione.getVarianteNonSommata()
+                    .map(v -> new OpzioneApplicata(v.getDescrizione(), v.getImporto(), true)).orElse(null));
         }
 
         /** Quota del corso senza le opzioni. */

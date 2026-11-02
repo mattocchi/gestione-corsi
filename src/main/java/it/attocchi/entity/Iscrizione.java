@@ -233,6 +233,32 @@ public class Iscrizione {
         return isVarianteApplicabile() ? getVariante() : Optional.empty();
     }
 
+    /**
+     * Con la quota personalizzata, la variante di prezzo scelta: è il listino dell'iscritto ({@link #getListino()}) ma
+     * non si somma alla quota.
+     */
+    public Optional<OpzioneCorso> getVarianteNonSommata() {
+        return isVarianteApplicabile() ? Optional.empty() : getVariante();
+    }
+
+    /** Listino dell'iscritto: il costo totale del corso più l'importo pieno della variante di prezzo scelta. */
+    public BigDecimal getListino() {
+        BigDecimal piena = corso != null && corso.getCostoTotale() != null ? corso.getCostoTotale() : BigDecimal.ZERO;
+        return getVariante().map(v -> piena.add(v.getImporto())).orElse(piena);
+    }
+
+    /**
+     * Prezzo con la pre-iscrizione dell'iscritto: quello del corso più l'importo di pre-iscrizione della variante
+     * scelta; {@code null} se il corso non ha un prezzo di pre-iscrizione.
+     */
+    public BigDecimal getListinoPreiscrizione() {
+        BigDecimal preiscrizione = corso != null ? corso.getPrezzoPreiscrizione() : null;
+        if (preiscrizione == null) {
+            return null;
+        }
+        return getVariante().map(v -> preiscrizione.add(v.importoPer(true))).orElse(preiscrizione);
+    }
+
     /** Variante di prezzo scelta (salvata), anche se con la quota personalizzata non si applica. */
     public Optional<OpzioneCorso> getVariante() {
         return opzioni.stream().filter(OpzioneCorso::isVariante).findFirst();

@@ -59,6 +59,10 @@ class IscrizioneTest {
         assertEquals(List.of(kit), iscrizione.getOpzioniApplicate());
         assertEquals(chitarra, iscrizione.getVariante().orElseThrow());
         assertTrue(iscrizione.getVarianteApplicata().isEmpty());
+        // ...ma è il suo listino: corso con la variante, piena e con la pre-iscrizione
+        assertEquals(chitarra, iscrizione.getVarianteNonSommata().orElseThrow());
+        assertEquals(0, new BigDecimal("280").compareTo(iscrizione.getListino()));
+        assertEquals(0, new BigDecimal("240").compareTo(iscrizione.getListinoPreiscrizione()));
         // Opzioni aggiuntive con importo di pre-iscrizione: secondo il diritto alla pre-iscrizione
         kit.setImportoPreiscrizione(new BigDecimal("25"));
         assertEquals(0, new BigDecimal("230").compareTo(iscrizione.getQuotaDovuta()));
