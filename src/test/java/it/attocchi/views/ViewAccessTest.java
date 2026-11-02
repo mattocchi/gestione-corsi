@@ -853,6 +853,32 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("segreteria")
     @SuppressWarnings("unchecked")
+    void segreteria_aggiungeUnaVarianteDiPrezzoNelCorso() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        try {
+            apriCorso("Corso di Canto");
+            test(find(Button.class).withText("Aggiungi variante").single()).click();
+            test(find(TextField.class).withLabel("Descrizione").single()).setValue("Chitarra");
+            // Zero non è un importo valido
+            new TextFieldTester<>(find(BigDecimalField.class).withLabel("Differenza").single()).setValue(BigDecimal.ZERO);
+            test(find(Button.class).withText("Salva").single()).click();
+            assertTrue(find(BigDecimalField.class).withLabel("Differenza").single().isInvalid());
+            assertTrue(corsoService.opzioni(canto.getId()).isEmpty());
+            new TextFieldTester<>(find(BigDecimalField.class).withLabel("Differenza").single()).setValue(new BigDecimal("-20"));
+            new TextFieldTester<>(find(BigDecimalField.class).withLabel("Con pre-iscrizione").single()).setValue(new BigDecimal("-15"));
+            test(find(Button.class).withText("Salva").single()).click();
+            OpzioneCorso chitarra = corsoService.opzioni(canto.getId()).getFirst();
+            assertTrue(chitarra.isVariante());
+            assertEquals(0, new BigDecimal("-20").compareTo(chitarra.getImporto()));
+            assertEquals(0, new BigDecimal("-15").compareTo(chitarra.getImportoPreiscrizione()));
+        } finally {
+            opzioneCorsoRepository.deleteAll(opzioneCorsoRepository.findByCorsoIdOrderById(canto.getId()));
+        }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
     void segreteria_filtraPerUnAnnoScolasticoNonAttivo() {
         AnnoScolastico anno = annoScolasticoService.elenco().stream().filter(a -> a.getNome().equals("2024/2025")).findFirst().orElseThrow();
         annoScolasticoService.impostaAttivo(anno.getId(), false);

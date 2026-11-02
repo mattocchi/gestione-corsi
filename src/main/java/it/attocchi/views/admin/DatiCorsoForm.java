@@ -20,6 +20,8 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.function.SerializableConsumer;
 import it.attocchi.entity.AnnoScolastico;
 import it.attocchi.entity.Corso;
+import it.attocchi.entity.TipoOpzione;
+import it.attocchi.entity.OpzioneCorso;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Luogo;
 import it.attocchi.entity.TipoCorso;
@@ -50,6 +52,7 @@ class DatiCorsoForm extends Div {
     private final Binder<Corso> binder = new Binder<>(Corso.class);
     private final Corso corso;
     private final OpzioniCorsoFields opzioni;
+    private final OpzioniCorsoFields varianti;
 
     /**
      * @param puoEliminare {@code true} per l'admin, che può togliere anche le opzioni già salvate
@@ -208,7 +211,9 @@ class DatiCorsoForm extends Div {
         binder.forField(pubblicato).bind(Corso::isPubblicato, Corso::setPubblicato);
 
         binder.readBean(corso);
-        opzioni = new OpzioniCorsoFields(corso.getId() != null ? corsoService.opzioni(corso.getId()) : List.of(), puoEliminare);
+        List<OpzioneCorso> salvate = corso.getId() != null ? corsoService.opzioni(corso.getId()) : List.of();
+        varianti = new OpzioniCorsoFields(TipoOpzione.VARIANTE, salvate, puoEliminare);
+        opzioni = new OpzioniCorsoFields(TipoOpzione.AGGIUNTIVA, salvate, puoEliminare);
 
         formLayout.add(bloccoTipo, nome, insegnante, altriInsegnanti, dataInizio, annoScolastico, numeroLezioni, dataFine, durataLezioni, orarioInizio, costoTotale, prezzoPreiscrizione, attivo, pubblicato, giorniSettimana, bloccoCadenza, luogo, luoghiAbilitati, descrizione);
 
@@ -221,23 +226,25 @@ class DatiCorsoForm extends Div {
         formLayout.setColspan(bloccoCadenza, 2);
         formLayout.setColspan(descrizione, 2);
 
-        add(formLayout, opzioni, saveButton);
+        add(formLayout, varianti, opzioni, saveButton);
         addClassNames("flex flex-col gap-4 w-full max-w-4xl");
     }
 
-    /** Modifiche non ancora salvate, nei dati o nelle opzioni. */
+    /** Modifiche non ancora salvate, nei dati, nelle varianti di prezzo o nelle opzioni. */
     boolean hasChanges() {
-        return binder.hasChanges() || opzioni.hasChanges();
+        return binder.hasChanges() || varianti.hasChanges() || opzioni.hasChanges();
     }
 
     private void salva(CorsoService corsoService, SerializableConsumer<Corso> salvato) {
         // Campi obbligatori mancanti: gli errori sono mostrati sui campi
-        boolean opzioniValide = opzioni.valida();
+        boolean opzioniValide = varianti.valida() & opzioni.valida();
         if (!binder.writeBeanIfValid(corso) || !opzioniValide) {
             return;
         }
         try {
-            salvato.accept(corsoService.salva(corso, opzioni.getOpzioni()));
+            List<OpzioneCorso> tutte = new ArrayList<>(varianti.getOpzioni());
+            tutte.addAll(opzioni.getOpzioni());
+            salvato.accept(corsoService.salva(corso, tutte));
         } catch (RuntimeException ex) {
             Notification.show("Errore nel salvataggio: " + ex.getMessage());
         }
