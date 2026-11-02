@@ -25,11 +25,14 @@ personalizzata.
 |---|---|---|---|---|
 | 1 | `Iscrizione.getOpzioniApplicate()` / `getVarianteApplicata()` (senza variante con la personalizzata), usate da quota dovuta e `Situazione` | `entity/Iscrizione`, `service/PagamentoService`, test | `./mvnw test` | [x] |
 | 2 | UI: scelta della variante disattivata con la personalizzata (Iscritti e dialog), dettaglio della colonna Quota | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `ViewAccessTest` | `./mvnw test` | [x] |
-| 3 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [ ] |
+| 3 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
 - Nessun cambiamento ai dati: le varianti già assegnate a chi ha la personalizzata restano salvate.
 
 ## Registro
-
+- 2026-11-02: passi 1–3 completati, `./mvnw test` completo verde. Test aggiornati: `IscrizioneTest`, `OpzioniCorsoTest`
+  (la quota personalizzata ignora la variante, che torna con la pre-iscrizione), `DocumentiServiceTest` (conferma
+  personalizzata senza variante, con pre-iscrizione e variante ancora su una pagina), `ViewAccessTest` (scelta
+  disattivata nel dialog con la personalizzata). Nessun cambiamento ai dati. Non verificato nel browser.
