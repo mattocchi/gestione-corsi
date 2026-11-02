@@ -1228,15 +1228,29 @@ class ViewAccessTest extends SpringBrowserlessTest {
             ComboBox<OpzioneCorso> nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog)
                 .withLabel("Variante di prezzo").single();
             assertEquals("Chitarra", nelDialog.getValue().getDescrizione());
-            // Con la quota personalizzata la variante resta salvata ma non si applica e non si sceglie
+            // Con la quota personalizzata la variante si sceglie ancora (è il listino) ma non si somma
             SegmentedControl<TipoQuota> tipo = tipoQuota(dialog);
             test(tipo.getPulsante(TipoQuota.PERSONALIZZATA)).click();
             new TextFieldTester<>(find(BigDecimalField.class).from(dialog).withLabel("Quota personalizzata").single())
                 .setValue(new BigDecimal("500"));
-            assertFalse(nelDialog.isEnabled());
-            assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
-            test(tipo.getPulsante(TipoQuota.PIENA)).click();
             assertTrue(nelDialog.isEnabled());
+            assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
+            test(nelDialog).selectItem(null);
+            test(nelDialog).selectItem("Chitarra -20,00 € · pre-iscrizione -15,00 €");
+            assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
+            // Nella colonna Quota la differenza è dal listino della variante (580): -80
+            dialog.close();
+            pagina = apriPartecipanti("Corso di Canto");
+            var aggiornati = test((Grid<Iscrizione>) find(Grid.class).from(pagina).single());
+            Component quotaPersonalizzata = aggiornati.getCellComponent(riga, "quota");
+            assertTrue(find(Badge.class).from(quotaPersonalizzata).withText("-80,00 €").exists());
+            assertTrue(find(Span.class).from(quotaPersonalizzata)
+                .withText("Listino Chitarra 580,00 € (variante non sommata)").exists());
+            test(pulsante(aggiornati.getCellComponent(riga, 5), "Quota e pagamenti di Allievo Canto3")).click();
+            dialog = find(QuotaPagamentiDialog.class).single();
+            nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog).withLabel("Variante di prezzo").single();
+            tipo = tipoQuota(dialog);
+            test(tipo.getPulsante(TipoQuota.PIENA)).click();
             assertEquals(0, new BigDecimal("580").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
             test(nelDialog).selectItem(null);
             assertTrue(pagamentoService.situazione(canto.getId(), allievoId).opzioni().isEmpty());

@@ -33,7 +33,7 @@ pre-iscrizione, poi si applica la quota personalizzata (senza sommarle o toglier
 |---|---|---|---|---|
 | 1 | `Iscrizione.getListino()` / `getListinoPreiscrizione()` (con la variante salvata); `Situazione` porta la variante non sommata | `entity/Iscrizione`, `service/PagamentoService`, `IscrizioneTest` | `./mvnw test` | [x] |
 | 2 | Conferma e ricevuta: listino della variante e quota personalizzata | `service/DocumentiService`, `templates/importi.ftlh`, `DocumentiServiceTest` | `./mvnw test` (una pagina) | [x] |
-| 3 | UI: scelta della variante attiva con la personalizzata, badge sul listino della variante (Iscritti, famiglie) | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `views/PrezziCorso`, `ViewAccessTest` | `./mvnw test` | [ ] |
+| 3 | UI: scelta della variante attiva con la personalizzata, badge sul listino della variante (Iscritti, famiglie) | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `views/PrezziCorso`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, questo file | `./mvnw test` | [ ] |
 
 ## Fuori ambito

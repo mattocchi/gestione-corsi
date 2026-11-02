@@ -215,7 +215,9 @@ public class PartecipantiCorso extends VerticalLayout {
         importo.addClassNames("font-(--aura-font-weight-medium)");
         Div quota = new Div(importo);
         quota.addClassNames("flex flex-col");
-        BigDecimal listino = corso.getCostoTotale() != null ? corso.getCostoTotale() : BigDecimal.ZERO;
+        // Con la quota personalizzata e una variante il confronto è con il listino dell'iscritto (corso + variante)
+        BigDecimal listino = iscrizione.getVarianteNonSommata().isPresent() ? iscrizione.getListino()
+            : corso.getCostoTotale() != null ? corso.getCostoTotale() : BigDecimal.ZERO;
         Div origine = new Div();
         origine.addClassNames("flex flex-wrap items-center gap-1");
         TipoQuota tipo = iscrizione.getTipoQuota();
@@ -240,6 +242,12 @@ public class PartecipantiCorso extends VerticalLayout {
             }
         }
         quota.add(origine);
+        iscrizione.getVarianteNonSommata().ifPresent(v -> {
+            Span listinoVariante = new Span("Listino " + v.getDescrizione() + " " + Formati.euro(iscrizione.getListino())
+                + " (variante non sommata)");
+            listinoVariante.addClassNames(Stili.TESTO_SECONDARIO);
+            quota.add(listinoVariante);
+        });
         if (!iscrizione.getOpzioniApplicate().isEmpty()) {
             BigDecimal importoOpzioni = iscrizione.getOpzioni().stream().filter(o -> !o.isVariante())
                 .map(iscrizione::importoDi).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -380,7 +388,7 @@ public class PartecipantiCorso extends VerticalLayout {
 
     /**
      * Variante di prezzo del partecipante (es. lo strumento), salvata subito; vuoto = prezzo base del corso. Anche nei
-     * corsi non attivi, come quote e pagamenti; disattivata con la quota personalizzata, con cui non si applica.
+     * corsi non attivi, come quote e pagamenti; con la quota personalizzata indica il listino e non si somma.
      */
     private ComboBox<OpzioneCorso> createVariante(Iscrizione iscrizione) {
         String nome = iscrizione.getAllievo().getNomeCompleto();
@@ -392,10 +400,9 @@ public class PartecipantiCorso extends VerticalLayout {
         variante.setClearButtonVisible(true);
         variante.addClassNames("w-full");
         variante.setValue(iscrizione.getVariante().orElse(null));
-        // Con la quota personalizzata la variante non si applica: resta salvata per quando si torna alla piena
+        // Con la quota personalizzata la variante è il listino dell'iscritto, ma non si somma
         if (!iscrizione.isVarianteApplicabile()) {
-            variante.setEnabled(false);
-            variante.setHelperText("Non si applica con la quota personalizzata");
+            variante.setHelperText("Listino: non si somma alla quota personalizzata");
         }
         variante.addValueChangeListener(e -> {
             if (!e.isFromClient()) {

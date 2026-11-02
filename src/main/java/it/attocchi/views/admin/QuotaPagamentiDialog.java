@@ -339,13 +339,14 @@ public class QuotaPagamentiDialog extends Dialog {
         }
     }
 
-    /** La variante di prezzo si applica con la quota piena e la pre-iscrizione; con la personalizzata resta salvata. */
+    /**
+     * La variante di prezzo si somma alla quota piena e alla pre-iscrizione; con la personalizzata si sceglie ancora,
+     * come listino dell'iscritto riportato in conferma e ricevuta, ma non si somma.
+     */
     private static void abilitaVariante(ComboBox<OpzioneCorso> variante, TipoQuota tipo) {
-        boolean applicabile = tipo != TipoQuota.PERSONALIZZATA;
-        variante.setEnabled(applicabile);
-        variante.setHelperText(applicabile
+        variante.setHelperText(tipo != TipoQuota.PERSONALIZZATA
             ? "Si somma alla quota applicata; con la pre-iscrizione vale il suo importo di pre-iscrizione"
-            : "Non si applica con la quota personalizzata: torna a valere con la quota piena o la pre-iscrizione");
+            : "È il listino dell'allievo (in conferma e ricevuta): non si somma alla quota personalizzata");
     }
 
     /** Riga con da pagare, pagato, residuo e stato. */

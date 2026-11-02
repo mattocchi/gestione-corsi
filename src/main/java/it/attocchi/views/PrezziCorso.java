@@ -59,12 +59,20 @@ public final class PrezziCorso {
             return cella;
         }
         BigDecimal quotaCorso = situazione.quotaCorso();
-        BigDecimal listino = corso.getCostoTotale();
+        // Con la quota personalizzata e una variante il confronto è con il listino della variante (non sommata)
+        OpzioneApplicata varianteListino = situazione.varianteListino();
+        BigDecimal listino = corso.getCostoTotale() != null && varianteListino != null
+            ? corso.getCostoTotale().add(varianteListino.importo()) : corso.getCostoTotale();
         if (listino != null && quotaCorso.compareTo(listino) != 0) {
             boolean sconto = quotaCorso.compareTo(listino) < 0;
             Badge badge = new Badge((sconto ? "Sconto -" : "Maggiorazione +") + Formati.euro(listino.subtract(quotaCorso).abs()));
             badge.addThemeVariants(sconto ? BadgeVariant.SUCCESS : BadgeVariant.WARNING);
             cella.add(badge);
+        }
+        if (varianteListino != null) {
+            Span riga = new Span(varianteListino.etichetta() + " · listino " + Formati.euro(listino));
+            riga.addClassNames("basis-full " + Stili.TESTO_SECONDARIO);
+            cella.add(riga);
         }
         for (OpzioneApplicata opzione : situazione.opzioni()) {
             Span riga = new Span((opzione.variante() ? opzione.etichetta() : opzione.descrizione()) + " "
