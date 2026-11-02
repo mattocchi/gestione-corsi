@@ -9,6 +9,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IscrizioneTest {
 
@@ -51,11 +52,17 @@ class IscrizioneTest {
         // Pre-iscrizione: importo di pre-iscrizione della variante, il kit senza resta uguale
         iscrizione.setTipoQuota(TipoQuota.PREISCRIZIONE);
         assertEquals(0, new BigDecimal("270").compareTo(iscrizione.getQuotaDovuta()));
-        // Personalizzata: secondo il diritto alla pre-iscrizione
+        // Personalizzata: la variante resta salvata ma non si applica; il kit sì
         iscrizione.setTipoQuota(TipoQuota.PERSONALIZZATA);
         iscrizione.setQuotaPersonalizzata(new BigDecimal("200"));
-        assertEquals(0, new BigDecimal("210").compareTo(iscrizione.getQuotaDovuta()));
+        assertEquals(0, new BigDecimal("230").compareTo(iscrizione.getQuotaDovuta()));
+        assertEquals(List.of(kit), iscrizione.getOpzioniApplicate());
+        assertEquals(chitarra, iscrizione.getVariante().orElseThrow());
+        assertTrue(iscrizione.getVarianteApplicata().isEmpty());
+        // Opzioni aggiuntive con importo di pre-iscrizione: secondo il diritto alla pre-iscrizione
+        kit.setImportoPreiscrizione(new BigDecimal("25"));
+        assertEquals(0, new BigDecimal("230").compareTo(iscrizione.getQuotaDovuta()));
         iscrizione.setDirittoPreiscrizione(true);
-        assertEquals(0, new BigDecimal("215").compareTo(iscrizione.getQuotaDovuta()));
+        assertEquals(0, new BigDecimal("225").compareTo(iscrizione.getQuotaDovuta()));
     }
 }

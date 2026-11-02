@@ -214,7 +214,26 @@ public class Iscrizione {
             .toList();
     }
 
-    /** Variante di prezzo attiva, se c'è. */
+    /**
+     * Opzioni che entrano nella quota, in ordine (prima la variante): tutte, tranne la variante di prezzo con la quota
+     * personalizzata (che sostituisce il prezzo del corso: la variante resta salvata e torna a valere con la piena o
+     * la pre-iscrizione).
+     */
+    public List<OpzioneCorso> getOpzioniApplicate() {
+        return getOpzioniOrdinate().stream().filter(o -> !o.isVariante() || isVarianteApplicabile()).toList();
+    }
+
+    /** La variante di prezzo si applica con la quota piena e la pre-iscrizione, non con la personalizzata. */
+    public boolean isVarianteApplicabile() {
+        return getTipoQuota() != TipoQuota.PERSONALIZZATA;
+    }
+
+    /** Variante di prezzo che entra nella quota, se c'è (vedi {@link #getOpzioniApplicate()}). */
+    public Optional<OpzioneCorso> getVarianteApplicata() {
+        return isVarianteApplicabile() ? getVariante() : Optional.empty();
+    }
+
+    /** Variante di prezzo scelta (salvata), anche se con la quota personalizzata non si applica. */
     public Optional<OpzioneCorso> getVariante() {
         return opzioni.stream().filter(OpzioneCorso::isVariante).findFirst();
     }
@@ -281,9 +300,9 @@ public class Iscrizione {
         };
     }
 
-    /** Quota da pagare: quota del corso più le opzioni attive (varianti comprese), con l'importo applicato. */
+    /** Quota da pagare: quota del corso più le opzioni applicate ({@link #getOpzioniApplicate()}), con il loro importo. */
     public BigDecimal getQuotaDovuta() {
-        return opzioni.stream().map(this::importoDi).reduce(getQuotaCorso(), BigDecimal::add);
+        return getOpzioniApplicate().stream().map(this::importoDi).reduce(getQuotaCorso(), BigDecimal::add);
     }
 
     /** Uguaglianza sulla chiave (corso, allievo). */

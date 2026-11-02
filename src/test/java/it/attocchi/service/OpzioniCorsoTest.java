@@ -142,13 +142,19 @@ class OpzioniCorsoTest {
             assertThrows(IllegalArgumentException.class,
                 () -> corsoService.impostaOpzione(canto.getId(), canto3, basso.getId(), true));
 
-            // Quota sotto zero: rifiutato, sia sull'iscritto sia cambiando gli importi del corso
-            assertThrows(IllegalStateException.class,
-                () -> pagamentoService.impostaQuota(canto.getId(), canto3, new BigDecimal("50"), "Sconto"));
+            // Quota sotto zero: rifiutato cambiando gli importi del corso
             List<OpzioneCorso> modificate = new ArrayList<>(corsoService.opzioni(canto.getId()));
             modificate.getFirst().setImportoPreiscrizione(new BigDecimal("-600"));
             assertThrows(IllegalStateException.class,
                 () -> corsoService.salva(corsoService.findById(canto.getId()), modificate));
+            assertEquals(0, new BigDecimal("420").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
+
+            // Con la quota personalizzata la variante resta salvata ma non si applica
+            pagamentoService.impostaQuota(canto.getId(), canto3, new BigDecimal("50"), "Sconto");
+            Situazione personalizzata = pagamentoService.situazione(canto.getId(), canto3);
+            assertEquals(0, new BigDecimal("50").compareTo(personalizzata.quota()));
+            assertTrue(personalizzata.opzioni().isEmpty());
+            pagamentoService.impostaTipoQuota(canto.getId(), canto3, TipoQuota.PREISCRIZIONE);
             assertEquals(0, new BigDecimal("420").compareTo(pagamentoService.situazione(canto.getId(), canto3).quota()));
 
             // Duplica copia tipo e importi

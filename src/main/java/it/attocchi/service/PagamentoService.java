@@ -85,8 +85,8 @@ public class PagamentoService {
     }
 
     /**
-     * Quota dovuta e totale pagato da un partecipante; {@code opzioni} = variante di prezzo e opzioni aggiuntive attive,
-     * già comprese nella quota.
+     * Quota dovuta e totale pagato da un partecipante; {@code opzioni} = variante di prezzo (non con la quota
+     * personalizzata) e opzioni aggiuntive attive, già comprese nella quota.
      */
     public record Situazione(BigDecimal quota, BigDecimal pagato, List<OpzioneApplicata> opzioni) {
 
@@ -96,7 +96,7 @@ public class PagamentoService {
 
         /** Situazione dell'iscrizione con quanto ha pagato. */
         public static Situazione di(Iscrizione iscrizione, BigDecimal pagato) {
-            return new Situazione(iscrizione.getQuotaDovuta(), pagato, iscrizione.getOpzioniOrdinate().stream()
+            return new Situazione(iscrizione.getQuotaDovuta(), pagato, iscrizione.getOpzioniApplicate().stream()
                 .map(o -> OpzioneApplicata.di(iscrizione, o)).toList());
         }
 
