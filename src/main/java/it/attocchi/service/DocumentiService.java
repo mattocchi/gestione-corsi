@@ -19,6 +19,7 @@ import it.attocchi.entity.Indirizzo;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.GruppoCorso;
 import it.attocchi.entity.Iscrizione;
+import it.attocchi.entity.OpzioneCorso;
 import it.attocchi.entity.MetodoPagamento;
 import it.attocchi.entity.Pagamento;
 import it.attocchi.entity.TipoDocumento;
@@ -51,6 +52,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -808,7 +810,9 @@ public class DocumentiService {
      * pre-iscrizione o una quota personalizzata diversa dal listino anche il prezzo di listino e la riga dello sconto
      * (o maggiorazione) con il motivo ("pre-iscrizione" o quello della quota personalizzata); con variante di prezzo o opzioni attive una riga per ognuna (e, senza
      * variazione, la quota del corso a cui si sommano). Con la quota personalizzata a chi aveva diritto alla
-     * pre-iscrizione anche la riga "Pre-iscrizione effettuata entro i termini".
+     * pre-iscrizione anche la riga "Pre-iscrizione effettuata entro i termini". Con la quota personalizzata e una
+     * variante di prezzo, al posto dello sconto il listino dell'iscritto con la variante, il prezzo con la
+     * pre-iscrizione (se aveva diritto) e la quota personalizzata con il motivo.
      */
     private static Map<String, Object> importi(Iscrizione iscrizione, Situazione situazione) {
         Corso corso = iscrizione.getCorso();
@@ -817,9 +821,27 @@ public class DocumentiService {
         importi.put("pagato", Formati.euro(situazione.pagato()));
         importi.put("residuo", Formati.euro(situazione.residuo()));
         BigDecimal listino = corso.getCostoTotale();
+        // Quota personalizzata con una variante di prezzo: il listino dell'iscritto (e il prezzo con la pre-iscrizione,
+        // se aveva diritto), poi la quota personalizzata, senza sommare la variante e senza riga di sconto
+        Optional<OpzioneCorso> varianteListino = iscrizione.getVarianteNonSommata();
+        importi.put("conListinoVariante", varianteListino.isPresent());
+        if (varianteListino.isPresent()) {
+            String nome = varianteListino.get().getDescrizione();
+            importi.put("listinoVariante", Map.of("etichetta", "Prezzo di listino (" + nome + ")",
+                "importo", Formati.euro(iscrizione.getListino())));
+            BigDecimal preiscrizione = iscrizione.isDirittoPreiscrizione() ? iscrizione.getListinoPreiscrizione() : null;
+            importi.put("conPreiscrizioneVariante", preiscrizione != null);
+            if (preiscrizione != null) {
+                importi.put("preiscrizioneVariante", Map.of("etichetta", "Prezzo con pre-iscrizione (" + nome + ")",
+                    "importo", Formati.euro(preiscrizione)));
+            }
+            String motivo = iscrizione.getMotivoQuota();
+            importi.put("quotaPersonalizzata", Map.of("etichetta", "Quota personalizzata"
+                + (motivo != null ? " (" + motivo + ")" : ""), "importo", Formati.euro(iscrizione.getQuotaCorso())));
+        }
         // Quota piena: nessuna riga in più; pre-iscrizione o personalizzata: differenza dal listino con il motivo
         BigDecimal differenza = listino != null && iscrizione.getTipoQuota() != TipoQuota.PIENA
-            ? iscrizione.getQuotaCorso().subtract(listino) : BigDecimal.ZERO;
+            && varianteListino.isEmpty() ? iscrizione.getQuotaCorso().subtract(listino) : BigDecimal.ZERO;
         importi.put("conVariazione", differenza.signum() != 0);
         if (differenza.signum() != 0) {
             boolean sconto = differenza.signum() < 0;

@@ -137,8 +137,9 @@ class DocumentiServiceTest {
 
     @Test
     void conferma_suUnaSolaPaginaAncheConScontoGenitoreEBonifico() throws IOException {
-        // I casi più lunghi: sconto con motivo (listino, sconto e nota), pre-iscrizione effettuata e due opzioni
-        // aggiuntive, oppure pre-iscrizione con variante di prezzo e opzioni; genitore, IBAN, rate e regole
+        // I casi più lunghi: quota personalizzata con motivo e variante (listino e pre-iscrizione della variante),
+        // pre-iscrizione effettuata e due opzioni aggiuntive, oppure pre-iscrizione con variante di prezzo e opzioni;
+        // genitore, IBAN, rate e regole
         Iscrizione iscrizione = iscrizione();
         Long corsoId = iscrizione.getCorso().getId();
         Long allievoId = iscrizione.getAllievo().getId();
@@ -171,8 +172,13 @@ class DocumentiServiceTest {
             assertTrue(testo.contains("Genitore"), testo);
             assertTrue(testo.contains("IT60X0542811101000000123456"), testo);
             assertTrue(testo.contains("Data di nascita " + Formati.dataNumerica(iscrizione.getAllievo().getDataNascita())), testo);
-            // Con la quota personalizzata la variante non si applica; le opzioni sì: 450 + 30 + 15
+            // Quota personalizzata con la variante: il listino dell'iscritto (600 - 20) e, con il diritto, il prezzo con
+            // la pre-iscrizione (510 - 15), poi la quota personalizzata senza sommare la variante; le opzioni sì: 450 + 30 + 15
             assertFalse(testo.contains("Variante di prezzo"), testo);
+            assertFalse(testo.contains("Sconto applicato"), testo);
+            assertTrue(testo.contains("Prezzo di listino (Chitarra) 580,00 €"), testo);
+            assertTrue(testo.contains("Prezzo con pre-iscrizione (Chitarra) 495,00 €"), testo);
+            assertTrue(testo.contains("Quota personalizzata (fratelli iscritti allo stesso corso) 450,00 €"), testo);
             assertTrue(testo.contains("Opzione: Kit strumentario +30,00 €"), testo);
             assertTrue(testo.contains("Opzione: Gita di fine corso +15,00 €"), testo);
             assertTrue(testo.contains("Pre-iscrizione effettuata entro i termini"), testo);
@@ -181,6 +187,8 @@ class DocumentiServiceTest {
             String email = documentiService.emailHtml(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId, "Genitore");
             assertTrue(email.contains("Opzione: Kit strumentario"), email);
             assertTrue(email.contains("Pre-iscrizione effettuata entro i termini"), email);
+            assertTrue(email.contains("Prezzo di listino (Chitarra)"), email);
+            assertTrue(email.contains("Quota personalizzata (fratelli iscritti allo stesso corso)"), email);
 
             // Pre-iscrizione: listino, sconto, variante con il suo importo di pre-iscrizione e opzioni (510 - 15 + 45)
             pagamentoService.impostaTipoQuota(corsoId, allievoId, TipoQuota.PREISCRIZIONE);
