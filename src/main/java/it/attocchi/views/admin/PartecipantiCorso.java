@@ -62,11 +62,14 @@ public class PartecipantiCorso extends VerticalLayout {
     private final Button confermeATutti = new Button("Invia conferme di iscrizione a tutti", VaadinIcon.ENVELOPES.create());
     private final boolean puoEliminareGruppi;
     private final Grid.Column<Iscrizione> colonnaGruppo;
+    private final Grid.Column<Iscrizione> colonnaVariante;
     private final Grid.Column<Iscrizione> colonnaOpzioni;
     private final CardMobile<Iscrizione> card;
     private Map<Long, Situazione> situazioni = Map.of();
     private List<GruppoCorso> gruppi = List.of();
+    /** Opzioni aggiuntive del corso. */
     private List<OpzioneCorso> opzioni = List.of();
+    private List<OpzioneCorso> varianti = List.of();
 
     /** @param puoEliminareGruppi {@code true} per l'admin, che può eliminare i gruppi */
     public PartecipantiCorso(CorsoService corsoService, AllievoService allievoService,
@@ -98,6 +101,9 @@ public class PartecipantiCorso extends VerticalLayout {
         grid.addColumn(iscrizione -> iscrizione.getAllievo().getNomeCompleto()).setHeader("Partecipante");
         // Solo se il corso ha dei gruppi
         colonnaGruppo = grid.addComponentColumn(this::createGruppo).setHeader("Gruppo").setWidth("12rem").setFlexGrow(0);
+        // Solo se il corso ha varianti di prezzo
+        colonnaVariante = grid.addComponentColumn(this::createVariante).setKey("variante").setHeader("Variante di prezzo")
+            .setWidth("14rem").setFlexGrow(0);
         // Solo se il corso ha opzioni aggiuntive
         colonnaOpzioni = grid.addComponentColumn(this::createOpzioni).setKey("opzioni").setHeader("Opzioni")
             .setAutoWidth(true).setFlexGrow(0);
@@ -116,6 +122,7 @@ public class PartecipantiCorso extends VerticalLayout {
             .stato(iscrizione -> StatoPagamentoUI.badge(situazione(iscrizione)))
             .campo("Orario", this::createOrario)
             .campo("Gruppo", iscrizione -> gruppi.isEmpty() ? null : createGruppo(iscrizione))
+            .campo("Variante di prezzo", iscrizione -> varianti.isEmpty() ? null : createVariante(iscrizione))
             .campo("Opzioni", iscrizione -> opzioni.isEmpty() ? null : createOpzioni(iscrizione))
             .campo("Quota", this::createQuota)
             .azioni(iscrizione -> createAzioni(iscrizione, modificabile));
@@ -201,7 +208,7 @@ public class PartecipantiCorso extends VerticalLayout {
     /**
      * Quota dovuta (opzioni attive comprese) e, sotto, da dove viene: "Prezzo di listino", "Pre-iscrizione" o
      * "Personalizzata" con la nota, e la differenza dal listino (con il badge "Pre-iscritto" se aveva diritto alla
-     * pre-iscrizione); con opzioni attive anche il dettaglio corso + opzioni.
+     * pre-iscrizione); con variante di prezzo o opzioni attive anche il dettaglio corso, variante e opzioni.
      */
     private Div createQuota(Iscrizione iscrizione) {
         Span importo = new Span(Formati.euro(iscrizione.getQuotaDovuta()));
@@ -234,9 +241,13 @@ public class PartecipantiCorso extends VerticalLayout {
         }
         quota.add(origine);
         if (!iscrizione.getOpzioni().isEmpty()) {
-            BigDecimal importoOpzioni = iscrizione.getQuotaDovuta().subtract(iscrizione.getQuotaCorso());
-            Span dettaglio = new Span("Corso " + Formati.euro(iscrizione.getQuotaCorso()) + " + opzioni "
-                + Formati.euro(importoOpzioni));
+            BigDecimal importoOpzioni = iscrizione.getOpzioni().stream().filter(o -> !o.isVariante())
+                .map(iscrizione::importoDi).reduce(BigDecimal.ZERO, BigDecimal::add);
+            String variante = iscrizione.getVariante()
+                .map(v -> " · " + v.getDescrizione() + " " + Formati.euroConSegno(iscrizione.importoDi(v))).orElse("");
+            boolean conOpzioni = iscrizione.getOpzioni().stream().anyMatch(o -> !o.isVariante());
+            Span dettaglio = new Span("Corso " + Formati.euro(iscrizione.getQuotaCorso()) + variante
+                + (conOpzioni ? " + opzioni " + Formati.euro(importoOpzioni) : ""));
             dettaglio.addClassNames(Stili.TESTO_SECONDARIO);
             quota.add(dettaglio);
         }
@@ -249,7 +260,7 @@ public class PartecipantiCorso extends VerticalLayout {
         Div caselle = new Div();
         caselle.addClassNames("flex flex-col");
         for (OpzioneCorso opzione : opzioni) {
-            Checkbox casella = new Checkbox(opzione.getDescrizione() + " +" + Formati.euro(opzione.getImporto()),
+            Checkbox casella = new Checkbox(Formati.opzione(opzione),
                 iscrizione.getOpzioni().contains(opzione));
             casella.setAriaLabel(opzione.getDescrizione() + " per " + nome);
             casella.addValueChangeListener(e -> {
@@ -367,6 +378,35 @@ public class PartecipantiCorso extends VerticalLayout {
         }
     }
 
+    /**
+     * Variante di prezzo del partecipante (es. lo strumento), salvata subito; vuoto = prezzo base del corso. Anche nei
+     * corsi non attivi, come quote e pagamenti.
+     */
+    private ComboBox<OpzioneCorso> createVariante(Iscrizione iscrizione) {
+        String nome = iscrizione.getAllievo().getNomeCompleto();
+        ComboBox<OpzioneCorso> variante = new ComboBox<>();
+        variante.setAriaLabel("Variante di prezzo di " + nome);
+        variante.setItems(varianti);
+        variante.setItemLabelGenerator(Formati::opzione);
+        variante.setPlaceholder("Prezzo base");
+        variante.setClearButtonVisible(true);
+        variante.addClassNames("w-full");
+        variante.setValue(iscrizione.getVariante().orElse(null));
+        variante.addValueChangeListener(e -> {
+            if (!e.isFromClient()) {
+                return;
+            }
+            try {
+                corsoService.impostaVariante(corso.getId(), iscrizione.getAllievo().getId(),
+                    e.getValue() != null ? e.getValue().getId() : null);
+            } catch (RuntimeException ex) {
+                Notification.show("Errore nella variante di prezzo di " + nome + ": " + ex.getMessage());
+            }
+            aggiorna();
+        });
+        return variante;
+    }
+
     /** Ricarica i partecipanti e propone come nuovi solo gli allievi non ancora iscritti. */
     private Situazione situazione(Iscrizione iscrizione) {
         return situazioni.getOrDefault(iscrizione.getAllievo().getId(),
@@ -378,7 +418,10 @@ public class PartecipantiCorso extends VerticalLayout {
         List<Iscrizione> partecipanti = corsoService.findPartecipanti(corso.getId());
         gruppi = corsoService.gruppi(corso.getId());
         card.setVisibileSuDesktop(colonnaGruppo, !gruppi.isEmpty());
-        opzioni = corsoService.opzioni(corso.getId());
+        List<OpzioneCorso> tutte = corsoService.opzioni(corso.getId());
+        varianti = tutte.stream().filter(OpzioneCorso::isVariante).toList();
+        opzioni = tutte.stream().filter(o -> !o.isVariante()).toList();
+        card.setVisibileSuDesktop(colonnaVariante, !varianti.isEmpty());
         card.setVisibileSuDesktop(colonnaOpzioni, !opzioni.isEmpty());
         mostraGruppi(partecipanti);
         grid.setItems(partecipanti);

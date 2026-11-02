@@ -46,7 +46,7 @@ pre-iscrizione (o un'altra soluzione).
 | 2 | `CorsoService`: salva con tipo e due importi (anche negativi), `impostaVariante` (una sola), controllo quota non negativa (opzioni, varianti, prezzi del corso, quota applicata in `PagamentoService`), duplica | `service/CorsoService`, `service/PagamentoService`, `OpzioniCorsoTest` | `./mvnw test` | [x] (commit unico con il 3: toccano gli stessi file) |
 | 3 | Importi applicati in `Situazione`, conferma e ricevuta ("Variante di prezzo: …"), prezzi delle famiglie | `PagamentoService`, `DocumentiService`, `templates/importi.ftlh`, `views/PrezziCorso`, `views/PagamentiAllievoDialog`, `DocumentiServiceTest` | `./mvnw test` (conferma su una pagina) | [x] |
 | 4 | Dati del corso: sezioni "Opzioni aggiuntive" e "Varianti di prezzo" con importo e importo di pre-iscrizione | `admin/OpzioniCorsoFields`, `admin/DatiCorsoForm`, `ViewAccessTest` | `./mvnw test` | [x] |
-| 5 | Iscritti: colonna "Variante di prezzo" e dettaglio nella Quota; scelta nel dialog "Quota e pagamenti" | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `ViewAccessTest` | `./mvnw test` | [ ] |
+| 5 | Iscritti: colonna "Variante di prezzo" e dettaglio nella Quota; scelta nel dialog "Quota e pagamenti" | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `views/Formati`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 6 | Dati demo, Guida dello staff, CLAUDE.md | `DatiDemo`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
 | 7 | Registro | questo file | build e test | [ ] |
 

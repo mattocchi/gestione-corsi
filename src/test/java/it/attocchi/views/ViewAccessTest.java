@@ -1200,6 +1200,42 @@ class ViewAccessTest extends SpringBrowserlessTest {
         }
     }
 
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_scegliLaVarianteDiPrezzoInIscrittiEInQuotaEPagamenti() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        Long allievoId = allievoService.findByUsername("allievo_canto3").orElseThrow().getId();
+        corsoService.salva(canto, List.of(new OpzioneCorso(null, it.attocchi.entity.TipoOpzione.VARIANTE, "Chitarra",
+            new BigDecimal("-20"), new BigDecimal("-15"))));
+        try {
+            PartecipantiCorso pagina = apriPartecipanti("Corso di Canto");
+            var partecipanti = test((Grid<Iscrizione>) find(Grid.class).from(pagina).single());
+            int riga = IntStream.range(0, partecipanti.size())
+                .filter(r -> partecipanti.getRow(r).getAllievo().getId().equals(allievoId)).findFirst().orElseThrow();
+            ComboBox<OpzioneCorso> variante = (ComboBox<OpzioneCorso>) partecipanti.getCellComponent(riga, "variante");
+            assertEquals("Chitarra -20,00 € · pre-iscrizione -15,00 €",
+                variante.getItemLabelGenerator().apply(corsoService.opzioni(canto.getId()).getFirst()));
+            test(variante).selectItem("Chitarra -20,00 € · pre-iscrizione -15,00 €");
+            assertEquals(0, new BigDecimal("580").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
+            Component quota = partecipanti.getCellComponent(riga, "quota");
+            assertTrue(find(Span.class).from(quota).withText("Corso 600,00 € · Chitarra -20,00 €").exists());
+
+            // Nel dialog Quota e pagamenti la stessa scelta: vuota = prezzo base
+            test(pulsante(partecipanti.getCellComponent(riga, 5),
+                "Quota e pagamenti di Allievo Canto3")).click();
+            QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+            ComboBox<OpzioneCorso> nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog)
+                .withLabel("Variante di prezzo").single();
+            assertEquals("Chitarra", nelDialog.getValue().getDescrizione());
+            test(nelDialog).selectItem(null);
+            assertTrue(pagamentoService.situazione(canto.getId(), allievoId).opzioni().isEmpty());
+        } finally {
+            corsoService.impostaVariante(canto.getId(), allievoId, null);
+            opzioneCorsoRepository.deleteAll(opzioneCorsoRepository.findByCorsoIdOrderById(canto.getId()));
+        }
+    }
+
     private static Checkbox casellaKit(GridTester<Grid<Iscrizione>, Iscrizione> partecipanti, Long allievoId) {
         int riga = IntStream.range(0, partecipanti.size())
             .filter(r -> partecipanti.getRow(r).getAllievo().getId().equals(allievoId)).findFirst().orElseThrow();

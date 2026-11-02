@@ -238,6 +238,20 @@ public final class Formati {
         return mese != null ? MESE.format(mese) : "";
     }
 
+    /** Importo con il segno, es. "+30,00 €" o "-20,00 €" (trattino normale); stringa vuota se nullo. */
+    public static String euroConSegno(BigDecimal importo) {
+        return importo == null ? "" : (importo.signum() < 0 ? "-" : "+") + euro(importo.abs());
+    }
+
+    /**
+     * Opzione o variante di prezzo con gli importi, es. "Kit +30,00 €" o "Chitarra -20,00 € · pre-iscrizione -15,00 €"
+     * (il secondo solo se diverso).
+     */
+    public static String opzione(it.attocchi.entity.OpzioneCorso opzione) {
+        return opzione.getDescrizione() + " " + euroConSegno(opzione.getImporto())
+            + (opzione.haImportoPreiscrizione() ? " · pre-iscrizione " + euroConSegno(opzione.getImportoPreiscrizione()) : "");
+    }
+
     /** Importo in euro nel formato italiano, es. "1.250,50 €"; stringa vuota se nullo. */
     public static String euro(BigDecimal importo) {
         if (importo == null) {

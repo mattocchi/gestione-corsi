@@ -21,9 +21,11 @@ import com.vaadin.flow.data.binder.Binder;
 import it.attocchi.entity.Corso;
 import it.attocchi.entity.Iscrizione;
 import it.attocchi.entity.MetodoPagamento;
+import it.attocchi.entity.OpzioneCorso;
 import it.attocchi.entity.Pagamento;
 import it.attocchi.entity.TipoQuota;
 import it.attocchi.entity.Allievo;
+import it.attocchi.service.CorsoService;
 import it.attocchi.service.EmailService;
 import it.attocchi.service.PagamentoService;
 import it.attocchi.service.PagamentoService.Situazione;
@@ -69,6 +71,31 @@ public class QuotaPagamentiDialog extends Dialog {
         Span corsoInfo = new Span(corso.getNome() + " · quota piena " + Formati.euro(corso.getCostoTotale())
             + (corso.getPrezzoPreiscrizione() != null ? " · pre-iscrizione " + Formati.euro(corso.getPrezzoPreiscrizione()) : ""));
         corsoInfo.addClassNames(Stili.TESTO_SECONDARIO);
+
+        // Variante di prezzo (es. lo strumento), solo se il corso ne ha: si somma alla quota applicata
+        CorsoService corsoService = VaadinService.getCurrent().getInstantiator().getOrCreate(CorsoService.class);
+        List<OpzioneCorso> varianti = corsoService.opzioni(corso.getId()).stream().filter(OpzioneCorso::isVariante).toList();
+        ComboBox<OpzioneCorso> variante = new ComboBox<>("Variante di prezzo");
+        variante.setItems(varianti);
+        variante.setItemLabelGenerator(Formati::opzione);
+        variante.setPlaceholder("Prezzo base del corso");
+        variante.setClearButtonVisible(true);
+        variante.setHelperText("Si somma alla quota applicata; con la pre-iscrizione vale il suo importo di pre-iscrizione");
+        variante.addClassNames("w-full");
+        variante.setValue(iscrizione.getVariante().orElse(null));
+        variante.setVisible(!varianti.isEmpty());
+        variante.addValueChangeListener(e -> {
+            if (!e.isFromClient()) {
+                return;
+            }
+            try {
+                corsoService.impostaVariante(corso.getId(), allievo.getId(), e.getValue() != null ? e.getValue().getId() : null);
+            } catch (RuntimeException ex) {
+                Notification.show("Errore nella variante di prezzo: " + ex.getMessage());
+                variante.setValue(e.getOldValue());
+            }
+            aggiornaRiepilogo();
+        });
 
         // Quota piena o pre-iscrizione del corso con un tocco, oppure personalizzata con importo e motivo
         BigDecimal preiscrizione = corso.getPrezzoPreiscrizione();
@@ -181,7 +208,7 @@ public class QuotaPagamentiDialog extends Dialog {
         aggiorna();
 
         invii.setAllRowsVisible(true);
-        VerticalLayout content = new VerticalLayout(corsoInfo, ViewSupport.sezione("Quota"), tipo, quotaForm, riepilogo,
+        VerticalLayout content = new VerticalLayout(corsoInfo, ViewSupport.sezione("Quota"), variante, tipo, quotaForm, riepilogo,
             ViewSupport.sezione("Pagamenti"), aggiungi, grid, ViewSupport.sezione("Email inviate"), invii);
         content.addClassNames("p-0");
         add(content);

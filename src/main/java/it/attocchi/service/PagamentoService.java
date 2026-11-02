@@ -80,7 +80,7 @@ public class PagamentoService {
 
         /** Importo con il segno, es. "+30,00 €" o "-20,00 €" (trattino normale: il meno tipografico non è nei PDF). */
         public String importoConSegno() {
-            return (importo.signum() < 0 ? "-" : "+") + Formati.euro(importo.abs());
+            return Formati.euroConSegno(importo);
         }
     }
 
