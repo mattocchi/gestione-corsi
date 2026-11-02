@@ -42,7 +42,7 @@ pre-iscrizione (o un'altra soluzione).
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Entità: `TipoOpzione`, `OpzioneCorso.tipo` e `importoPreiscrizione`, `importoPer(preiscritto)`; `Iscrizione.getQuotaDovuta()` con l'importo applicato, `getVariante()` | `entity/OpzioneCorso`, `entity/TipoOpzione`, `entity/Iscrizione`, `OpzioniCorsoTest` | `./mvnw test` | [ ] |
+| 1 | Entità: `TipoOpzione`, `OpzioneCorso.tipo` e `importoPreiscrizione`, `importoPer(preiscritto)`; `Iscrizione.getQuotaDovuta()` con l'importo applicato, `getVariante()` | `entity/OpzioneCorso`, `entity/TipoOpzione`, `entity/Iscrizione`, `IscrizioneTest` | `./mvnw test` | [x] |
 | 2 | `CorsoService`: salva con tipo e due importi (anche negativi), `impostaVariante` (una sola), controllo quota non negativa (opzioni, varianti, prezzi del corso, quota applicata in `PagamentoService`), duplica | `service/CorsoService`, `service/PagamentoService`, `OpzioniCorsoTest` | `./mvnw test` | [ ] |
 | 3 | Importi applicati in `Situazione`, conferma e ricevuta ("Variante di prezzo: …"), prezzi delle famiglie | `PagamentoService`, `DocumentiService`, `templates/importi.ftlh`, `views/PrezziCorso`, `views/PagamentiAllievoDialog`, `DocumentiServiceTest` | `./mvnw test` (conferma su una pagina) | [ ] |
 | 4 | Dati del corso: sezioni "Opzioni aggiuntive" e "Varianti di prezzo" con importo e importo di pre-iscrizione | `admin/OpzioniCorsoFields`, `admin/DatiCorsoForm`, `ViewAccessTest` | `./mvnw test` | [ ] |

@@ -2,9 +2,11 @@ package it.attocchi.entity;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,5 +30,32 @@ class IscrizioneTest {
         // Lezione a un orario diverso da quello del corso (spostata o aggiunta a un'altra ora): il suo orario
         lezione.setOrarioInizio(LocalTime.of(15, 0));
         assertEquals(LocalTime.of(15, 0), iscrizione.orarioDi(lezione));
+    }
+
+    @Test
+    void quotaDovuta_importoDelleOpzioniSecondoLaPreiscrizione() {
+        Corso corso = new Corso();
+        corso.setCostoTotale(new BigDecimal("300"));
+        corso.setPrezzoPreiscrizione(new BigDecimal("255"));
+        OpzioneCorso chitarra = new OpzioneCorso(corso, TipoOpzione.VARIANTE, "Chitarra", new BigDecimal("-20"),
+            new BigDecimal("-15"));
+        OpzioneCorso kit = new OpzioneCorso(corso, TipoOpzione.AGGIUNTIVA, "Kit", new BigDecimal("30"), null);
+        Iscrizione iscrizione = new Iscrizione(corso, new Allievo());
+        iscrizione.getOpzioni().add(kit);
+        iscrizione.getOpzioni().add(chitarra);
+        assertEquals(chitarra, iscrizione.getVariante().orElseThrow());
+        assertEquals(List.of(chitarra, kit), iscrizione.getOpzioniOrdinate());
+
+        // Quota piena: importi pieni
+        assertEquals(0, new BigDecimal("310").compareTo(iscrizione.getQuotaDovuta()));
+        // Pre-iscrizione: importo di pre-iscrizione della variante, il kit senza resta uguale
+        iscrizione.setTipoQuota(TipoQuota.PREISCRIZIONE);
+        assertEquals(0, new BigDecimal("270").compareTo(iscrizione.getQuotaDovuta()));
+        // Personalizzata: secondo il diritto alla pre-iscrizione
+        iscrizione.setTipoQuota(TipoQuota.PERSONALIZZATA);
+        iscrizione.setQuotaPersonalizzata(new BigDecimal("200"));
+        assertEquals(0, new BigDecimal("210").compareTo(iscrizione.getQuotaDovuta()));
+        iscrizione.setDirittoPreiscrizione(true);
+        assertEquals(0, new BigDecimal("215").compareTo(iscrizione.getQuotaDovuta()));
     }
 }

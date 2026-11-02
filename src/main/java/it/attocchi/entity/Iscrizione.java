@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -80,8 +81,9 @@ public class Iscrizione {
     private GruppoCorso gruppo;
 
     /**
-     * Opzioni aggiuntive del corso attivate dal partecipante (es. il kit): si sommano alla quota. Si cambiano con
-     * {@code CorsoService.impostaOpzione}.
+     * Opzioni del corso attivate dal partecipante (es. il kit; al massimo una variante di prezzo): si sommano alla
+     * quota con {@link #importoDi(OpzioneCorso)}. Si cambiano con {@code CorsoService.impostaOpzione} e
+     * {@code impostaVariante}.
      */
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "iscrizione_opzioni",
@@ -205,9 +207,21 @@ public class Iscrizione {
         return opzioni;
     }
 
-    /** Opzioni attive in ordine di inserimento nel corso. */
+    /** Opzioni attive in ordine di inserimento nel corso: prima la variante di prezzo, poi le opzioni aggiuntive. */
     public List<OpzioneCorso> getOpzioniOrdinate() {
-        return opzioni.stream().sorted(OpzioneCorso.ORDINE).toList();
+        return opzioni.stream()
+            .sorted(Comparator.comparing((OpzioneCorso o) -> !o.isVariante()).thenComparing(OpzioneCorso.ORDINE))
+            .toList();
+    }
+
+    /** Variante di prezzo attiva, se c'è. */
+    public Optional<OpzioneCorso> getVariante() {
+        return opzioni.stream().filter(OpzioneCorso::isVariante).findFirst();
+    }
+
+    /** Importo dell'opzione per questo partecipante: quello di pre-iscrizione se è pre-iscritto. */
+    public BigDecimal importoDi(OpzioneCorso opzione) {
+        return opzione.importoPer(isPreiscritto());
     }
 
     /** Quota applicata: piena, pre-iscrizione o personalizzata. */
@@ -267,9 +281,9 @@ public class Iscrizione {
         };
     }
 
-    /** Quota da pagare: quota del corso più le opzioni aggiuntive attive. */
+    /** Quota da pagare: quota del corso più le opzioni attive (varianti comprese), con l'importo applicato. */
     public BigDecimal getQuotaDovuta() {
-        return opzioni.stream().map(OpzioneCorso::getImporto).reduce(getQuotaCorso(), BigDecimal::add);
+        return opzioni.stream().map(this::importoDi).reduce(getQuotaCorso(), BigDecimal::add);
     }
 
     /** Uguaglianza sulla chiave (corso, allievo). */
