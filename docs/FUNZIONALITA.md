@@ -552,3 +552,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] vorrei impostare per ogni allievo se aveva diritto al prezzo pre-iscrizione anche se ho aggiunto un prezzo personalizzato. questo ci permette di capire chi ha effettivamente fatto la preiscrizion ed avrebbe diritto, al di la che poi impostiamo un prezzo personalizzato _(completata 2026-11-01)_
   _Chiarimento 2026-11-01: in "Quota e pagamenti", solo con la quota Personalizzata, la casella "Aveva diritto alla pre-iscrizione" (già spuntata passando da Pre-iscrizione, disattivata nei corsi senza prezzo di pre-iscrizione); con Pre-iscrizione il diritto è implicito, con Quota piena no. Lo staff vede un badge "Pre-iscritto" nella colonna Quota degli Iscritti del corso e in Pagamenti (con il filtro "Solo pre-iscritti"), e il numero dei pre-iscritti per corso nel riepilogo Iscritti. Conferma e ricevuta (email e PDF) aggiungono sotto lo sconto la riga "Pre-iscrizione effettuata entro i termini". Le iscrizioni esistenti partono senza diritto; nei dati demo un caso con quota personalizzata e diritto._
+
+## FUNZIONALITA del 02-11-2026
+
+### PREZZI PER STRUMENTO
+
+* [ ] per alcuni corsi ho bisogno di impostare un prezzo di base e di pre-iscrizione diverso per alcuni alunni per il tipo di strumento scelto. quindi valuterei se usare le opzioni anche per applicare un decremento, che quindi deve essere specificato sia per prezzo pieno che prezzo pre-iscrizione differentemente, oppure un'altra soluzione migliore che mi proponi
