@@ -48,7 +48,7 @@ pre-iscrizione (o un'altra soluzione).
 | 4 | Dati del corso: sezioni "Opzioni aggiuntive" e "Varianti di prezzo" con importo e importo di pre-iscrizione | `admin/OpzioniCorsoFields`, `admin/DatiCorsoForm`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 5 | Iscritti: colonna "Variante di prezzo" e dettaglio nella Quota; scelta nel dialog "Quota e pagamenti" | `admin/PartecipantiCorso`, `admin/QuotaPagamentiDialog`, `views/Formati`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 6 | Dati demo, Guida dello staff, CLAUDE.md | `DatiDemo`, `guida/staff.md`, `CLAUDE.md`, `ViewAccessTest` | `./mvnw test` | [x] |
-| 7 | Registro | questo file | build e test | [ ] |
+| 7 | Registro | questo file | build e test | [x] |
 
 ## Fuori ambito
 
@@ -57,3 +57,11 @@ pre-iscrizione (o un'altra soluzione).
 
 ## Registro
 
+- 2026-11-02: passi 1–6 completati; i passi 2 e 3 in un unico commit perché toccano gli stessi file
+  (`PagamentoService`). `./mvnw test` completo verde (ViewAccessTest 201 test). Nuovi test: `IscrizioneTest`
+  (importi secondo la pre-iscrizione), `OpzioniCorsoTest` (una variante per iscritto, quota mai negativa, duplica),
+  `DocumentiServiceTest` (conferma con variante ancora su una pagina), `ViewAccessTest` (sezione nel corso, colonna in
+  Iscritti, scelta nel dialog).
+- I dati demo cambiano il totale "Da incassare" della dashboard (-40 €): test aggiornato.
+- Produzione: le colonne `corso_opzioni.importo_preiscrizione` e `corso_opzioni.tipo` le aggiunge `ddl-auto=update`;
+  nessuno script. Non verificato nel browser (solo test browserless).
