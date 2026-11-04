@@ -84,6 +84,15 @@ public class RicercaRapida extends Div {
         conteggio.setText(trovati + " di " + totale);
     }
 
+    /**
+     * Mette il cursore nel campo all'apertura, solo da computer (da {@link ViewSupport#MOBILE_BREAKPOINT} px): su
+     * smartphone aprirebbe subito la tastiera.
+     */
+    public void focusDaComputer() {
+        campo.getElement().executeJs("if (window.matchMedia('(min-width: " + ViewSupport.MOBILE_BREAKPOINT
+            + "px)').matches) this.focus()");
+    }
+
     public TextField getCampo() {
         return campo;
     }

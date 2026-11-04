@@ -36,6 +36,7 @@ Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segn
 ## Economia
 
 **[Pagamenti](pagamenti)**: quote e pagamenti di tutti i partecipanti, per stato del pagamento (schede) e per corso, allievo, genitore e anno.
+- *Cerca* (già pronto per scrivere all'apertura, da computer) trova le righe per nome dell'allievo o del genitore, corso, anno o gruppo, anche con più parole (es. "rossi piano"); si combina con le schede e i filtri.
 - *Aggiungi pagamento* (icona +) registra una rata; *Quota e pagamenti* (icona €) sceglie *Quota piena*, *Pre-iscrizione* (il prezzo del corso, se c'è) o *Personalizzata* con importo e motivo. Con la personalizzata spunta *Aveva diritto alla pre-iscrizione* per chi l'ha fatta (già spuntata se prima aveva la pre-iscrizione). Conferma e ricevuta riportano lo sconto con "pre-iscrizione" o il motivo (e "Pre-iscrizione effettuata entro i termini" se spuntata); con la quota piena nessuna riga in più.
 - La colonna *Pre-iscrizione* e il filtro *Solo pre-iscritti* mostrano chi ha fatto la pre-iscrizione, anche con una quota personalizzata; in *Iscritti* il numero per corso.
 

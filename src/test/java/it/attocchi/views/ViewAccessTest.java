@@ -554,6 +554,26 @@ class ViewAccessTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_gestionePagamenti_ricercaTestuale() {
+        navigate(GestionePagamentiView.class);
+        var righe = test((Grid<RigaPagamento>) find(Grid.class).single());
+        // Più parole in qualsiasi ordine, senza maiuscole: allievo e corso
+        cerca("chitarra4 CORSO");
+        assertEquals(List.of("Allievo Chitarra4"),
+            IntStream.range(0, righe.size()).mapToObj(r -> righe.getRow(r).allievo().getNomeCompleto()).toList());
+        assertTrue(find(Span.class).all().stream().anyMatch(s -> s.isVisible() && s.getText().matches("1 di \\d+")));
+        // Si combina con i filtri a tendina
+        cerca("chitarra");
+        assertEquals(6, righe.size());
+        test(filtro("Filtra per allievo")).selectItem("Allievo Chitarra2");
+        assertEquals(1, righe.size());
+        cerca("canto");
+        assertEquals(0, righe.size());
+    }
+
+    @Test
     @WithUserDetails("genitore3")
     void genitore_dashboardConICorsiDeiFigli() {
         navigate(HomeView.class);

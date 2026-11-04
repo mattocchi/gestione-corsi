@@ -36,7 +36,8 @@ import java.util.function.Function;
 /**
  * Elenco dei partecipanti con quota, pagato, residuo e stato del pagamento, filtri e totali dei partecipanti filtrati.
  * <p>
- * In gestione (admin e segreteria): filtri per stato del corso, stato del pagamento, corso, allievo, genitore e anno;
+ * In gestione (admin e segreteria): campo "Cerca" (allievo, genitore, corso, anno, gruppo; con il cursore da
+ * computer), filtri per stato del corso, stato del pagamento, corso, allievo, genitore e anno;
  * sulla riga "Aggiungi pagamento" e "Quota e pagamenti". In consultazione (genitore, allievo adulto): filtro per
  * figlio se ne ha più di uno e pagamenti in sola lettura. Ricevute e loro invio sono in Documenti.
  */
@@ -81,6 +82,8 @@ public class ElencoPagamenti extends VerticalLayout {
     private final ComboBox<String> filtroAnno = filtro("Tutti gli anni", "Filtra per anno scolastico", "w-40");
     /** {@code true} = solo chi ha fatto la pre-iscrizione, {@code false} = solo gli altri, vuoto = tutti. */
     private final Select<Boolean> filtroPreiscrizione = new Select<>();
+    /** Ricerca in allievo, genitore, corso, anno e gruppo; solo in gestione. */
+    private final RicercaRapida ricerca = new RicercaRapida();
     private GridListDataView<RigaPagamento> righe;
 
     /**
@@ -124,7 +127,9 @@ public class ElencoPagamenti extends VerticalLayout {
         HorizontalLayout filtri = new HorizontalLayout();
         filtri.addClassNames("flex-wrap w-full items-center");
         if (gestione) {
-            filtri.add(filtroCorsi, filtroCorso, filtroAllievo, filtroGenitore, filtroAnno, filtroPreiscrizione);
+            ricerca.addRicercaListener(this::applicaFiltri);
+            ricerca.focusDaComputer();
+            filtri.add(ricerca, filtroCorsi, filtroCorso, filtroAllievo, filtroGenitore, filtroAnno, filtroPreiscrizione);
         } else {
             filtroAllievo.setPlaceholder("Tutti i figli");
             filtroAllievo.setAriaLabel("Filtra per figlio");
@@ -261,14 +266,29 @@ public class ElencoPagamenti extends VerticalLayout {
         if (righe == null) {
             return;
         }
-        righe.setFilter(r -> filtroCorsi.getValue().ammette(r.corso())
+        righe.setFilter(this::ammessaDaiFiltri);
+        int senzaRicerca = righe.getItemCount();
+        righe.setFilter(r -> ammessaDaiFiltri(r) && ricerca.corrisponde(testoDaCercare(r)));
+        List<RigaPagamento> filtrate = righe.getItems().toList();
+        ricerca.mostraConteggio(filtrate.size(), senzaRicerca);
+        aggiornaTotali(filtrate);
+    }
+
+    /** Schede e filtri a tendina, senza la ricerca. */
+    private boolean ammessaDaiFiltri(RigaPagamento r) {
+        return filtroCorsi.getValue().ammette(r.corso())
             && filtroPagamento.getValue().ammette(r.situazione())
             && (filtroCorso.getValue() == null || filtroCorso.getValue().equals(r.corso()))
             && (filtroAllievo.getValue() == null || filtroAllievo.getValue().equals(r.allievo()))
             && (filtroGenitore.getValue() == null || filtroGenitore.getValue().equals(r.genitore()))
             && (filtroAnno.getValue() == null || filtroAnno.getValue().equals(r.corso().getAnnoScolastico()))
-            && (filtroPreiscrizione.getValue() == null || filtroPreiscrizione.getValue() == r.iscrizione().isPreiscritto()));
-        aggiornaTotali(righe.getItems().toList());
+            && (filtroPreiscrizione.getValue() == null || filtroPreiscrizione.getValue() == r.iscrizione().isPreiscritto());
+    }
+
+    private static String testoDaCercare(RigaPagamento r) {
+        return RicercaRapida.testo(r.allievo().getNomeCompleto(),
+            r.genitore() != null ? r.genitore().getNomeCompleto() : null, r.corso().getNome(),
+            r.corso().getAnnoScolastico(), Formati.gruppo(r.iscrizione().getGruppo()));
     }
 
     /** Numero di partecipanti e totali di quota, incassato e residuo delle righe filtrate. */

@@ -21,7 +21,7 @@ Aggiungere ai filtri della pagina Pagamenti una ricerca testuale per cercare tra
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `RicercaRapida.focusDaComputer()`; in `ElencoPagamenti` (gestione) campo Cerca primo tra i filtri, combinato in `applicaFiltri`, conteggio, focus; guida staff; test | `RicercaRapida`, `ElencoPagamenti`, `guida/staff.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 1 | `RicercaRapida.focusDaComputer()`; in `ElencoPagamenti` (gestione) campo Cerca primo tra i filtri, combinato in `applicaFiltri`, conteggio, focus; guida staff; test | `RicercaRapida`, `ElencoPagamenti`, `guida/staff.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
