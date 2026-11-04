@@ -28,3 +28,6 @@ Aggiungere ai filtri della pagina Pagamenti una ricerca testuale per cercare tra
 - Ricerca nelle pagine Pagamenti di genitori e allievi adulti.
 
 ## Registro
+
+- Passo 1: `./mvnw test` 379 test, 0 errori (nuovo `ViewAccessTest.segreteria_gestionePagamenti_ricercaTestuale`).
+- Il focus da computer è eseguito nel browser (`executeJs` + `matchMedia`): non verificabile nei test browserless; da controllare a mano aprendo Pagamenti.
