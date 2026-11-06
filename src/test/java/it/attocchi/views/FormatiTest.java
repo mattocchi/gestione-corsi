@@ -97,4 +97,15 @@ class FormatiTest {
         assertEquals("duemilaotto/00", Formati.inLettere(new java.math.BigDecimal("2008")));
         assertEquals("zero/90", Formati.inLettere(new java.math.BigDecimal("0.90")));
     }
+
+    @Test
+    void oreIntere_arrotondateAllOraPiuVicina() {
+        assertEquals("0 ore", Formati.oreIntere(0));
+        assertEquals("meno di 1 ora", Formati.oreIntere(20));
+        assertEquals("1 ora", Formati.oreIntere(30));
+        assertEquals("1 ora", Formati.oreIntere(89));
+        assertEquals("2 ore", Formati.oreIntere(90));
+        assertEquals("12 ore", Formati.oreIntere(12 * 60 + 20));
+        assertEquals("13 ore", Formati.oreIntere(12 * 60 + 40));
+    }
 }

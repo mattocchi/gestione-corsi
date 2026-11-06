@@ -134,7 +134,7 @@ public class HomeView extends VerticalLayout {
                     LezioniInsegnanteView.class, ViewSupport.stato(FiltroLezioni.NON_EFFETTUATE))));
             // Insegnante senza tariffa oraria: le ore di lezione che sta donando sui corsi attivi (previste, di cui svolte)
             bilancioService.oreDonate(username).ifPresent(ore -> corsi.add(collega(indicatore(VaadinIcon.HEART, "Ore donate",
-                Formati.durata(ore.minutiPrevisti()), "di cui " + Formati.durata(ore.minutiSvolti()) + " già svolte"),
+                Formati.oreIntere(ore.minutiPrevisti()), "di cui " + Formati.oreIntere(ore.minutiSvolti()) + " già svolte"),
                 MieiRimborsiView.class)));
             Div sezione = sezione("I miei corsi", corsi.toArray(Card[]::new));
             // I gruppi dei suoi corsi, solo se ce ne sono
@@ -202,7 +202,7 @@ public class HomeView extends VerticalLayout {
                 esclusi != null ? esclusi : "quote − costo insegnanti"), RimborsiView.class)));
         // Insegnanti senza tariffa: il totale delle ore che donano (previste, di cui svolte)
         oreDonate.ifPresent(ore -> riquadri.add(collega(indicatore(VaadinIcon.HEART, "Ore donate",
-            Formati.durata(ore.minutiPrevisti()), "di cui " + Formati.durata(ore.minutiSvolti()) + " già svolte · "
+            Formati.oreIntere(ore.minutiPrevisti()), "di cui " + Formati.oreIntere(ore.minutiSvolti()) + " già svolte · "
                 + ore.insegnanti() + (ore.insegnanti() == 1 ? " insegnante" : " insegnanti")), RimborsiView.class)));
         Div sezione = sezione("Economia", riquadri.toArray(Card[]::new));
 

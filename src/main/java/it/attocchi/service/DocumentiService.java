@@ -378,8 +378,8 @@ public class DocumentiService {
                 esclusi != null ? esclusi : "lezioni programmate"),
             riquadro("Margine previsto", Formati.euro(riepilogo.margineTotale()),
                 esclusi != null ? esclusi : "quote - costo insegnanti")));
-        riepilogo.oreDonate().ifPresent(ore -> pagamenti.add(riquadro("Ore donate", Formati.durata(ore.minutiPrevisti()),
-            "di cui " + Formati.durata(ore.minutiSvolti()) + " già svolte · " + ore.insegnanti()
+        riepilogo.oreDonate().ifPresent(ore -> pagamenti.add(riquadro("Ore donate", Formati.oreIntere(ore.minutiPrevisti()),
+            "di cui " + Formati.oreIntere(ore.minutiSvolti()) + " già svolte · " + ore.insegnanti()
                 + (ore.insegnanti() == 1 ? " insegnante" : " insegnanti"))));
         modello.put("pagamenti", pagamenti);
         modello.put("pagamentiCorsi", riepilogo.corsi().stream().map(corso -> {

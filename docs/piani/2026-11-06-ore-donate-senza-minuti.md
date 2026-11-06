@@ -18,10 +18,12 @@ Nelle ore donate indicare il totale in ore, senza i minuti ([F-2026-11-06/LEZION
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `Formati.oreIntere(minuti)` e uso nelle card e nel PDF; test; CLAUDE.md | `Formati`, `HomeView`, `DocumentiService`, test, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 1 | `Formati.oreIntere(minuti)` e uso nelle card e nel PDF; test; CLAUDE.md | `Formati`, `HomeView`, `DocumentiService`, test, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
 - Ore delle lezioni del mese e dei rimborsi (restano con i minuti).
 
 ## Registro
+
+- Passo 1: `./mvnw test` 386 test, 0 errori (nuovo `FormatiTest.oreIntere_arrotondateAllOraPiuVicina`, aggiornati i test delle card Ore donate).

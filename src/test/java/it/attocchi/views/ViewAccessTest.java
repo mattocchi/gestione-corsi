@@ -2795,7 +2795,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             apriLezioni();
             navigate(HomeView.class);
             // Canto: 30 lezioni × 7 allievi × 40 minuti = 140 ore previste in grande, nessuna svolta
-            assertEquals("Ore donate: 140 h (di cui 0 h già svolte)", oreDonate().orElseThrow().getElement().getAttribute("aria-label"));
+            assertEquals("Ore donate: 140 ore (di cui 0 ore già svolte)", oreDonate().orElseThrow().getElement().getAttribute("aria-label"));
         } finally {
             Insegnante ripristino = insegnanteService.findByUsername("insegnante1").orElseThrow();
             ripristino.setTariffaOraria(new BigDecimal("25.00"));
@@ -2819,8 +2819,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             // Si aggiunge insegnante1 con le 140 ore previste di Canto
             var totali = bilancioService.oreDonateTotali().orElseThrow();
             assertEquals(3, totali.insegnanti());
-            assertEquals("Ore donate: " + Formati.durata(totali.minutiPrevisti()) + " (di cui "
-                    + Formati.durata(totali.minutiSvolti()) + " già svolte · 3 insegnanti)",
+            assertEquals("Ore donate: " + Formati.oreIntere(totali.minutiPrevisti()) + " (di cui "
+                    + Formati.oreIntere(totali.minutiSvolti()) + " già svolte · 3 insegnanti)",
                 oreDonate().orElseThrow().getElement().getAttribute("aria-label"));
         } finally {
             Insegnante ripristino = insegnanteService.findByUsername("insegnante1").orElseThrow();

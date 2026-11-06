@@ -153,6 +153,18 @@ public final class Formati {
         return ore + " h" + (resto > 0 ? " " + resto + " min" : "");
     }
 
+    /**
+     * Ore intere arrotondate all'ora più vicina (mezz'ora in su), per le ore donate dove i minuti non contano:
+     * "13 ore", "1 ora", "0 ore"; sotto la mezz'ora ma più di zero "meno di 1 ora".
+     */
+    public static String oreIntere(long minuti) {
+        if (minuti > 0 && minuti < 30) {
+            return "meno di 1 ora";
+        }
+        long ore = (minuti + 30) / 60;
+        return ore == 1 ? "1 ora" : ore + " ore";
+    }
+
     /** Orario "17:00"; stringa vuota se {@code null}. */
     public static String ora(LocalTime ora) {
         return ora != null ? ora.format(ORA) : "";
