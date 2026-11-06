@@ -72,6 +72,7 @@ import it.attocchi.entity.RecuperoPassword;
 import it.attocchi.entity.User;
 import it.attocchi.entity.Presenza.StatoPresenza;
 import it.attocchi.repository.InsegnanteRepository;
+import it.attocchi.repository.LezioneRepository;
 import it.attocchi.service.MieiAllieviService.AllievoDelCorso;
 import it.attocchi.service.GenitoreService;
 import it.attocchi.service.InsegnanteService;
@@ -185,6 +186,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
     @Autowired
     private LezioneService lezioneService;
+
+    @Autowired
+    private LezioneRepository lezioneRepository;
 
     @Autowired
     private CronologiaDocumentiService cronologiaDocumentiService;
@@ -4504,6 +4508,65 @@ class ViewAccessTest extends SpringBrowserlessTest {
     private static void assertAzioni(Component azioni, String... etichette) {
         assertEquals(List.of(etichette), azioni.getChildren()
             .map(c -> c.getElement().getAttribute("aria-label")).toList());
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_selezioneMultiplaSegnaLezioniNonEffettuateOEffettuate() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        List<Lezione> daFare = lezioneService.findByCorso(canto.getId()).stream().filter(Lezione::isDaFare).toList();
+        Lezione prima = daFare.getFirst();
+        Lezione seconda = daFare.get(1);
+        Lezione terza = daFare.get(2);
+        navigate(LezioniView.class);
+        test((ComboBox<Corso>) find(ComboBox.class).withPlaceholder("Tutti i corsi").single()).selectItem("Corso di Canto");
+        var grid = test((Grid<Lezione>) find(Grid.class).single());
+        Button nonEffettuate = find(Button.class).withText("Segna non effettuate").single();
+        assertFalse(nonEffettuate.isEnabled());
+        try {
+            grid.select(0);
+            grid.select(1);
+            assertTrue(nonEffettuate.isEnabled());
+            assertEquals("Segna non effettuate (2)", nonEffettuate.getText());
+            test(nonEffettuate).click();
+            test(find(TextField.class).withLabel("Motivo").single()).setValue("sede chiusa");
+            test(find(Button.class).withText("Segna 2 lezioni").single()).click();
+            assertEquals("sede chiusa", lezioneService.findById(prima.getId()).getMotivoNonEffettuata());
+            assertTrue(lezioneService.findById(seconda.getId()).isNonEffettuata());
+
+            // La lista si aggiorna e la selezione si svuota
+            assertEquals(terza.getId(), grid.getRow(0).getId());
+            assertFalse(nonEffettuate.isEnabled());
+            grid.select(0);
+            test(find(Button.class).withText("Segna effettuate (1)").single()).click();
+            test(find(Button.class).withText("Segna 1 lezione").single()).click();
+            assertTrue(lezioneService.findById(terza.getId()).isCompletata());
+
+            // Nelle altre schede niente selezione multipla
+            ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.COMPLETATE);
+            assertFalse(nonEffettuate.isVisible());
+            assertEquals(Grid.SelectionMode.SINGLE, selectionMode(find(Grid.class).single()));
+        } finally {
+            lezioneService.ripristina(prima.getId(), "admin");
+            lezioneService.ripristina(seconda.getId(), "admin");
+            Lezione completata = lezioneRepository.findById(terza.getId()).orElseThrow();
+            completata.setCompletata(false);
+            lezioneRepository.save(completata);
+        }
+    }
+
+    private static Grid.SelectionMode selectionMode(Grid<?> grid) {
+        return grid.getSelectionModel() instanceof com.vaadin.flow.component.grid.GridMultiSelectionModel<?>
+            ? Grid.SelectionMode.MULTI : Grid.SelectionMode.SINGLE;
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    void insegnante_nienteSelezioneMultiplaDelleLezioni() {
+        apriLezioni();
+        assertFalse(find(Button.class).withText("Segna effettuate").exists());
+        assertEquals(Grid.SelectionMode.SINGLE, selectionMode(find(Grid.class).single()));
     }
 
     @Test

@@ -99,6 +99,10 @@ public class ElencoLezioni extends VerticalLayout {
     private final Schede<FiltroLezioni> filtro = new Schede<>("Filtra le lezioni per stato",
         List.of(FiltroLezioni.values()), FiltroLezioni::getEtichetta, f -> "Mostra lezioni: " + f.getEtichetta());
     private GridListDataView<Lezione> lezioni;
+    /** Selezione multipla (solo admin e segreteria, scheda "Da fare"): segna più lezioni effettuate o non effettuate. */
+    private final Button segnaEffettuate = new Button("Segna effettuate", VaadinIcon.CHECK.create());
+    private final Button segnaNonEffettuate = new Button("Segna non effettuate", VaadinIcon.BAN.create());
+    private boolean selezioneMultipla;
 
     /**
      * {@code fonte} fornisce le lezioni da mostrare, riletta dopo ogni modifica; {@code corsi} i corsi a cui si possono
@@ -147,6 +151,13 @@ public class ElencoLezioni extends VerticalLayout {
             barra.add(filtroCorso);
         }
         barra.add(nuova);
+        if (tuttiICorsi) {
+            segnaEffettuate.setTooltipText("Segna come completate le lezioni selezionate");
+            segnaEffettuate.addClickListener(e -> confermaEffettuate());
+            segnaNonEffettuate.setTooltipText("Segna come non effettuate le lezioni selezionate");
+            segnaNonEffettuate.addClickListener(e -> confermaNonEffettuate());
+            barra.add(segnaEffettuate, segnaNonEffettuate);
+        }
         barra.addClassNames("flex-wrap items-center");
         add(filtro, barra, gridLezioni);
         gridLezioni.addClassNames("grow");
@@ -811,6 +822,96 @@ public class ElencoLezioni extends VerticalLayout {
         applicaFiltro();
     }
 
+    /**
+     * Admin e segreteria nella scheda "Da fare": griglia a selezione multipla con i pulsanti per segnare le lezioni
+     * selezionate; nelle altre schede selezione singola come prima. A ogni cambio di filtro la selezione si svuota.
+     */
+    private void aggiornaSelezione() {
+        boolean multipla = tuttiICorsi && filtro.getValue() == FiltroLezioni.DA_FARE;
+        if (multipla != selezioneMultipla) {
+            selezioneMultipla = multipla;
+            gridLezioni.setSelectionMode(multipla ? Grid.SelectionMode.MULTI : Grid.SelectionMode.SINGLE);
+            // Il listener appartiene al modello di selezione, che setSelectionMode sostituisce
+            gridLezioni.addSelectionListener(e -> aggiornaPulsantiSelezione());
+        } else {
+            gridLezioni.deselectAll();
+        }
+        segnaEffettuate.setVisible(multipla);
+        segnaNonEffettuate.setVisible(multipla);
+        aggiornaPulsantiSelezione();
+    }
+
+    private void aggiornaPulsantiSelezione() {
+        int selezionate = selezioneMultipla ? gridLezioni.getSelectedItems().size() : 0;
+        String conteggio = selezionate > 0 ? " (" + selezionate + ")" : "";
+        segnaEffettuate.setText("Segna effettuate" + conteggio);
+        segnaNonEffettuate.setText("Segna non effettuate" + conteggio);
+        segnaEffettuate.setEnabled(selezionate > 0);
+        segnaNonEffettuate.setEnabled(selezionate > 0);
+    }
+
+    private List<Lezione> selezionate() {
+        return gridLezioni.getSelectedItems().stream()
+            .sorted(java.util.Comparator.comparing(Lezione::getData)).toList();
+    }
+
+    private static String lezioniNum(int n) {
+        return n == 1 ? "1 lezione" : n + " lezioni";
+    }
+
+    /** Conferma prima di segnare come completate (effettuate) le lezioni selezionate, anche quelle future. */
+    private void confermaEffettuate() {
+        List<Long> ids = selezionate().stream().map(Lezione::getId).toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        Dialog dialog = ViewSupport.dialog("Segna effettuate", "420px");
+        dialog.add(new Span(lezioniNum(ids.size()) + (ids.size() == 1 ? " selezionata sarà segnata" : " selezionate saranno segnate")
+            + " come effettuata (completata), con le presenze così come sono."));
+        Button conferma = new Button("Segna " + lezioniNum(ids.size()), e -> esegui(dialog,
+            () -> lezioneService.completaTutte(ids, username),
+            lezioniNum(ids.size()) + (ids.size() == 1 ? " segnata come effettuata" : " segnate come effettuate")));
+        conferma.addThemeVariants(ButtonVariant.SUCCESS);
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), conferma);
+        dialog.open();
+    }
+
+    /**
+     * Conferma con un motivo facoltativo comune prima di segnare come non effettuate le lezioni selezionate; quelle
+     * aggiunte a mano non si segnano non effettuate (si eliminano) e sono saltate.
+     */
+    private void confermaNonEffettuate() {
+        List<Lezione> scelte = selezionate();
+        List<Long> ids = scelte.stream().filter(l -> !l.isAggiunta()).map(Lezione::getId).toList();
+        long aggiunte = scelte.size() - ids.size();
+        if (scelte.isEmpty()) {
+            return;
+        }
+        Dialog dialog = ViewSupport.dialog("Segna non effettuate", "420px");
+        TextField motivo = new TextField("Motivo");
+        motivo.setPlaceholder("es. sede chiusa");
+        motivo.setHelperText("Facoltativo, uguale per tutte le lezioni");
+        motivo.addClassNames("w-full");
+        Span testo = new Span(ids.isEmpty() ? "Nessuna lezione da segnare."
+            : lezioniNum(ids.size()) + (ids.size() == 1 ? " sarà segnata" : " saranno segnate")
+              + " come non effettuata: le presenze non verranno conteggiate.");
+        dialog.add(testo);
+        if (aggiunte > 0) {
+            Span saltate = new Span((aggiunte == 1 ? "1 lezione aggiunta a mano sarà saltata"
+                : aggiunte + " lezioni aggiunte a mano saranno saltate") + ": non si segnano non effettuate, si eliminano.");
+            saltate.addClassNames(Stili.TESTO_SECONDARIO);
+            dialog.add(saltate);
+        }
+        dialog.add(motivo);
+        Button conferma = new Button("Segna " + lezioniNum(ids.size()), e -> esegui(dialog,
+            () -> lezioneService.segnaNonEffettuate(ids, motivo.getValue(), username),
+            lezioniNum(ids.size()) + (ids.size() == 1 ? " segnata come non effettuata" : " segnate come non effettuate")));
+        conferma.addThemeVariants(ButtonVariant.PRIMARY);
+        conferma.setEnabled(!ids.isEmpty());
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), conferma);
+        dialog.open();
+    }
+
     private static boolean nonAttivo(Corso corso) {
         return corso != null && !corso.isAttivo();
     }
@@ -821,5 +922,6 @@ public class ElencoLezioni extends VerticalLayout {
             SerializablePredicate<Lezione> stato = filtro.getValue().condizione;
             lezioni.setFilter(l -> stato.test(l) && (corso == null || corso.getId().equals(l.getCorso().getId())));
         }
+        aggiornaSelezione();
     }
 }

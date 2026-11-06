@@ -25,7 +25,7 @@ Per admin e segreteria, nella pagina Lezioni, selezionare più lezioni insieme e
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `LezioneService.completaTutte(ids, username)` e `segnaNonEffettuate(ids, motivo, username)` in una transazione (stessi controlli della singola, aggiunte saltate); test del service | `LezioneService`, test | `./mvnw test` | [x] |
-| 2 | `ElencoLezioni`: selezione multipla nella scheda Da fare con i pulsanti e le conferme (solo con `tuttiICorsi`); guida staff; CLAUDE.md; test browserless | `ElencoLezioni`, `guida/staff.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 2 | `ElencoLezioni`: selezione multipla nella scheda Da fare con i pulsanti e le conferme (solo con `tuttiICorsi`); guida staff; CLAUDE.md; test browserless | `ElencoLezioni`, `guida/staff.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
