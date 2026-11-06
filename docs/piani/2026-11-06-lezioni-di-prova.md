@@ -34,3 +34,8 @@ Admin, segreteria e insegnante possono aggiungere a una lezione una o più perso
 - Trasformare una prova in iscrizione (si iscrive dagli Iscritti del corso come oggi).
 
 ## Registro
+
+- Passo 1: `./mvnw test` 384 test, 0 errori (nuovi `LezioneServiceTest.prova_aggiuntaETolta_contaNelCostoEnonTraGliIscritti` e `prova_siCancellaConLaLezioneAggiunta`).
+- Passo 2: `./mvnw test` 385 test, 0 errori (nuovo `ViewAccessTest.insegnante_aggiungeETogliePersoneInProva`).
+- Produzione: la tabella `lezione_prove` è nuova e la crea `ddl-auto=update`, nessuno script di migrazione.
+- Da controllare a mano nel browser: la sezione "Lezione di prova" nel registro a 390px.
