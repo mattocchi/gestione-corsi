@@ -45,6 +45,9 @@ class LezioneServiceTest {
     @Autowired
     private LezioneRepository lezioneRepository;
 
+    @Autowired
+    private BilancioService bilancioService;
+
     @Test
     void impostaLuogo_insegnanteDelCorsoQualsiasiLuogoAttivo() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
@@ -353,5 +356,60 @@ class LezioneServiceTest {
             }
             lezioneService.eliminaAggiunta(extra.getId(), "admin");
         }
+    }
+
+    @Test
+    void prova_aggiuntaETolta_contaNelCostoEnonTraGliIscritti() {
+        Lezione lezione = lezioniDi("Corso di Canto").get(9);
+        Long insegnanteId = insegnanteService.findByUsername("insegnante1").orElseThrow().getId();
+        java.time.YearMonth mese = java.time.YearMonth.from(lezione.getData());
+        long minutiPrima = bilancioService.lezioniDelMese(insegnanteId, mese).minuti();
+        int presenzePrima = presenzaService.findByLezione(lezione.getId()).size();
+
+        // Permessi del registro: l'insegnante di un altro corso no
+        assertThrows(IllegalStateException.class,
+            () -> lezioneService.aggiungiProva(lezione.getId(), "Marco", "Bianchi", "insegnante2"));
+        assertThrows(IllegalArgumentException.class,
+            () -> lezioneService.aggiungiProva(lezione.getId(), " ", "Bianchi", "insegnante1"));
+        var prova = lezioneService.aggiungiProva(lezione.getId(), " Marco ", "Bianchi", "insegnante1");
+        var seconda = lezioneService.aggiungiProva(lezione.getId(), "Sara", "Verdi", "segreteria");
+        try {
+            assertEquals(List.of("Marco Bianchi", "Sara Verdi"),
+                lezioneService.prove(lezione.getId()).stream().map(p -> p.getNomeCompleto()).toList());
+            assertEquals(2L, lezioneService.provePerLezione().get(lezione.getId()));
+            assertEquals(presenzePrima, presenzaService.findByLezione(lezione.getId()).size());
+            // Conta come un allievo presente: 2 × 40 minuti in più
+            assertEquals(minutiPrima + 2 * 40, bilancioService.lezioniDelMese(insegnanteId, mese).minuti());
+
+            // Aggiorna lezioni non tocca le prove delle lezioni che restano
+            corsoService.aggiornaLezioni(lezione.getCorso().getId());
+            assertEquals(2, lezioneService.prove(lezione.getId()).size());
+
+            assertThrows(IllegalStateException.class, () -> lezioneService.eliminaProva(prova.getId(), "insegnante2"));
+            lezioneService.eliminaProva(prova.getId(), "insegnante1");
+            assertEquals(List.of("Sara Verdi"),
+                lezioneService.prove(lezione.getId()).stream().map(p -> p.getNomeCompleto()).toList());
+
+            // Non sulle lezioni non effettuate
+            lezioneService.segnaNonEffettuata(lezione.getId(), null, "admin");
+            try {
+                assertThrows(IllegalStateException.class,
+                    () -> lezioneService.aggiungiProva(lezione.getId(), "Luca", "Neri", "admin"));
+            } finally {
+                lezioneService.ripristina(lezione.getId(), "admin");
+            }
+        } finally {
+            lezioneService.prove(lezione.getId()).forEach(p -> lezioneService.eliminaProva(p.getId(), "admin"));
+        }
+        assertEquals(minutiPrima, bilancioService.lezioniDelMese(insegnanteId, mese).minuti());
+    }
+
+    @Test
+    void prova_siCancellaConLaLezioneAggiunta() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        Lezione extra = lezioneService.aggiungi(canto.getId(), LocalDate.of(2025, 6, 21), null, null, "admin");
+        lezioneService.aggiungiProva(extra.getId(), "Marco", "Bianchi", "admin");
+        lezioneService.eliminaAggiunta(extra.getId(), "admin");
+        assertNull(lezioneService.provePerLezione().get(extra.getId()));
     }
 }

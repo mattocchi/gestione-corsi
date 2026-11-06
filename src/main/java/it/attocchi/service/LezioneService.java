@@ -7,12 +7,14 @@ import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Lezione;
 import it.attocchi.entity.Luogo;
 import it.attocchi.entity.Presenza;
+import it.attocchi.entity.ProvaLezione;
 import it.attocchi.entity.User;
 import it.attocchi.repository.CorsoRepository;
 import it.attocchi.repository.IscrizioneRepository;
 import it.attocchi.repository.LezioneRepository;
 import it.attocchi.repository.LuogoRepository;
 import it.attocchi.repository.PresenzaRepository;
+import it.attocchi.repository.ProvaLezioneRepository;
 import it.attocchi.repository.UserRepository;
 import it.attocchi.views.Formati;
 import org.springframework.stereotype.Service;
@@ -40,11 +42,13 @@ public class LezioneService {
     private final UserRepository userRepository;
     private final NumerazioneLezioni numerazioneLezioni;
     private final LuogoRepository luogoRepository;
+    private final ProvaLezioneRepository provaLezioneRepository;
 
     public LezioneService(LezioneRepository lezioneRepository, CorsoRepository corsoRepository,
                           IscrizioneRepository iscrizioneRepository, PresenzaRepository presenzaRepository,
                           UserRepository userRepository, NumerazioneLezioni numerazioneLezioni,
-                          LuogoRepository luogoRepository) {
+                          LuogoRepository luogoRepository, ProvaLezioneRepository provaLezioneRepository) {
+        this.provaLezioneRepository = provaLezioneRepository;
         this.luogoRepository = luogoRepository;
         this.lezioneRepository = lezioneRepository;
         this.corsoRepository = corsoRepository;
@@ -216,6 +220,51 @@ public class LezioneService {
             }
         }
         return segnate;
+    }
+
+    /** Persone in prova alla lezione, nell'ordine in cui sono state aggiunte. */
+    public List<ProvaLezione> prove(Long lezioneId) {
+        return provaLezioneRepository.findByLezioneIdOrderByIdAsc(lezioneId);
+    }
+
+    /** Numero di persone in prova per lezione (id lezione → numero), per il badge dell'elenco. */
+    public Map<Long, Long> provePerLezione() {
+        Map<Long, Long> prove = new HashMap<>();
+        for (Object[] riga : provaLezioneRepository.contaPerLezione()) {
+            prove.put((Long) riga[0], (Long) riga[1]);
+        }
+        return prove;
+    }
+
+    /**
+     * Aggiunge alla lezione una persona che fa la prova senza essere iscritta (solo nome e cognome): insegnante del
+     * corso, admin o segreteria; su lezioni da fare o completate, non su quelle non effettuate.
+     */
+    @Transactional
+    public ProvaLezione aggiungiProva(Long lezioneId, String nome, String cognome, String username) {
+        Lezione lezione = gestibile(lezioneId, username, false);
+        if (lezione.isNonEffettuata()) {
+            throw new IllegalStateException("La lezione non è stata effettuata: non si aggiungono prove");
+        }
+        String n = nome != null ? nome.strip() : "";
+        String c = cognome != null ? cognome.strip() : "";
+        if (n.isEmpty() || c.isEmpty()) {
+            throw new IllegalArgumentException("Inserisci nome e cognome di chi fa la prova");
+        }
+        if (n.length() > ProvaLezione.LUNGHEZZA_NOME || c.length() > ProvaLezione.LUNGHEZZA_NOME) {
+            throw new IllegalArgumentException("Nome e cognome possono avere al massimo " + ProvaLezione.LUNGHEZZA_NOME + " caratteri");
+        }
+        return provaLezioneRepository.save(new ProvaLezione(lezione, n, c));
+    }
+
+    /** Toglie una persona in prova dalla lezione (stessi permessi dell'aggiunta). */
+    @Transactional
+    public void eliminaProva(Long provaId, String username) {
+        ProvaLezione prova = provaLezioneRepository.findById(provaId)
+            .orElseThrow(() -> new IllegalArgumentException("Prova non trovata: " + provaId));
+        Lezione lezione = gestibile(prova.getLezione().getId(), username, false);
+        lezione.getProve().remove(prova);
+        provaLezioneRepository.delete(prova);
     }
 
     /** Riporta da fare una lezione non effettuata, creando le presenze dei partecipanti iscritti nel frattempo. */

@@ -11,6 +11,7 @@ import it.attocchi.repository.IscrizioneRepository;
 import it.attocchi.repository.LezioneRepository;
 import it.attocchi.repository.PagamentoRepository;
 import it.attocchi.repository.PresenzaRepository;
+import it.attocchi.repository.ProvaLezioneRepository;
 import it.attocchi.repository.RimborsoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -115,11 +116,13 @@ public class BilancioService {
     private final IscrizioneRepository iscrizioneRepository;
     private final PagamentoRepository pagamentoRepository;
     private final RimborsoRepository rimborsoRepository;
+    private final ProvaLezioneRepository provaLezioneRepository;
 
     public BilancioService(InsegnanteRepository insegnanteRepository, CorsoRepository corsoRepository,
                            LezioneRepository lezioneRepository, PresenzaRepository presenzaRepository,
                            IscrizioneRepository iscrizioneRepository, PagamentoRepository pagamentoRepository,
-                           RimborsoRepository rimborsoRepository) {
+                           RimborsoRepository rimborsoRepository, ProvaLezioneRepository provaLezioneRepository) {
+        this.provaLezioneRepository = provaLezioneRepository;
         this.insegnanteRepository = insegnanteRepository;
         this.corsoRepository = corsoRepository;
         this.lezioneRepository = lezioneRepository;
@@ -380,6 +383,10 @@ public class BilancioService {
         Map<Long, Long> presenze = new HashMap<>();
         for (Object[] riga : presenzaRepository.contaPerLezione(insegnanteId)) {
             presenze.put((Long) riga[0], (Long) riga[1]);
+        }
+        // Chi fa una lezione di prova conta come un allievo presente
+        for (Object[] riga : provaLezioneRepository.contaPerLezione(insegnanteId)) {
+            presenze.merge((Long) riga[0], (Long) riga[1], Long::sum);
         }
         return presenze;
     }

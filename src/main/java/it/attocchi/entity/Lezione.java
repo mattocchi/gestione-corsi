@@ -57,6 +57,10 @@ public class Lezione {
     @OneToMany(mappedBy = "lezione", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Presenza> presenze = new HashSet<>();
 
+    /** Persone in prova (non iscritte): si cancellano con la lezione. Non caricate: si leggono dal service. */
+    @OneToMany(mappedBy = "lezione", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<ProvaLezione> prove = new HashSet<>();
+
     /**
      * Insegnanti presenti alla lezione: nasce con quelli del corso; le lezioni svolte li conservano anche se il corso
      * cambia insegnanti. Serve ai costi (ognuno matura le lezioni a cui era presente).
@@ -198,6 +202,10 @@ public class Lezione {
 
     public Set<Presenza> getPresenze() {
         return presenze;
+    }
+
+    public Set<ProvaLezione> getProve() {
+        return prove;
     }
 
     public void setPresenze(Set<Presenza> presenze) {
