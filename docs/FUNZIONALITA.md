@@ -578,3 +578,4 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### LEZIONI
 
 * [ ] per admin e segreteria aggiungi opzione in lezione per selezione multipla e marcare la lezione come effettuata o non effetuata
+  _Chiarimento 2026-11-06: solo nella pagina Lezioni di admin e segreteria (non in "Le mie lezioni" degli insegnanti), solo nella scheda "Da fare": si selezionano più lezioni e si usano "Segna effettuate" (anche lezioni future) o "Segna non effettuate" (un motivo facoltativo comune; le lezioni aggiunte a mano sono saltate), con una conferma. Nessun ripristino multiplo._
