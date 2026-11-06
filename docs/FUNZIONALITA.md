@@ -572,3 +572,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-04: solo in Pagamenti dello staff (admin e segreteria; non nelle pagine Pagamenti di genitori e allievi adulti). Campo "Cerca" come primo filtro della riga, con "N di M"; cerca in allievo, genitore, corso, anno scolastico e gruppo e si combina con le schede e i filtri esistenti, che restano._
 * [x] direi anche di mettere di default il focus su quel campo di ricerca per iniziare a digitare _(completata 2026-11-04)_
   _Chiarimento 2026-11-04: all'apertura di Pagamenti il cursore è nel campo Cerca solo da computer (da 640px); su smartphone no, per non aprire subito la tastiera._
+
+## FUNZIONALITA del 06-11-2026
+
+### LEZIONI
+
+* [ ] per admin e segreteria aggiungi opzione in lezione per selezione multipla e marcare la lezione come effettuata o non effetuata
