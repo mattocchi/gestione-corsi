@@ -12,6 +12,7 @@ Guida per gli **insegnanti** (e gli incaricati dei servizi).
 - *Gestisci presenze*: segna presenti e assenti (giustificati o no). Le scelte si salvano subito; poi *Completa* la lezione.
 - Nello stesso registro: gli insegnanti presenti, il luogo se cambia, le note per lo staff e quelle per allievi e genitori.
 - Se una lezione salta, segnala *Non effettuata*; poi puoi aggiungere il recupero.
+- *Lezione di prova*: con *Aggiungi in prova* scrivi nome e cognome di chi prova la lezione senza essere iscritto; conta nelle tue ore come un allievo presente. Nell'elenco la lezione ha il badge "N in prova".
 
 ## I miei allievi
 

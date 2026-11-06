@@ -4830,6 +4830,43 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("insegnante1")
     @SuppressWarnings("unchecked")
+    void insegnante_aggiungeETogliePersoneInProva() {
+        apriLezioni();
+        var grid = test((Grid<Lezione>) find(Grid.class).single());
+        Lezione lezione = grid.getRow(0);
+        int iscritti = presenzaService.findByLezione(lezione.getId()).size();
+        test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+        try {
+            assertTrue(find(Span.class).withText("Nessuno in prova. Aggiungi chi fa una lezione di prova senza essere iscritto al corso.").exists());
+            test(find(Button.class).withText("Aggiungi in prova").single()).click();
+            Dialog nuova = find(Dialog.class).all().stream()
+                .filter(d -> "Aggiungi in prova".equals(d.getHeaderTitle())).findFirst().orElseThrow();
+            // Nome e cognome obbligatori
+            test(find(Button.class).from(nuova).withText("Aggiungi").single()).click();
+            assertTrue(find(TextField.class).withLabel("Nome").single().isInvalid());
+            test(find(TextField.class).withLabel("Nome").single()).setValue("Marco");
+            test(find(TextField.class).withLabel("Cognome").single()).setValue("Bianchi");
+            test(find(Button.class).from(nuova).withText("Aggiungi").single()).click();
+
+            assertEquals(List.of("Marco Bianchi"),
+                lezioneService.prove(lezione.getId()).stream().map(p -> p.getNomeCompleto()).toList());
+            assertEquals(iscritti, presenzaService.findByLezione(lezione.getId()).size());
+            assertTrue(find(Span.class).withText("Marco Bianchi").exists());
+            // Badge nell'elenco delle lezioni
+            assertTrue(badgeDiData(grid, riga(grid, lezione)).contains("1 in prova"));
+
+            test(find(Button.class).all().stream().filter(b -> "Togli Marco Bianchi".equals(b.getElement().getAttribute("aria-label")))
+                .findFirst().orElseThrow()).click();
+            assertTrue(lezioneService.prove(lezione.getId()).isEmpty());
+            assertFalse(badgeDiData(grid, riga(grid, lezione)).contains("1 in prova"));
+        } finally {
+            lezioneService.prove(lezione.getId()).forEach(p -> lezioneService.eliminaProva(p.getId(), "admin"));
+        }
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    @SuppressWarnings("unchecked")
     void insegnante_scriveLeNoteDellaLezione() {
         apriLezioni();
         var grid = test((Grid<Lezione>) find(Grid.class).single());
@@ -4908,6 +4945,12 @@ class ViewAccessTest extends SpringBrowserlessTest {
     private static int riga(GridTester<Grid<Lezione>, Lezione> grid, Lezione lezione) {
         return IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).getId().equals(lezione.getId()))
             .findFirst().orElseThrow();
+    }
+
+    /** Testi di tutti i badge accanto alla data. */
+    private static List<String> badgeDiData(GridTester<Grid<Lezione>, Lezione> grid, int riga) {
+        return grid.getCellComponent(riga, 1).getChildren().filter(Badge.class::isInstance)
+            .map(b -> ((Badge) b).getText()).toList();
     }
 
     /** Badge accanto alla data (colonna Data, seconda visibile su desktop). */

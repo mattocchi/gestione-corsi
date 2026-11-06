@@ -92,6 +92,8 @@ public class ElencoLezioni extends VerticalLayout {
     private final ComboBox<Corso> filtroCorso = new ComboBox<>();
     private List<Lezione> elenco = List.of();
     private Map<Long, List<GruppoCorso>> gruppiPerCorso = Map.of();
+    /** Persone in prova per lezione (id lezione → numero), per il badge "N in prova" sulla data. */
+    private Map<Long, Long> provePerLezione = Map.of();
     /** Festività attive, rilette con l'elenco: segnalano le lezioni da fare che cadono in un giorno festivo. */
     private CalendarioFestivita festivita;
 
@@ -253,6 +255,14 @@ public class ElencoLezioni extends VerticalLayout {
             Tooltip.forComponent(badge).setText("Spostata dal " + Formati.data(lezione.getDataOriginale()));
             data.add(badge);
         }
+        long prove = provePerLezione.getOrDefault(lezione.getId(), 0L);
+        if (prove > 0) {
+            Badge badge = new Badge(prove + " in prova", VaadinIcon.USER_STAR.create());
+            badge.addThemeVariants(BadgeVariant.SMALL);
+            Tooltip.forComponent(badge).setText(prove == 1 ? "Una persona ha fatto la lezione di prova"
+                : prove + " persone hanno fatto la lezione di prova");
+            data.add(badge);
+        }
         if (lezione.isDaFare()) {
             festivita.festivita(lezione.getData()).ifPresent(nome -> {
                 Badge badge = new Badge(nome, VaadinIcon.FLAG_O.create());
@@ -392,6 +402,13 @@ public class ElencoLezioni extends VerticalLayout {
         GridListDataView<Presenza> righe = gridPresenze.setItems(presenze);
         schedePerGruppo(presenze, gruppi, righe, scheda).ifPresent(dialog::add);
         dialog.add(gridPresenze);
+        // Chi fa la prova senza essere iscritto: sotto gli allievi, fuori dalle schede dei gruppi
+        Div prove = new Div();
+        prove.addClassNames("flex flex-col gap-2");
+        Button aggiungiProva = new Button("Aggiungi in prova", VaadinIcon.PLUS.create(),
+            e -> apriNuovaProva(lezione, () -> mostraProve(lezione, prove)));
+        mostraProve(lezione, prove);
+        dialog.add(ViewSupport.sezione("Lezione di prova"), prove, aggiungiProva);
         // Luogo e note in fondo, dopo le presenze e prima dei pulsanti
         dialog.add(ViewSupport.sezione("Luogo e note della lezione"), createLuogoLezione(lezione), createNoteLezione(lezione));
 
@@ -564,6 +581,82 @@ public class ElencoLezioni extends VerticalLayout {
         void setData(LocalDate data) { this.data = data; }
         LocalTime getOrario() { return orario; }
         void setOrario(LocalTime orario) { this.orario = orario; }
+    }
+
+    /** Elenco delle persone in prova alla lezione, ognuna con il pulsante per toglierla. */
+    private void mostraProve(Lezione lezione, Div contenitore) {
+        contenitore.removeAll();
+        var prove = lezioneService.prove(lezione.getId());
+        if (prove.isEmpty()) {
+            Span vuoto = new Span("Nessuno in prova. Aggiungi chi fa una lezione di prova senza essere iscritto al corso.");
+            vuoto.addClassNames(Stili.TESTO_SECONDARIO);
+            contenitore.add(vuoto);
+        }
+        for (var prova : prove) {
+            Button togli = ViewSupport.iconButton(VaadinIcon.TRASH, "Togli " + prova.getNomeCompleto(), e -> {
+                try {
+                    lezioneService.eliminaProva(prova.getId(), username);
+                } catch (RuntimeException ex) {
+                    Notification.show(ex.getMessage());
+                    return;
+                }
+                mostraProve(lezione, contenitore);
+                updateGrid();
+            });
+            togli.addThemeVariants(ButtonVariant.ERROR);
+            Span nome = new Span(prova.getNomeCompleto());
+            nome.addClassNames("grow");
+            HorizontalLayout riga = new HorizontalLayout(nome, togli);
+            riga.addClassNames("w-full items-center");
+            contenitore.add(riga);
+        }
+    }
+
+    /** Nome e cognome (obbligatori) di chi fa la prova; dopo il salvataggio aggiorna l'elenco del registro e la lista. */
+    private void apriNuovaProva(Lezione lezione, Runnable dopo) {
+        Dialog dialog = ViewSupport.dialog("Aggiungi in prova", "420px");
+        TextField nome = new TextField("Nome");
+        TextField cognome = new TextField("Cognome");
+        for (TextField campo : List.of(nome, cognome)) {
+            campo.setMaxLength(it.attocchi.entity.ProvaLezione.LUNGHEZZA_NOME);
+            campo.addClassNames("w-full");
+        }
+        Span spiegazione = new Span("Chi fa la prova non diventa iscritto al corso: compare solo in questa lezione.");
+        spiegazione.addClassNames(Stili.TESTO_SECONDARIO);
+        NuovaProva nuova = new NuovaProva();
+        Binder<NuovaProva> binder = new Binder<>();
+        binder.forField(nome).asRequired("Inserisci il nome").bind(NuovaProva::getNome, NuovaProva::setNome);
+        binder.forField(cognome).asRequired("Inserisci il cognome").bind(NuovaProva::getCognome, NuovaProva::setCognome);
+        Button aggiungi = new Button("Aggiungi", e -> {
+            if (!binder.writeBeanIfValid(nuova)) {
+                return;
+            }
+            try {
+                lezioneService.aggiungiProva(lezione.getId(), nuova.getNome(), nuova.getCognome(), username);
+            } catch (RuntimeException ex) {
+                Notification.show(ex.getMessage());
+                return;
+            }
+            dialog.close();
+            dopo.run();
+            updateGrid();
+        });
+        aggiungi.addThemeVariants(ButtonVariant.PRIMARY);
+        dialog.add(spiegazione, nome, cognome);
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), aggiungi);
+        dialog.open();
+        nome.focus();
+    }
+
+    /** Valori del dialog "Aggiungi in prova". */
+    private static class NuovaProva {
+        private String nome = "";
+        private String cognome = "";
+
+        String getNome() { return nome; }
+        void setNome(String nome) { this.nome = nome; }
+        String getCognome() { return cognome; }
+        void setCognome(String cognome) { this.cognome = cognome; }
     }
 
     /** Conferma con motivo facoltativo prima di segnare la lezione come non effettuata. */
@@ -818,6 +911,7 @@ public class ElencoLezioni extends VerticalLayout {
         Corso corso = filtroCorso.getValue();
         elenco = nonAttivo(corso) ? lezioneService.findByCorso(corso.getId()) : fonte.get();
         gruppiPerCorso = lezioneService.gruppiPerCorso();
+        provePerLezione = lezioneService.provePerLezione();
         lezioni = gridLezioni.setItems(elenco);
         applicaFiltro();
     }

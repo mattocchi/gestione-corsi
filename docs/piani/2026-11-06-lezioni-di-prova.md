@@ -26,7 +26,7 @@ Admin, segreteria e insegnante possono aggiungere a una lezione una o più perso
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | Entità `ProvaLezione` + repository; `LezioneService.aggiungiProva` / `eliminaProva` / `prove(lezioneId)` / `provePerLezione()`; prove nel costo di `BilancioService`; test | `entity/ProvaLezione`, `Lezione`, `ProvaLezioneRepository`, `LezioneService`, `BilancioService`, test | `./mvnw test` | [x] |
-| 2 | Gestisci presenze: sezione "Lezione di prova" con aggiunta (dialog nome/cognome) e rimozione; badge "N in prova" nell'elenco; guide staff e insegnante; CLAUDE.md; test browserless | `ElencoLezioni`, `guida/*.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 2 | Gestisci presenze: sezione "Lezione di prova" con aggiunta (dialog nome/cognome) e rimozione; badge "N in prova" nell'elenco; guide staff e insegnante; CLAUDE.md; test browserless | `ElencoLezioni`, `guida/*.md`, `ViewAccessTest`, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 

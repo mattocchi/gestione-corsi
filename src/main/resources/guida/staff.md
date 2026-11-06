@@ -19,6 +19,7 @@ Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segn
 **[Lezioni](lezioni)**: lezioni di tutti i corsi attivi, divise per stato (Da fare, Completate, Non effettuate).
 - *Gestisci presenze*: segna presenti e assenti, chi era presente tra gli insegnanti, il luogo e le note. Poi completa la lezione.
 - Segna una lezione come non effettuata e aggiungi il recupero. *Cambia data* sposta una lezione da fare.
+- *Lezione di prova* (in Gestisci presenze): nome e cognome di chi prova la lezione senza essere iscritto; non diventa iscritto e conta nel costo dell'insegnante. Badge "N in prova" nell'elenco.
 - Nella scheda *Da fare* seleziona più lezioni con le caselle e usa *Segna effettuate* o *Segna non effettuate* (un motivo facoltativo uguale per tutte; le lezioni aggiunte a mano si saltano).
 
 **[Iscritti](riepilogo-iscritti)**: corso per corso (e gruppo per gruppo) gli iscritti, con quote, pagato e residuo, costo degli insegnanti e margine previsto.
