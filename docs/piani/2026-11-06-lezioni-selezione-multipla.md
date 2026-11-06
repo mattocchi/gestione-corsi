@@ -33,3 +33,8 @@ Per admin e segreteria, nella pagina Lezioni, selezionare più lezioni insieme e
 - Ripristino multiplo delle lezioni non effettuate.
 
 ## Registro
+
+- Passo 1: `LezioneServiceTest` 10 test, 0 errori (nuovo `selezioneMultipla_completaENonEffettuate_aggiunteSaltate_tutteONessuna`).
+- Passo 2: `./mvnw test` 382 test, 0 errori (nuovi `ViewAccessTest.segreteria_selezioneMultiplaSegnaLezioniNonEffettuateOEffettuate` e `insegnante_nienteSelezioneMultiplaDelleLezioni`).
+- Problema trovato: `Grid.addSelectionListener` si registra sul modello di selezione corrente, che `setSelectionMode` sostituisce; il listener viene riaggiunto a ogni cambio di modello.
+- Da controllare a mano nel browser: le caselle di selezione accanto alle card su smartphone (390px).
