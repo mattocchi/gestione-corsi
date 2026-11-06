@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -188,6 +189,33 @@ public class LezioneService {
         }
         lezione.setNonEffettuata(true);
         lezione.setMotivoNonEffettuata(motivo != null && !motivo.isBlank() ? motivo.strip() : null);
+    }
+
+    /**
+     * Segna come completate più lezioni insieme (selezione multipla di admin e segreteria), con gli stessi controlli di
+     * {@link #completa}: tutte o nessuna. Restituisce il numero di lezioni.
+     */
+    @Transactional
+    public int completaTutte(Collection<Long> lezioniIds, String username) {
+        lezioniIds.forEach(id -> completa(id, username));
+        return lezioniIds.size();
+    }
+
+    /**
+     * Segna come non effettuate più lezioni insieme, con lo stesso motivo facoltativo e gli stessi controlli di
+     * {@link #segnaNonEffettuata} (tutte o nessuna); le lezioni aggiunte a mano, che non si segnano non effettuate,
+     * sono saltate. Restituisce il numero di lezioni segnate.
+     */
+    @Transactional
+    public int segnaNonEffettuate(Collection<Long> lezioniIds, String motivo, String username) {
+        int segnate = 0;
+        for (Long id : lezioniIds) {
+            if (!gestibile(id, username, false).isAggiunta()) {
+                segnaNonEffettuata(id, motivo, username);
+                segnate++;
+            }
+        }
+        return segnate;
     }
 
     /** Riporta da fare una lezione non effettuata, creando le presenze dei partecipanti iscritti nel frattempo. */

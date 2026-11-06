@@ -3,6 +3,7 @@ package it.attocchi.service;
 import it.attocchi.entity.Luogo;
 import it.attocchi.entity.Corso;
 import it.attocchi.entity.Lezione;
+import it.attocchi.repository.LezioneRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,6 +41,9 @@ class LezioneServiceTest {
 
     @Autowired
     private LuogoService luogoService;
+
+    @Autowired
+    private LezioneRepository lezioneRepository;
 
     @Test
     void impostaLuogo_insegnanteDelCorsoQualsiasiLuogoAttivo() {
@@ -309,5 +313,45 @@ class LezioneServiceTest {
             corsoService.save(canto);
         }
         assertEquals(Set.of(maria), lezioneService.findById(lezione.getId()).getInsegnantiPresenti());
+    }
+
+    @Test
+    void selezioneMultipla_completaENonEffettuate_aggiunteSaltate_tutteONessuna() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        List<Lezione> lezioni = lezioniDi("Corso di Canto");
+        Lezione prima = lezioni.get(5);
+        Lezione seconda = lezioni.get(6);
+        Lezione terza = lezioni.get(7);
+        Lezione extra = lezioneService.aggiungi(canto.getId(), LocalDate.of(2025, 6, 20), null, null, "admin");
+        try {
+            // Non effettuate: stesso motivo, l'aggiunta è saltata
+            assertEquals(2, lezioneService.segnaNonEffettuate(List.of(prima.getId(), seconda.getId(), extra.getId()),
+                "sede chiusa", "segreteria"));
+            assertEquals("sede chiusa", lezioneService.findById(prima.getId()).getMotivoNonEffettuata());
+            assertTrue(lezioneService.findById(seconda.getId()).isNonEffettuata());
+            assertTrue(lezioneService.findById(extra.getId()).isDaFare());
+
+            // Una lezione non effettuata nella selezione blocca tutte
+            assertThrows(IllegalStateException.class,
+                () -> lezioneService.completaTutte(List.of(terza.getId(), prima.getId()), "segreteria"));
+            assertTrue(lezioneService.findById(terza.getId()).isDaFare());
+
+            assertEquals(2, lezioneService.completaTutte(List.of(terza.getId(), extra.getId()), "segreteria"));
+            assertTrue(lezioneService.findById(terza.getId()).isCompletata());
+            assertTrue(lezioneService.findById(extra.getId()).isCompletata());
+
+            // Stessi permessi della singola lezione
+            assertThrows(IllegalStateException.class,
+                () -> lezioneService.completaTutte(List.of(lezioni.get(8).getId()), "insegnante2"));
+        } finally {
+            lezioneService.ripristina(prima.getId(), "admin");
+            lezioneService.ripristina(seconda.getId(), "admin");
+            for (Long id : List.of(terza.getId(), extra.getId())) {
+                Lezione l = lezioneRepository.findById(id).orElseThrow();
+                l.setCompletata(false);
+                lezioneRepository.save(l);
+            }
+            lezioneService.eliminaAggiunta(extra.getId(), "admin");
+        }
     }
 }
