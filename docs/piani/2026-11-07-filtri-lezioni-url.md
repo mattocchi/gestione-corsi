@@ -38,7 +38,7 @@
 | 1 | Registro: `box-border` su intestazione, contenuto e barra, la pagina non sborda più a destra | `RegistroLezioneView` | compile, test, browser 393px | bug | [x] |
 | 2 | `ElencoLezioni`: filtri stato e corso letti dall'indirizzo e scritti con `replaceState` a ogni cambio; ultimi filtri ricordati nella sessione | `ElencoLezioni`, `LezioniView`, `LezioniInsegnanteView`, test | test | F-2026-11-07/LEZIONI.1 | [x] insieme al passo 3 (stesso codice di `ElencoLezioni`) |
 | 3 | "Torna alle lezioni" (e i ritorni dopo le azioni) con i filtri ricordati e `?ultima=ID`: l'elenco scorre alla lezione e la seleziona | `RegistroLezioneView`, `ElencoLezioni`, test | test, browser | F-2026-11-07/LEZIONI.1 | [x] |
-| 4 | CLAUDE.md, guida se serve, Registro | `CLAUDE.md`, piano | — | — | [ ] |
+| 4 | CLAUDE.md, guida se serve, Registro | `CLAUDE.md`, piano | — | — | [x] (guide aggiornate nel passo 2-3) |
 
 ## Fuori ambito
 
@@ -46,3 +46,9 @@
 
 ## Registro
 
+- Passo 1: causa dello sbordo = `Div` `w-full px-4` in content-box (Tailwind senza preflight); aggiunto `box-border`.
+- Passi 2-3 in un solo commit (stesso codice di `ElencoLezioni`). Dopo Ripristina o un recupero l'elenco resta sulla
+  scheda di prima (es. "Non effettuate"), coerente con la decisione; adeguati due test che si aspettavano "Da fare".
+- `./mvnw test`: 392 test, nessun errore.
+- Verifica nel browser a 393px non eseguita: l'estensione Chrome non ha potuto accedere alla scheda; da controllare a
+  mano (pagina del registro in "Tocco sul nome", nessuno scorrimento orizzontale).
