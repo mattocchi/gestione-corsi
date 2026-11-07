@@ -579,64 +579,13 @@ public class ElencoLezioni extends VerticalLayout {
 
     /**
      * Nuova lezione: con {@code saltata} è il suo recupero (stesso corso e numero), altrimenti una lezione in più
-     * di uno dei corsi. Data obbligatoria, orario proposto dal corso.
+     * di uno dei corsi ({@link NuovaLezioneDialog}).
      */
     private void apriNuovaLezione(Lezione saltata) {
-        Dialog dialog = ViewSupport.dialog(saltata != null
-            ? "Recupero della lezione " + saltata.getNumeroLezione() + " (" + Formati.data(saltata.getData()) + ")"
-            : "Nuova lezione", "480px");
         List<Corso> scelte = saltata != null ? List.of(saltata.getCorso())
             : nonAttivo(filtroCorso.getValue()) ? List.of(filtroCorso.getValue())
             : corsi.get().stream().filter(Corso::isAttivo).toList();
-        if (scelte.isEmpty()) {
-            Notification.show("Nessun corso attivo a cui aggiungere lezioni");
-            return;
-        }
-        ComboBox<Corso> corso = new ComboBox<>("Corso");
-        corso.setItems(scelte);
-        corso.setItemLabelGenerator(Corso::getNome);
-        corso.setVisible(scelte.size() > 1);
-        DatePicker data = ViewSupport.datePicker("Data");
-        TimePicker orario = ViewSupport.timePicker("Orario");
-        corso.addValueChangeListener(e -> orario.setValue(e.getValue() != null ? e.getValue().getOrarioInizio() : null));
-        corso.setValue(scelte.getFirst());
-        if (scelte.size() > 1) {
-            corso.clear();
-        }
-
-        // In un giorno festivo la lezione si può inserire comunque, con un avviso
-        Span avvisoFestivita = new Span();
-        avvisoFestivita.addClassNames(Stili.TESTO_SECONDARIO);
-        avvisoFestivita.setVisible(false);
-        CalendarioFestivita calendario = festivitaService().calendario();
-        data.addValueChangeListener(e -> {
-            var nome = e.getValue() != null ? calendario.festivita(e.getValue()) : Optional.<String>empty();
-            avvisoFestivita.setText(nome.map(n -> "È una festività (" + n + "): la lezione si può comunque inserire.").orElse(""));
-            avvisoFestivita.setVisible(nome.isPresent());
-        });
-
-        // Il corso non è nel Binder: con un solo corso il campo è nascosto e il Binder non lo scriverebbe
-        corso.setRequiredIndicatorVisible(true);
-        corso.setErrorMessage("Scegli il corso");
-        Binder<NuovaLezione> binder = new Binder<>();
-        binder.forField(data).asRequired("Inserisci la data della lezione").bind(NuovaLezione::getData, NuovaLezione::setData);
-        binder.forField(orario).bind(NuovaLezione::getOrario, NuovaLezione::setOrario);
-
-        Button salva = new Button("Salva", e -> {
-            NuovaLezione nuova = new NuovaLezione();
-            corso.setInvalid(corso.isEmpty());
-            if (!binder.writeBeanIfValid(nuova) || corso.isEmpty()) {
-                return;
-            }
-            Long corsoId = corso.getValue().getId();
-            esegui(dialog, () -> lezioneService.aggiungi(corsoId, nuova.getData(), nuova.getOrario(),
-                saltata != null ? saltata.getId() : null, username), saltata != null ? "Recupero inserito" : "Lezione inserita");
-        });
-        salva.addThemeVariants(ButtonVariant.PRIMARY);
-        FormLayout form = new FormLayout(corso, data, orario, avvisoFestivita);
-        dialog.add(form);
-        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), salva);
-        dialog.open();
+        NuovaLezioneDialog.apri(scelte, saltata, lezioneService, username, this::updateGrid);
     }
 
     /**
@@ -647,19 +596,9 @@ public class ElencoLezioni extends VerticalLayout {
         Dialog dialog = ViewSupport.dialog("Cambia data della lezione " + numero(lezione), "480px");
         DatePicker data = ViewSupport.datePicker("Data");
         TimePicker orario = ViewSupport.timePicker("Orario");
-        Span avvisoFestivita = new Span();
-        avvisoFestivita.addClassNames(Stili.TESTO_SECONDARIO);
-        avvisoFestivita.setVisible(false);
-        CalendarioFestivita calendario = festivitaService().calendario();
-        data.addValueChangeListener(e -> {
-            var nome = e.getValue() != null ? calendario.festivita(e.getValue()) : Optional.<String>empty();
-            avvisoFestivita.setText(nome.map(n -> "È una festività (" + n + "): la lezione si può comunque spostare.").orElse(""));
-            avvisoFestivita.setVisible(nome.isPresent());
-        });
-        Binder<NuovaLezione> binder = new Binder<>();
-        binder.forField(data).asRequired("Inserisci la data della lezione").bind(NuovaLezione::getData, NuovaLezione::setData);
-        binder.forField(orario).bind(NuovaLezione::getOrario, NuovaLezione::setOrario);
-        NuovaLezione valori = new NuovaLezione();
+        Span avvisoFestivita = NuovaLezioneDialog.avvisoFestivita(data, "spostare");
+        Binder<NuovaLezioneDialog.DataEOrario> binder = NuovaLezioneDialog.binder(data, orario);
+        NuovaLezioneDialog.DataEOrario valori = new NuovaLezioneDialog.DataEOrario();
         valori.setData(lezione.getData());
         valori.setOrario(lezione.getOrarioInizio());
         binder.readBean(valori);
@@ -709,17 +648,6 @@ public class ElencoLezioni extends VerticalLayout {
             return numero + " · Recupero";
         }
         return lezione.isAggiunta() ? numero + " · Aggiunta" : numero;
-    }
-
-    /** Valori dei dialog "Nuova lezione" e "Cambia data". */
-    private static class NuovaLezione {
-        private LocalDate data;
-        private LocalTime orario;
-
-        LocalDate getData() { return data; }
-        void setData(LocalDate data) { this.data = data; }
-        LocalTime getOrario() { return orario; }
-        void setOrario(LocalTime orario) { this.orario = orario; }
     }
 
     /** Elenco delle persone in prova alla lezione, ognuna con il pulsante per toglierla. */
