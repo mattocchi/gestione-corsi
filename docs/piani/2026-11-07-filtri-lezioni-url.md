@@ -35,7 +35,7 @@
 
 | Passo | Cosa | File | Verifica | Richiesta | Stato |
 |---|---|---|---|---|---|
-| 1 | Registro: `box-border` su intestazione, contenuto e barra, la pagina non sborda più a destra | `RegistroLezioneView` | compile, test, browser 393px | bug | [ ] |
+| 1 | Registro: `box-border` su intestazione, contenuto e barra, la pagina non sborda più a destra | `RegistroLezioneView` | compile, test, browser 393px | bug | [x] |
 | 2 | `ElencoLezioni`: filtri stato e corso letti dall'indirizzo e scritti con `replaceState` a ogni cambio; ultimi filtri ricordati nella sessione | `ElencoLezioni`, `LezioniView`, `LezioniInsegnanteView`, test | test | F-2026-11-07/LEZIONI.1 | [ ] |
 | 3 | "Torna alle lezioni" (e i ritorni dopo le azioni) con i filtri ricordati e `?ultima=ID`: l'elenco scorre alla lezione e la seleziona | `RegistroLezioneView`, `ElencoLezioni`, test | test, browser | F-2026-11-07/LEZIONI.1 | [ ] |
 | 4 | CLAUDE.md, guida se serve, Registro | `CLAUDE.md`, piano | — | — | [ ] |

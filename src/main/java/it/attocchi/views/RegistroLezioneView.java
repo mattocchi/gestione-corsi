@@ -102,11 +102,12 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
         this.presenzaService = presenzaService;
         this.username = securityService.getUsername().orElse("");
         this.staff = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
-        // Colonna a tutta altezza: il registro scorre, intestazione e barra in fondo restano sempre visibili
+        // Colonna a tutta altezza: il registro scorre, intestazione e barra in fondo restano sempre visibili.
+        // box-border: senza preflight i Div sono content-box e w-full + px-4 sborderebbe di 32px a destra
         addClassNames("size-full p-0 gap-0");
-        intestazione.addClassNames("flex-none w-full flex flex-col gap-1 px-4 pt-3 pb-2");
-        contenuto.addClassNames("grow min-h-0 w-full overflow-auto flex flex-col gap-3 px-4 pb-4");
-        barra.addClassNames("flex-none w-full flex flex-col gap-2 px-4 py-2 border-t border-(--vaadin-border-color-secondary)"
+        intestazione.addClassNames("flex-none w-full box-border flex flex-col gap-1 px-4 pt-3 pb-2");
+        contenuto.addClassNames("grow min-h-0 w-full box-border overflow-auto flex flex-col gap-3 px-4 pb-4");
+        barra.addClassNames("flex-none w-full box-border flex flex-col gap-2 px-4 py-2 border-t border-(--vaadin-border-color-secondary)"
             + " bg-(--vaadin-background-color)");
         schedeVista.setValue(VistaRegistro.corrente());
         schedeVista.addValueChangeListener(e -> {
