@@ -1,7 +1,6 @@
 package it.attocchi.views;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
@@ -11,16 +10,11 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.router.QueryParameters;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Lezione;
 import it.attocchi.service.CalendarioService.VoceCalendario;
-import it.attocchi.views.admin.LezioniView;
-import it.attocchi.views.insegnante.LezioniInsegnanteView;
 
 import java.time.LocalTime;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -103,20 +97,15 @@ public final class DettaglioLezioneDialog {
     }
 
     /**
-     * Registro delle presenze della lezione: Lezioni per admin e segreteria, Le Mie Lezioni per l'insegnante; con
-     * {@code scheda} (id del gruppo o {@link ElencoLezioni#SENZA_GRUPPO}) aperto sulla scheda di quel gruppo.
+     * Pagina del registro della lezione ({@link RegistroLezioneView}); con {@code scheda} (id del gruppo o
+     * {@link RegistroLezioneView#SENZA_GRUPPO}) aperta sulla scheda di quel gruppo.
      */
     private static void apriPresenze(Lezione lezione, String scheda, boolean gestione) {
-        Map<String, String> valori = new HashMap<>();
-        valori.put(ElencoLezioni.PARAMETRO_LEZIONE, String.valueOf(lezione.getId()));
-        if (scheda != null) {
-            valori.put(ElencoLezioni.PARAMETRO_GRUPPO, scheda);
-        }
-        UI.getCurrent().navigate(gestione ? LezioniView.class : LezioniInsegnanteView.class, QueryParameters.simple(valori));
+        RegistroLezioneView.apri(lezione.getId(), scheda);
     }
 
     private static String schedaDi(VoceCalendario voce) {
-        return voce.gruppo() != null ? String.valueOf(voce.gruppo().getId()) : voce.senzaGruppo() ? ElencoLezioni.SENZA_GRUPPO : null;
+        return voce.gruppo() != null ? String.valueOf(voce.gruppo().getId()) : voce.senzaGruppo() ? RegistroLezioneView.SENZA_GRUPPO : null;
     }
 
     private static Badge badge(Lezione lezione) {

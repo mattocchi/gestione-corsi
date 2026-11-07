@@ -2677,8 +2677,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Card card = prossimaLezione("Corso di Canto");
             assertTrue(find(Badge.class).from(card).withText("Domani").exists());
             ComponentUtil.fireEvent(card, new ClickEvent<>(card));
-            // Il registro delle presenze di quella lezione
-            assertTrue(find(Dialog.class).single().getHeaderTitle().startsWith("Corso di Canto – Lezione "));
+            // La pagina del registro delle presenze di quella lezione
+            assertEquals("Corso di Canto", find(H2.class).from(registro()).single().getText());
+            assertTrue(find(Span.class).from(registro()).all().stream().anyMatch(sp -> sp.getText().startsWith("Lezione ")));
         } finally {
             lezioneService.eliminaAggiunta(domani.getId(), "insegnante1");
         }
@@ -2734,9 +2735,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Card card = find(Card.class).all().stream()
                 .filter(c -> Objects.toString(c.getElement().getAttribute("aria-label"), "").endsWith("· Grandi · Aula 2")).findFirst().orElseThrow();
             ComponentUtil.fireEvent(card, new ClickEvent<>(card));
-            Dialog registro = find(Dialog.class).single();
-            assertEquals("Grandi 11:00 (1)", find(Tabs.class).from(registro).single().getSelectedTab().getLabel());
-            assertEquals(1, test((Grid<Presenza>) find(Grid.class).from(registro).single()).size());
+            assertEquals("Grandi 11:00 (1)", schedeGruppi().getSelectedTab().getLabel());
+            assertEquals(1, test((Grid<Presenza>) find(Grid.class).from(registro()).single()).size());
         } finally {
             lezioneService.eliminaAggiunta(sabato.getId(), "insegnante2");
             corsoService.eliminaGruppo(piccoli.getId());
@@ -4624,6 +4624,31 @@ class ViewAccessTest extends SpringBrowserlessTest {
         navigate(LezioniInsegnanteView.class);
     }
 
+    /** La pagina del registro (Gestisci presenze) aperta. */
+    private RegistroLezioneView registro() {
+        return find(RegistroLezioneView.class).single();
+    }
+
+    /** Le schede della vista in fondo al registro aperto. */
+    @SuppressWarnings("unchecked")
+    private Schede<VistaRegistro> schedeVista() {
+        return find(Schede.class).from(registro()).single();
+    }
+
+    /** Le schede dei gruppi del registro aperto. */
+    private Tabs schedeGruppi() {
+        return find(Tabs.class).from(registro()).all().stream()
+            .filter(t -> "Gruppi della lezione".equals(t.getElement().getAttribute("aria-label"))).findFirst().orElseThrow();
+    }
+
+    /** Griglia delle lezioni della lista aperta, riletta (dopo il registro la lista è una vista nuova). */
+    @SuppressWarnings("unchecked")
+    private GridTester<Grid<Lezione>, Lezione> grigliaLezioni() {
+        return test((Grid<Lezione>) find(Grid.class).all().stream()
+            .filter(g -> g.getColumns().stream().anyMatch(c -> "N. Lezione".equals(((Grid.Column<?>) c).getHeaderText())))
+            .findFirst().orElseThrow());
+    }
+
     @Test
     @WithUserDetails("insegnante2")
     @SuppressWarnings("unchecked")
@@ -4664,9 +4689,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void lezioni_conIlParametroApreLePresenzeDellaLezione() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
         Lezione lezione = lezioneService.findByCorso(canto.getId()).get(2);
-        navigate("lezioni?lezione=" + lezione.getId(), LezioniView.class);
-        String titolo = "Corso di Canto – Lezione " + lezione.getNumeroLezione() + " (" + Formati.data(lezione.getData()) + ")";
-        assertTrue(find(Dialog.class).all().stream().anyMatch(d -> titolo.equals(d.getHeaderTitle())));
+        // Il vecchio indirizzo della lista porta alla pagina del registro
+        navigate("lezioni?lezione=" + lezione.getId(), RegistroLezioneView.class);
+        assertEquals("Corso di Canto", find(H2.class).from(registro()).single().getText());
+        assertTrue(find(Span.class).from(registro()).withText("Lezione " + lezione.getNumeroLezione() + " · "
+            + Formati.data(lezione.getData())).exists());
+        // "Torna alle lezioni" riporta alla lista
+        test(find(Button.class).withText("Torna alle lezioni").single()).click();
+        assertInstanceOf(LezioniView.class, getCurrentView());
     }
 
     @Test
@@ -4716,8 +4746,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
         Dialog dettagli = find(Dialog.class).all().stream()
             .filter(d -> "Corso di Canto".equals(d.getHeaderTitle())).findFirst().orElseThrow();
         test(find(Button.class).from(dettagli).withText("Gestisci presenze").single()).click();
-        assertInstanceOf(LezioniView.class, getCurrentView());
-        assertTrue(find(Dialog.class).all().stream().anyMatch(d -> d.getHeaderTitle().startsWith("Corso di Canto – Lezione 1 ")));
+        assertInstanceOf(RegistroLezioneView.class, getCurrentView());
+        assertTrue(find(Span.class).from(registro()).all().stream().anyMatch(sp -> sp.getText().startsWith("Lezione 1 · ")));
     }
 
     @Test
@@ -4783,24 +4813,22 @@ class ViewAccessTest extends SpringBrowserlessTest {
             var elenco = test(griglia);
             List<String> orari = IntStream.range(0, elenco.size()).mapToObj(r -> elenco.getCellText(r, colonna)).distinct().toList();
             assertEquals(Set.of("10:00 · 11:00", "18:00"), Set.copyOf(orari));
-            find(ElencoLezioni.class).single().apriPresenze(sabato.getId());
-            Dialog registro = find(Dialog.class).single();
-            Tabs schede = find(Tabs.class).from(registro).single();
+            navigate("presenze/" + sabato.getId(), RegistroLezioneView.class);
+            Tabs schede = schedeGruppi();
             assertEquals(List.of("Piccoli 10:00 (2)", "Grandi 11:00 (1)", "Senza gruppo (3)", "Tutti (6)"),
                 find(Tab.class).from(schede).all().stream().map(Tab::getLabel).toList());
             // Si apre sul primo gruppo, poi si cambia scheda
-            var presenze = test((Grid<Presenza>) find(Grid.class).from(registro).single());
+            var presenze = test((Grid<Presenza>) find(Grid.class).from(registro()).single());
             assertEquals(2, presenze.size());
             schede.setSelectedIndex(1);
             assertEquals(1, presenze.size());
             assertEquals("Allievo Chitarra3", presenze.getRow(0).getAllievo().getNomeCompleto());
             schede.setSelectedIndex(3);
             assertEquals(6, presenze.size());
-            registro.close();
 
-            // Il martedì ci sono solo quelli senza gruppo: niente schede
-            find(ElencoLezioni.class).single().apriPresenze(martedi.getId());
-            assertFalse(find(Tabs.class).from(find(Dialog.class).single()).exists());
+            // Il martedì ci sono solo quelli senza gruppo: niente schede dei gruppi (solo quelle della vista)
+            navigate("presenze/" + martedi.getId(), RegistroLezioneView.class);
+            assertEquals(1, find(Tabs.class).from(registro()).all().size());
         } finally {
             corsoService.eliminaGruppo(piccoli.getId());
             corsoService.eliminaGruppo(grandi.getId());
@@ -4852,13 +4880,16 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 lezioneService.prove(lezione.getId()).stream().map(p -> p.getNomeCompleto()).toList());
             assertEquals(iscritti, presenzaService.findByLezione(lezione.getId()).size());
             assertTrue(find(Span.class).withText("Marco Bianchi").exists());
-            // Badge nell'elenco delle lezioni
-            assertTrue(badgeDiData(grid, riga(grid, lezione)).contains("1 in prova"));
 
             test(find(Button.class).all().stream().filter(b -> "Togli Marco Bianchi".equals(b.getElement().getAttribute("aria-label")))
                 .findFirst().orElseThrow()).click();
             assertTrue(lezioneService.prove(lezione.getId()).isEmpty());
-            assertFalse(badgeDiData(grid, riga(grid, lezione)).contains("1 in prova"));
+
+            // Badge nell'elenco delle lezioni
+            lezioneService.aggiungiProva(lezione.getId(), "Marco", "Bianchi", "insegnante1");
+            test(find(Button.class).withText("Torna alle lezioni").single()).click();
+            var elenco = grigliaLezioni();
+            assertTrue(badgeDiData(elenco, riga(elenco, lezione)).contains("1 in prova"));
         } finally {
             lezioneService.prove(lezione.getId()).forEach(p -> lezioneService.eliminaProva(p.getId(), "admin"));
         }
@@ -4869,16 +4900,17 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @SuppressWarnings("unchecked")
     void insegnante_registroCompatto_statoNotaEMenuAltro() {
         apriLezioni();
-        find(ElencoLezioni.class).single().setVistaForzata(VistaRegistro.COMPATTA);
         var grid = test((Grid<Lezione>) find(Grid.class).single());
         Lezione lezione = grid.getRow(0);
         // La prima riga del registro, nell'ordine degli iscritti
         Presenza prima = lezioneService.presenzeInOrdine(lezione.getId()).getFirst();
         String nome = prima.getAllievo().getNomeCompleto();
         test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+        // La vista dalle schede in fondo alla pagina (di default Attuale)
+        assertEquals(VistaRegistro.ATTUALE, schedeVista().getValue());
+        schedeVista().setValue(VistaRegistro.COMPATTA);
         try {
             RegistroCompatto registro = find(RegistroCompatto.class).single();
-            assertEquals(VistaRegistro.COMPATTA, find(Select.class).withLabel("Vista").single().getValue());
             // Nessuna card né campo note: una riga con i tre pulsanti dello stato
             assertTrue(find(Card.class).from(registro).all().isEmpty());
             assertTrue(find(TextField.class).from(registro).all().isEmpty());
@@ -4915,7 +4947,6 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @SuppressWarnings("unchecked")
     void insegnante_registroConTocco_cambiaStatoToccandoIlNome() {
         apriLezioni();
-        find(ElencoLezioni.class).single().setVistaForzata(VistaRegistro.TOCCO);
         var grid = test((Grid<Lezione>) find(Grid.class).single());
         Lezione lezione = grid.getRow(0);
         List<Presenza> presenze = lezioneService.presenzeInOrdine(lezione.getId());
@@ -4923,6 +4954,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         long presenti = presenze.stream().filter(p -> p.getStato() == StatoPresenza.PRESENTE).count();
         String nome = prima.getAllievo().getNomeCompleto();
         test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+        schedeVista().setValue(VistaRegistro.TOCCO);
         try {
             RegistroCompatto registro = find(RegistroCompatto.class).single();
             assertTrue(find(Span.class).from(registro).all().stream()
@@ -4940,8 +4972,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             ComponentUtil.fireEvent(area, new ClickEvent<>(area));
             assertEquals(StatoPresenza.PRESENTE, presenzaService.findById(prima.getId()).getStato());
 
-            // Cambio di vista dal selettore: il registro si riapre nella vista attuale
-            test((Select<VistaRegistro>) find(Select.class).withLabel("Vista").single()).selectItem("Attuale");
+            // Cambio di vista dalle schede: il registro si ricostruisce nella vista attuale
+            schedeVista().setValue(VistaRegistro.ATTUALE);
             assertTrue(find(RegistroCompatto.class).all().isEmpty());
             assertTrue(find(TextArea.class).withLabel("Note per lo staff").exists());
         } finally {
@@ -4965,9 +4997,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Lezione salvata = lezioneService.findById(lezione.getId());
             assertEquals("Ripassare la scala", salvata.getNote());
             assertEquals("Portare lo spartito", salvata.getNotePubbliche());
-            // Riaperta, il dialog mostra le note salvate
-            find(Dialog.class).single().close();
-            test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+            // Riaperta, la pagina mostra le note salvate
+            apriLezioni();
+            test(pulsante(grigliaLezioni().getCellComponent(0, 6), "Gestisci Presenze")).click();
             assertEquals("Ripassare la scala", find(TextArea.class).withLabel("Note per lo staff").single().getValue());
         } finally {
             lezioneService.impostaNote(lezione.getId(), null, null, "admin");
@@ -4987,8 +5019,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("Aula 1", luogo.getPlaceholder());
             test(luogo).selectItem("Palestra");
             assertEquals("Palestra", lezioneService.findById(lezione.getId()).getLuogo().getNome());
-            // L'elenco mostra il nuovo luogo con il badge "Cambiato" (colonna Luogo, dopo Orario)
-            assertTrue(find(Badge.class).from(grid.getCellComponent(0, 4)).all().stream()
+            // Tornati all'elenco, il nuovo luogo ha il badge "Cambiato" (colonna Luogo, dopo Orario)
+            test(find(Button.class).withText("Torna alle lezioni").single()).click();
+            assertTrue(find(Badge.class).from(grigliaLezioni().getCellComponent(0, 4)).all().stream()
                 .anyMatch(b -> "Cambiato".equals(b.getText())));
         } finally {
             lezioneService.impostaLuogo(lezione.getId(), null, "admin");
@@ -5058,7 +5091,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             apriLezioni();
             var grid = test((Grid<Lezione>) find(Grid.class).single());
             test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
-            Grid<Presenza> presenze = (Grid<Presenza>) find(Grid.class).from(find(Dialog.class).single()).single();
+            Grid<Presenza> presenze = (Grid<Presenza>) find(Grid.class).from(registro()).single();
             assertEquals("Gruppo", presenze.getColumns().get(1).getHeaderText());
             assertTrue(presenze.getColumns().get(1).isVisible());
             var righe = test(presenze);
@@ -5077,7 +5110,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         apriLezioni();
         var grid = test((Grid<Lezione>) find(Grid.class).single());
         test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
-        assertTrue(find(Button.class).withText("Segna Completata").exists());
+        assertTrue(find(Button.class).withText("Segna completata").exists());
         assertFalse(find(Button.class).withText("Cambia data").exists());
     }
 
@@ -5117,7 +5150,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         var grid = test((Grid<Lezione>) find(Grid.class).single());
         Lezione lezione = grid.getRow(0);
         LocalDate nuova = lezione.getData().plusDays(1);
-        navigate("lezioni?lezione=" + lezione.getId(), LezioniView.class);
+        navigate("presenze/" + lezione.getId(), RegistroLezioneView.class);
         test(find(Button.class).withText("Cambia data").single()).click();
         assertEquals(lezione.getData(), find(DatePicker.class).withLabel("Data").single().getValue());
         test(find(DatePicker.class).withLabel("Data").single()).setValue(nuova);
@@ -5128,9 +5161,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(nuova, spostata.getData());
             assertEquals(lezione.getData(), spostata.getDataOriginale());
             assertEquals(LocalTime.of(16, 0), spostata.getOrarioInizio());
-            assertFalse(find(Button.class).withText("Cambia data").exists());
-            // Colonne su desktop: Corso, Insegnante, Data, …
-            var elenco = test((Grid<Lezione>) find(Grid.class).single());
+            // Si torna all'elenco. Colonne su desktop: Corso, Insegnante, Data, …
+            assertInstanceOf(LezioniView.class, getCurrentView());
+            var elenco = grigliaLezioni();
             int riga = IntStream.range(0, elenco.size()).filter(r -> elenco.getRow(r).equals(lezione)).findFirst().orElseThrow();
             assertTrue(elenco.getCellComponent(riga, 2).getChildren()
                 .anyMatch(c -> c instanceof Badge b && "Spostata".equals(b.getText())));
@@ -5154,18 +5187,20 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Lezione salvata = lezioneService.findById(lezione.getId());
             assertTrue(salvata.isNonEffettuata());
             assertEquals("insegnante assente", salvata.getMotivoNonEffettuata());
-            assertEquals(29, grid.size());
+            // Di nuovo nell'elenco, senza la lezione tra quelle da fare
+            assertInstanceOf(LezioniInsegnanteView.class, getCurrentView());
+            assertEquals(29, grigliaLezioni().size());
 
             Schede<FiltroLezioni> filtro = find(Schede.class).single();
             filtro.setValue(FiltroLezioni.NON_EFFETTUATE);
-            assertEquals(1, grid.size());
-            assertEquals("Non effettuata", ((Badge) grid.getCellComponent(0, 5)).getText());
+            assertEquals(1, grigliaLezioni().size());
+            assertEquals("Non effettuata", ((Badge) grigliaLezioni().getCellComponent(0, 5)).getText());
 
-            // Il dialog della lezione non effettuata non mostra il registro: solo il ripristino
-            test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
-            assertFalse(find(Button.class).withText("Segna Completata").exists());
+            // La pagina della lezione non effettuata non mostra il registro: solo il ripristino
+            test(pulsante(grigliaLezioni().getCellComponent(0, 6), "Gestisci Presenze")).click();
+            assertFalse(find(Button.class).withText("Segna completata").exists());
             test(find(Button.class).withText("Ripristina").single()).click();
-            assertEquals(0, grid.size());
+            assertEquals(30, grigliaLezioni().size());
             assertTrue(lezioneService.findById(lezione.getId()).isDaFare());
         } finally {
             if (lezioneService.findById(lezione.getId()).isNonEffettuata()) {
@@ -5183,10 +5218,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
         lezioneService.segnaNonEffettuata(saltata.getId(), null, "insegnante1");
         try {
             apriLezioni();
-            var grid = test((Grid<Lezione>) find(Grid.class).single());
             Schede<FiltroLezioni> filtro = find(Schede.class).single();
             filtro.setValue(FiltroLezioni.NON_EFFETTUATE);
-            test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+            test(pulsante(grigliaLezioni().getCellComponent(0, 6), "Gestisci Presenze")).click();
             test(find(Button.class).withText("Recupera").single()).click();
 
             // Un solo corso: la scelta del corso è nascosta, l'orario è quello del corso; la data è obbligatoria
@@ -5197,7 +5231,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(find(DatePicker.class).withLabel("Data").single()).setValue(LocalDate.now());
             test(find(Button.class).withText("Salva").single()).click();
 
-            filtro.setValue(FiltroLezioni.DA_FARE);
+            // Inserito il recupero si torna all'elenco, sulle lezioni da fare
+            assertInstanceOf(LezioniInsegnanteView.class, getCurrentView());
+            var grid = grigliaLezioni();
             int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).getRecuperoDi() != null).findFirst().orElseThrow();
             Lezione recupero = grid.getRow(riga);
             assertEquals(saltata.getNumeroLezione() + " · Recupero", grid.getCellText(riga, 2));
@@ -5213,8 +5249,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
             // L'insegnante elimina le lezioni aggiunte non completate
             for (Lezione aggiunta : List.of(grid.getRow(rigaExtra), recupero)) {
-                int r = IntStream.range(0, grid.size()).filter(i -> grid.getRow(i).getId().equals(aggiunta.getId())).findFirst().orElseThrow();
-                test(pulsante(grid.getCellComponent(r, 6), "Gestisci Presenze")).click();
+                var elenco = grigliaLezioni();
+                int r = IntStream.range(0, elenco.size()).filter(i -> elenco.getRow(i).getId().equals(aggiunta.getId())).findFirst().orElseThrow();
+                test(pulsante(elenco.getCellComponent(r, 6), "Gestisci Presenze")).click();
                 test(find(Button.class).withText("Elimina").single()).click();
                 test(find(Button.class).withText("Elimina").all().getLast()).click();
                 assertNull(lezioneService.findById(aggiunta.getId()));
@@ -5250,7 +5287,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(lezioneService.findById(lezione.getId()).isNonEffettuata());
             Schede<FiltroLezioni> filtro = find(Schede.class).single();
             filtro.setValue(FiltroLezioni.NON_EFFETTUATE);
-            test(pulsante(grid.getCellComponent(0, 7), "Gestisci Presenze")).click();
+            test(filtro("Filtra per corso")).selectItem("Corso di Canto");
+            test(pulsante(grigliaLezioni().getCellComponent(0, 7), "Gestisci Presenze")).click();
             test(find(Button.class).withText("Recupera").single()).click();
             test(find(DatePicker.class).withLabel("Data").single()).setValue(LocalDate.now());
             test(find(Button.class).withText("Salva").single()).click();
@@ -5258,10 +5296,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 .filter(l -> l.getRecuperoDi() != null).findFirst().orElseThrow();
 
             // La segreteria non elimina le lezioni aggiunte
-            filtro.setValue(FiltroLezioni.DA_FARE);
-            Long idRecupero = recupero.getId();
-            int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).getId().equals(idRecupero)).findFirst().orElseThrow();
-            test(pulsante(grid.getCellComponent(riga, 7), "Gestisci Presenze")).click();
+            navigate("presenze/" + recupero.getId(), RegistroLezioneView.class);
             assertFalse(find(Button.class).withText("Elimina").exists());
         } finally {
             if (recupero != null) {
@@ -5294,7 +5329,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         test(find(Button.class).withText("Elimina").single()).click();
         test(find(Button.class).withText("Elimina").all().getLast()).click();
         assertNull(lezioneService.findById(aggiunta.getId()));
-        assertEquals(daFare, grid.size());
+        assertEquals(daFare, grigliaLezioni().size());
     }
 
     @Test

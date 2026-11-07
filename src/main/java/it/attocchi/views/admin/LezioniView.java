@@ -13,6 +13,7 @@ import it.attocchi.service.CorsoService;
 import it.attocchi.service.LezioneService;
 import it.attocchi.service.PresenzaService;
 import it.attocchi.views.ElencoLezioni;
+import it.attocchi.views.RegistroLezioneView;
 import it.attocchi.views.MainLayout;
 import jakarta.annotation.security.RolesAllowed;
 
@@ -46,12 +47,12 @@ public class LezioniView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     /**
-     * Con {@code ?lezione=ID} (da "Gestisci presenze" del calendario o dalla prossima lezione) apre subito le presenze
-     * di quella lezione, con {@code &gruppo=…} sulla scheda di quel gruppo.
+     * Con {@code ?stato=…} mostra la scheda di quello stato; i vecchi indirizzi {@code ?lezione=ID&gruppo=…} portano
+     * alla pagina del registro ({@link RegistroLezioneView}).
      */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         elenco.mostraStato(event.getLocation().getQueryParameters());
-        elenco.apriPresenze(event.getLocation().getQueryParameters());
+        RegistroLezioneView.inoltra(event);
     }
 }

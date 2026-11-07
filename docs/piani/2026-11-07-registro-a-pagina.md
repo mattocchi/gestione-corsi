@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|
 | 1 | `LezioneService.perRegistro(id, username)` (lezione se l'utente la può gestire) e `recuperoDi(id)` | `service/LezioneService`, `repository/LezioneRepository`, test | `./mvnw test` | [x] | |
 | 2 | Dialog della nuova lezione / recupero estratto in `NuovaLezioneDialog` | `views/ElencoLezioni`, `views/NuovaLezioneDialog` | `./mvnw test` | [x] | |
-| 3 | Pagina `RegistroLezioneView` (route `presenze/:id`) con il registro spostato da `ElencoLezioni`, barra fissa con le schede della vista; lista, card, calendario e Home aprono la pagina; test adattati | `views/RegistroLezioneView`, `views/ElencoLezioni`, `views/DettaglioLezioneDialog`, viste delle lezioni, test | `./mvnw test` | [ ] | [F-2026-11-07/MOBILE.3][F-2026-11-07/MOBILE.4] |
+| 3 | Pagina `RegistroLezioneView` (route `presenze/:id`) con il registro spostato da `ElencoLezioni`, barra fissa con le schede della vista; lista, card, calendario e Home aprono la pagina; test adattati | `views/RegistroLezioneView`, `views/ElencoLezioni`, `views/DettaglioLezioneDialog`, viste delle lezioni, test | `./mvnw test` | [x] | [F-2026-11-07/MOBILE.3][F-2026-11-07/MOBILE.4] |
 | 4 | Guida, CLAUDE.md, Registro | `guida/*.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] | |
 
 ## Fuori ambito
