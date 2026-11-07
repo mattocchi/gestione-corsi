@@ -4867,6 +4867,93 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("insegnante1")
     @SuppressWarnings("unchecked")
+    void insegnante_registroCompatto_statoNotaEMenuAltro() {
+        apriLezioni();
+        find(ElencoLezioni.class).single().setVistaForzata(VistaRegistro.COMPATTA);
+        var grid = test((Grid<Lezione>) find(Grid.class).single());
+        Lezione lezione = grid.getRow(0);
+        // La prima riga del registro, nell'ordine degli iscritti
+        Presenza prima = lezioneService.presenzeInOrdine(lezione.getId()).getFirst();
+        String nome = prima.getAllievo().getNomeCompleto();
+        test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+        try {
+            RegistroCompatto registro = find(RegistroCompatto.class).single();
+            assertEquals(VistaRegistro.COMPATTA, find(Select.class).withLabel("Vista").single().getValue());
+            // Nessuna card né campo note: una riga con i tre pulsanti dello stato
+            assertTrue(find(Card.class).from(registro).all().isEmpty());
+            assertTrue(find(TextField.class).from(registro).all().isEmpty());
+            Button giustificata = find(Button.class).from(registro).all().stream()
+                .filter(b -> "Assente giustificata".equals(b.getElement().getAttribute("aria-label"))).findFirst().orElseThrow();
+            test(giustificata).click();
+            assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
+
+            test(find(Button.class).from(registro).all().stream()
+                .filter(b -> ("Nota per " + nome).equals(b.getElement().getAttribute("aria-label"))).findFirst().orElseThrow()).click();
+            test(find(TextArea.class).withLabel("Nota").single()).setValue("Arriva tardi");
+            test(find(Button.class).withText("Salva").single()).click();
+            assertEquals("Arriva tardi", presenzaService.findById(prima.getId()).getNote());
+
+            // "Segna completata" in fondo, il resto nel menu "Altro"
+            assertTrue(find(Button.class).withText("Segna completata").exists());
+            MenuItem altro = find(MenuBar.class).single().getItems().getFirst();
+            List<String> voci = altro.getSubMenu().getItems().stream().map(MenuItem::getText).toList();
+            assertTrue(voci.contains("Lezione di prova"), voci.toString());
+            assertTrue(voci.contains("Luogo e note della lezione"), voci.toString());
+            assertTrue(voci.contains("Non effettuata"), voci.toString());
+            assertFalse(voci.contains("Cambia data"), voci.toString());
+            assertTrue(find(TextArea.class).withLabel("Note per lo staff").all().isEmpty());
+        } finally {
+            Presenza ripristino = presenzaService.findById(prima.getId());
+            ripristino.setStato(prima.getStato());
+            ripristino.setNote(prima.getNote());
+            presenzaService.save(ripristino);
+        }
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    @SuppressWarnings("unchecked")
+    void insegnante_registroConTocco_cambiaStatoToccandoIlNome() {
+        apriLezioni();
+        find(ElencoLezioni.class).single().setVistaForzata(VistaRegistro.TOCCO);
+        var grid = test((Grid<Lezione>) find(Grid.class).single());
+        Lezione lezione = grid.getRow(0);
+        List<Presenza> presenze = lezioneService.presenzeInOrdine(lezione.getId());
+        Presenza prima = presenze.getFirst();
+        long presenti = presenze.stream().filter(p -> p.getStato() == StatoPresenza.PRESENTE).count();
+        String nome = prima.getAllievo().getNomeCompleto();
+        test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
+        try {
+            RegistroCompatto registro = find(RegistroCompatto.class).single();
+            assertTrue(find(Span.class).from(registro).all().stream()
+                .anyMatch(sp -> sp.getText().startsWith(presenti + (presenti == 1 ? " presente · " : " presenti · "))));
+            com.vaadin.flow.component.html.Div area = find(com.vaadin.flow.component.html.Div.class).from(registro).all().stream()
+                .filter(d -> String.valueOf(d.getElement().getAttribute("aria-label")).startsWith(nome + ":"))
+                .findFirst().orElseThrow();
+            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
+            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            assertEquals(StatoPresenza.ASSENTE_INGIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
+            long assenti = presenze.size() - presenti + (prima.getStato() == StatoPresenza.PRESENTE ? 1 : 0);
+            assertTrue(find(Span.class).from(registro).all().stream()
+                .anyMatch(sp -> sp.getText().endsWith("· " + assenti + (assenti == 1 ? " assente" : " assenti"))));
+            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            assertEquals(StatoPresenza.PRESENTE, presenzaService.findById(prima.getId()).getStato());
+
+            // Cambio di vista dal selettore: il registro si riapre nella vista attuale
+            test((Select<VistaRegistro>) find(Select.class).withLabel("Vista").single()).selectItem("Attuale");
+            assertTrue(find(RegistroCompatto.class).all().isEmpty());
+            assertTrue(find(TextArea.class).withLabel("Note per lo staff").exists());
+        } finally {
+            Presenza ripristino = presenzaService.findById(prima.getId());
+            ripristino.setStato(prima.getStato());
+            presenzaService.save(ripristino);
+        }
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    @SuppressWarnings("unchecked")
     void insegnante_scriveLeNoteDellaLezione() {
         apriLezioni();
         var grid = test((Grid<Lezione>) find(Grid.class).single());

@@ -22,8 +22,8 @@
 
 | Passo | Cosa | File | Verifica | Stato | Richiesta |
 |---|---|---|---|---|---|
-| 1 | Registro presenze estratto in `RegistroPresenze` (vista attuale invariata), schede dei gruppi con filtro generico | `views/ElencoLezioni`, `views/RegistroPresenze` | `./mvnw test` | [ ] | |
-| 2 | Varianti Compatta e Tocco sul nome, footer con "Segna completata" e menu "Altro", selettore Vista su smartphone ricordato sul dispositivo | `views/RegistroPresenze`, `views/VistaRegistro`, `views/StatoPresenzaToggle`, test | `./mvnw test` | [ ] | |
+| 1 | Schede dei gruppi con filtro generico (griglia o elenco compatto) e scheda aperta ricordata; vista attuale invariata | `views/ElencoLezioni` | `./mvnw test` | [x] fatto con il passo 2: l'estrazione del registro in una classe non serve, l'elenco compatto è `RegistroCompatto` e footer/menu restano in `ElencoLezioni` (che ha già i dialog delle azioni) | |
+| 2 | Varianti Compatta e Tocco sul nome, footer con "Segna completata" e menu "Altro", selettore Vista su smartphone ricordato sul dispositivo | `views/ElencoLezioni`, `views/RegistroCompatto`, `views/VistaRegistro`, `views/StatoPresenzaToggle`, test | `./mvnw test` | [x] | |
 | 3 | Card corte della lista lezioni su smartphone, tocco sulla card apre le presenze | `views/ElencoLezioni`, `views/CardMobile` | `./mvnw test` | [ ] | [F-2026-11-07/MOBILE.1] |
 | 4 | Guida e CLAUDE.md aggiornati, Registro | `guida/*.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] | |
 

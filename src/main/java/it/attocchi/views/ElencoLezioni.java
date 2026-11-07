@@ -1,5 +1,11 @@
 package it.attocchi.views;
 
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.contextmenu.MenuItem;
+import com.vaadin.flow.component.contextmenu.SubMenu;
+import com.vaadin.flow.component.menubar.MenuBar;
+import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.Text;
 import it.attocchi.entity.Luogo;
@@ -105,6 +111,8 @@ public class ElencoLezioni extends VerticalLayout {
     private final Button segnaEffettuate = new Button("Segna effettuate", VaadinIcon.CHECK.create());
     private final Button segnaNonEffettuate = new Button("Segna non effettuate", VaadinIcon.BAN.create());
     private boolean selezioneMultipla;
+    /** Vista del registro forzata dai test ({@link #setVistaForzata}); {@code null} = secondo il dispositivo. */
+    private VistaRegistro vistaForzata;
 
     /**
      * {@code fonte} fornisce le lezioni da mostrare, riletta dopo ogni modifica; {@code corsi} i corsi a cui si possono
@@ -129,6 +137,8 @@ public class ElencoLezioni extends VerticalLayout {
         this.username = username;
 
         addClassNames("size-full p-0");
+        // La vista del registro scelta su questo dispositivo (prototipo per lo smartphone)
+        addAttachListener(e -> VistaRegistro.carica(e.getUI()));
         configureGrid();
 
         // Di default solo le lezioni ancora da fare
@@ -307,6 +317,9 @@ public class ElencoLezioni extends VerticalLayout {
 
     public static final String SENZA_GRUPPO = "senza";
 
+    /** Scheda "Tutti" del registro (usata per riaprirlo sulla stessa scheda dopo il cambio di vista). */
+    static final String TUTTI = "tutti";
+
     /** Id della lezione dal parametro dell'indirizzo; vuoto se non è un numero. */
     public static Optional<Long> idLezione(String valore) {
         try {
@@ -376,6 +389,24 @@ public class ElencoLezioni extends VerticalLayout {
         }
 
         List<Insegnante> insegnanti = lezione.getCorso().getInsegnanti();
+        // Su smartphone la vista scelta dal selettore (prototipo); da computer sempre quella attuale
+        boolean mobile = vistaForzata != null || ViewSupport.isMobile().peek();
+        VistaRegistro vista = vistaForzata != null ? vistaForzata : mobile ? VistaRegistro.corrente() : VistaRegistro.ATTUALE;
+        Map<Long, GruppoCorso> gruppi = lezioneService.gruppiDeiPartecipanti(lezione.getCorso().getId());
+        List<Presenza> presenze = lezioneService.presenzeInOrdine(lezione.getId());
+        String[] schedaAperta = {scheda};
+        if (mobile) {
+            dialog.add(selettoreVista(vista, () -> {
+                dialog.close();
+                openPresenzeDialog(lezione, schedaAperta[0]);
+            }));
+        }
+        if (vista != VistaRegistro.ATTUALE) {
+            openRegistroCompatto(dialog, lezione, insegnanti, gruppi, presenze, vista, schedaAperta);
+            dialog.open();
+            return;
+        }
+
         if (insegnanti.size() == 2) {
             dialog.add(ViewSupport.sezione("Insegnanti presenti"), createInsegnantiPresenti(lezione, insegnanti));
         } else if (insegnanti.size() > 2) {
@@ -386,7 +417,6 @@ public class ElencoLezioni extends VerticalLayout {
         Grid<Presenza> gridPresenze = new Grid<>(Presenza.class, false);
         gridPresenze.addColumn(p -> p.getAllievo().getNomeCompleto()).setHeader("Allievo");
         // Il gruppo dell'allievo, solo nei corsi che hanno gruppi
-        Map<Long, GruppoCorso> gruppi = lezioneService.gruppiDeiPartecipanti(lezione.getCorso().getId());
         SerializableFunction<Presenza, String> gruppo = p -> Formati.gruppo(gruppi.get(p.getAllievo().getId()));
         gridPresenze.addColumn(gruppo::apply).setHeader("Gruppo").setAutoWidth(true).setFlexGrow(0)
             .setVisible(!gruppi.isEmpty());
@@ -398,17 +428,11 @@ public class ElencoLezioni extends VerticalLayout {
             .campo("Stato", this::createStatoPresenza)
             .campo("Note", this::createNotePresenza)
             .applica();
-        List<Presenza> presenze = lezioneService.presenzeInOrdine(lezione.getId());
         GridListDataView<Presenza> righe = gridPresenze.setItems(presenze);
-        schedePerGruppo(presenze, gruppi, righe, scheda).ifPresent(dialog::add);
+        schedePerGruppo(presenze, gruppi, righe::setFilter, scheda, s -> schedaAperta[0] = s).ifPresent(dialog::add);
         dialog.add(gridPresenze);
         // Chi fa la prova senza essere iscritto: sotto gli allievi, fuori dalle schede dei gruppi
-        Div prove = new Div();
-        prove.addClassNames("flex flex-col gap-2");
-        Button aggiungiProva = new Button("Aggiungi in prova", VaadinIcon.PLUS.create(),
-            e -> apriNuovaProva(lezione, () -> mostraProve(lezione, prove)));
-        mostraProve(lezione, prove);
-        dialog.add(ViewSupport.sezione("Lezione di prova"), prove, aggiungiProva);
+        dialog.add(ViewSupport.sezione("Lezione di prova"), createProve(lezione));
         // Luogo e note in fondo, dopo le presenze e prima dei pulsanti
         dialog.add(ViewSupport.sezione("Luogo e note della lezione"), createLuogoLezione(lezione), createNoteLezione(lezione));
 
@@ -436,6 +460,106 @@ public class ElencoLezioni extends VerticalLayout {
             }
         }
         dialog.open();
+    }
+
+    /**
+     * Vista del registro forzata (test): senza, la vista è quella scelta su smartphone ({@link VistaRegistro#corrente()})
+     * e da computer sempre l'attuale; forzata, il selettore compare anche da computer.
+     */
+    void setVistaForzata(VistaRegistro vista) {
+        this.vistaForzata = vista;
+    }
+
+    /** Selettore "Vista" del registro su smartphone: la scelta è ricordata sul dispositivo e riapre il registro. */
+    private Select<VistaRegistro> selettoreVista(VistaRegistro vista, Runnable riapri) {
+        Select<VistaRegistro> selettore = new Select<>();
+        selettore.setLabel("Vista");
+        selettore.setItems(VistaRegistro.values());
+        selettore.setItemLabelGenerator(VistaRegistro::getEtichetta);
+        selettore.setValue(vista);
+        selettore.addClassNames("w-full");
+        selettore.addValueChangeListener(e -> {
+            if (e.isFromClient() && e.getValue() != null) {
+                if (vistaForzata != null) {
+                    vistaForzata = e.getValue();
+                }
+                VistaRegistro.salva(e.getValue());
+                riapri.run();
+            }
+        });
+        return selettore;
+    }
+
+    /**
+     * Registro compatto per lo smartphone ({@link RegistroCompatto}): l'elenco degli allievi con le schede dei gruppi,
+     * "Segna completata" grande in fondo e il menu "Altro" con insegnanti presenti, lezione di prova, luogo e note
+     * (ognuno in un dialog) e le azioni sulla lezione.
+     */
+    private void openRegistroCompatto(Dialog dialog, Lezione lezione, List<Insegnante> insegnanti,
+                                      Map<Long, GruppoCorso> gruppi, List<Presenza> presenze, VistaRegistro vista,
+                                      String[] schedaAperta) {
+        RegistroCompatto registro = new RegistroCompatto(presenze, vista, presenzaService);
+        schedePerGruppo(presenze, gruppi, registro::filtra, schedaAperta[0], s -> schedaAperta[0] = s).ifPresent(dialog::add);
+        dialog.add(registro);
+
+        // Il footer ha già "Chiudi": qui la chiusura va nell'intestazione, per lasciare posto ai pulsanti principali
+        dialog.getFooter().removeAll();
+        Button chiudi = ViewSupport.iconButton(VaadinIcon.CLOSE, "Chiudi", e -> dialog.close());
+        chiudi.addThemeVariants(ButtonVariant.TERTIARY);
+        dialog.getHeader().add(chiudi);
+
+        MenuBar menu = new MenuBar();
+        MenuItem altro = menu.addItem("Altro");
+        altro.setAriaLabel("Altro: insegnanti, prove, luogo, note e azioni sulla lezione");
+        SubMenu voci = altro.getSubMenu();
+        if (insegnanti.size() >= 2) {
+            voci.addItem("Insegnanti presenti", e -> apriSezione("Insegnanti presenti", insegnanti.size() == 2
+                ? createInsegnantiPresenti(lezione, insegnanti) : createCaselleInsegnanti(lezione, insegnanti)));
+        }
+        long prove = provePerLezione.getOrDefault(lezione.getId(), 0L);
+        voci.addItem("Lezione di prova" + (prove > 0 ? " (" + prove + ")" : ""),
+            e -> apriSezione("Lezione di prova", createProve(lezione)));
+        voci.addItem("Luogo e note della lezione",
+            e -> apriSezione("Luogo e note della lezione", createLuogoLezione(lezione), createNoteLezione(lezione)));
+        if (!lezione.isCompletata()) {
+            if (lezioneService.puoSpostare(username)) {
+                voci.addItem("Cambia data", e -> apriCambiaData(lezione, dialog));
+            }
+            if (!lezione.isAggiunta()) {
+                voci.addItem("Non effettuata", e -> apriNonEffettuata(lezione, dialog));
+            } else if (lezioneService.puoEliminare(lezione.getCorso(), username)) {
+                voci.addItem("Elimina", e -> confermaEliminazione(lezione, dialog));
+            }
+        }
+        dialog.getFooter().add(menu);
+        if (!lezione.isCompletata()) {
+            Button completa = new Button("Segna completata", VaadinIcon.CHECK.create(),
+                e -> esegui(dialog, () -> lezioneService.completa(lezione.getId(), username), "Lezione completata"));
+            completa.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.SUCCESS);
+            completa.addClassNames("grow");
+            dialog.getFooter().add(completa);
+        }
+    }
+
+    /** Sezione secondaria del registro compatto in un dialog a parte, salvata subito come nel registro normale. */
+    private void apriSezione(String titolo, Component... contenuto) {
+        Dialog dialog = ViewSupport.dialog(titolo, "480px");
+        dialog.add(contenuto);
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Chiudi"));
+        dialog.open();
+    }
+
+    /** Persone in prova alla lezione con il pulsante per aggiungerne. */
+    private Div createProve(Lezione lezione) {
+        Div prove = new Div();
+        prove.addClassNames("flex flex-col gap-2");
+        Div elenco = new Div();
+        elenco.addClassNames("flex flex-col gap-2");
+        Button aggiungiProva = new Button("Aggiungi in prova", VaadinIcon.PLUS.create(),
+            e -> apriNuovaProva(lezione, () -> mostraProve(lezione, elenco)));
+        mostraProve(lezione, elenco);
+        prove.add(elenco, aggiungiProva);
+        return prove;
     }
 
     /**
@@ -696,7 +820,8 @@ public class ElencoLezioni extends VerticalLayout {
      * Vuoto se la lezione non ha almeno due schede di gruppo (corso senza gruppi o un solo gruppo per tutti).
      */
     private static Optional<Tabs> schedePerGruppo(List<Presenza> presenze, Map<Long, GruppoCorso> gruppi,
-                                                  GridListDataView<Presenza> righe, String scheda) {
+                                                  SerializableConsumer<SerializablePredicate<Presenza>> filtra,
+                                                  String scheda, SerializableConsumer<String> aperta) {
         Map<GruppoCorso, Long> perGruppo = new TreeMap<>(GruppoCorso.PER_GIORNO.thenComparing(GruppoCorso::getId));
         long senzaGruppo = 0;
         for (Presenza presenza : presenze) {
@@ -713,11 +838,13 @@ public class ElencoLezioni extends VerticalLayout {
         Tabs schede = new Tabs();
         schede.getElement().setAttribute("aria-label", "Gruppi della lezione");
         Map<Tab, SerializablePredicate<Presenza>> filtri = new LinkedHashMap<>();
+        Map<Tab, String> chiavi = new LinkedHashMap<>();
         Tab[] iniziale = new Tab[1];
         perGruppo.forEach((gruppo, numero) -> {
             String nome = gruppo.getNome() != null && !gruppo.getNome().isBlank() ? gruppo.getNome() : Formati.giorno(gruppo.getGiorno());
             Tab tab = new Tab(nome + (gruppo.getOrario() != null ? " " + Formati.ora(gruppo.getOrario()) : "") + " (" + numero + ")");
             filtri.put(tab, p -> gruppo.equals(gruppi.get(p.getAllievo().getId())));
+            chiavi.put(tab, String.valueOf(gruppo.getId()));
             if (String.valueOf(gruppo.getId()).equals(scheda)) {
                 iniziale[0] = tab;
             }
@@ -725,16 +852,26 @@ public class ElencoLezioni extends VerticalLayout {
         if (senzaGruppo > 0) {
             Tab tab = new Tab("Senza gruppo (" + senzaGruppo + ")");
             filtri.put(tab, p -> !gruppi.containsKey(p.getAllievo().getId()));
+            chiavi.put(tab, SENZA_GRUPPO);
             if (SENZA_GRUPPO.equals(scheda)) {
                 iniziale[0] = tab;
             }
         }
-        filtri.put(new Tab("Tutti (" + presenze.size() + ")"), p -> true);
+        Tab tutti = new Tab("Tutti (" + presenze.size() + ")");
+        filtri.put(tutti, p -> true);
+        chiavi.put(tutti, TUTTI);
+        if (TUTTI.equals(scheda)) {
+            iniziale[0] = tutti;
+        }
         filtri.keySet().forEach(schede::add);
-        schede.addSelectedChangeListener(e -> righe.setFilter(filtri.get(e.getSelectedTab())));
+        schede.addSelectedChangeListener(e -> {
+            filtra.accept(filtri.get(e.getSelectedTab()));
+            aperta.accept(chiavi.get(e.getSelectedTab()));
+        });
         Tab selezionata = iniziale[0] != null ? iniziale[0] : filtri.keySet().iterator().next();
         schede.setSelectedTab(selezionata);
-        righe.setFilter(filtri.get(selezionata));
+        filtra.accept(filtri.get(selezionata));
+        aperta.accept(chiavi.get(selezionata));
         return Optional.of(schede);
     }
 
