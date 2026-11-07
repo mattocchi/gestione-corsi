@@ -49,6 +49,18 @@ class LezioneServiceTest {
     private BilancioService bilancioService;
 
     @Test
+    void perRegistro_soloChiPuoGestireLaLezione() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        Lezione lezione = lezioneService.findByCorso(canto.getId()).getFirst();
+        assertTrue(lezioneService.perRegistro(lezione.getId(), "insegnante1").isPresent());
+        assertTrue(lezioneService.perRegistro(lezione.getId(), "segreteria").isPresent());
+        assertTrue(lezioneService.perRegistro(lezione.getId(), "admin").isPresent());
+        assertTrue(lezioneService.perRegistro(lezione.getId(), "insegnante2").isEmpty());
+        assertTrue(lezioneService.perRegistro(-1L, "admin").isEmpty());
+        assertTrue(lezioneService.recuperoDi(lezione.getId()).isEmpty());
+    }
+
+    @Test
     void impostaLuogo_insegnanteDelCorsoQualsiasiLuogoAttivo() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
         Lezione lezione = lezioneService.findByCorso(canto.getId()).getFirst();

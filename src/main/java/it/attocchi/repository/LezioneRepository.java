@@ -17,6 +17,8 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
 
     List<Lezione> findByCorsoIdOrderByDataAsc(Long corsoId);
 
+    java.util.Optional<Lezione> findFirstByRecuperoDiId(Long lezioneId);
+
     /** Lezioni senza insegnanti presenti registrati (create prima dei due insegnanti per corso). */
     @Query("SELECT l FROM Lezione l WHERE l.insegnantiPresenti IS EMPTY AND l.corso.insegnante IS NOT NULL")
     List<Lezione> findSenzaInsegnantiPresenti();

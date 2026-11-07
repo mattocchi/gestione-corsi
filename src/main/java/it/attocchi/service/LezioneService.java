@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -75,6 +76,27 @@ public class LezioneService {
 
     public Lezione findById(Long id) {
         return lezioneRepository.findById(id).orElse(null);
+    }
+
+    /**
+     * Lezione da aprire nella pagina del registro (Gestisci presenze), se l'utente la può gestire: l'insegnante del
+     * corso o admin e segreteria; in un corso non attivo solo l'admin (come {@link #verificaPermesso}). Vuoto se la
+     * lezione non esiste o l'utente non la può gestire.
+     */
+    public Optional<Lezione> perRegistro(Long lezioneId, String username) {
+        return lezioneRepository.findById(lezioneId).filter(lezione -> {
+            try {
+                verificaPermesso(lezione.getCorso(), username, false);
+                return true;
+            } catch (IllegalStateException ex) {
+                return false;
+            }
+        });
+    }
+
+    /** Il recupero di una lezione non effettuata, se è già stato inserito. */
+    public Optional<Lezione> recuperoDi(Long lezioneId) {
+        return lezioneRepository.findFirstByRecuperoDiId(lezioneId);
     }
 
     public List<Lezione> findByCorso(Long corsoId) {
