@@ -9,11 +9,12 @@ Guida per gli **insegnanti** (e gli incaricati dei servizi).
 ## Le mie lezioni
 
 **[Le mie lezioni](lezioni-insegnante)**: il registro dei tuoi corsi attivi, diviso per stato (Da fare, Completate, Non effettuate).
-- *Gestisci presenze*: segna presenti e assenti (giustificati o no). Le scelte si salvano subito; poi *Completa* la lezione.
+- *Gestisci presenze*: segna presenti e assenti (giustificati o no). Le scelte si salvano subito; poi *Segna completata*.
 - Nello stesso registro: gli insegnanti presenti, il luogo se cambia, le note per lo staff e quelle per allievi e genitori.
 - Se una lezione salta, segnala *Non effettuata*; poi puoi aggiungere il recupero.
 - *Lezione di prova*: con *Aggiungi in prova* scrivi nome e cognome di chi prova la lezione senza essere iscritto; conta nelle tue ore come un allievo presente. Nell'elenco la lezione ha il badge "N in prova".
-- Dallo smartphone tocca una lezione per aprire il registro. In alto puoi scegliere la *Vista*: *Compatta* (una riga per allievo con ✓, G e ✗) o *Tocco sul nome* (ogni tocco cambia lo stato: presente, giustificata, ingiustificata). La scelta resta su quel telefono. In queste viste la nota di un allievo si scrive dall'icona del fumetto, e insegnanti, prove, luogo, note e *Non effettuata* sono nel menu *Altro*.
+- *Gestisci presenze* apre la pagina del registro (dallo smartphone basta toccare la lezione); *Torna alle lezioni* o il tasto Indietro riportano all'elenco, e dopo *Segna completata* o *Non effettuata* ci si torna da soli.
+- In fondo alla pagina scegli la vista: *Attuale*, *Compatta* (una riga per allievo con ✓, G e ✗) o *Tocco sul nome* (ogni tocco cambia lo stato: presente, giustificata, ingiustificata). La scelta resta su quel dispositivo. Nelle viste Compatta e Tocco sul nome la nota di un allievo si scrive dall'icona del fumetto, e insegnanti, prove, luogo, note e *Non effettuata* sono nel menu *Altro*.
 
 ## I miei allievi
 
