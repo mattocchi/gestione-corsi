@@ -596,3 +596,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-07: le schede della vista (Attuale | Compatta | Tocco sul nome) stanno nella barra in fondo alla pagina del registro, fissa in basso con "Altro" e "Segna completata"; anche da computer (di default Attuale, scelta ricordata sul dispositivo)._
 * [x] inoltre modifichiamo in "pagina" questo "popup" così occupiamo tutto lo spazio _(completata 2026-11-07)_
   _Chiarimento 2026-11-07: Gestisci presenze diventa una pagina vera con il suo indirizzo, su smartphone e da computer, per insegnanti, admin e segreteria, con "Torna alle lezioni" in alto (il tasto Indietro torna all'elenco). Dopo "Segna completata", "Non effettuata" o "Elimina" si torna all'elenco con la notifica. I collegamenti dal calendario e dalla Home aprono la pagina._
+
+### LEZIONI
+
+* [ ] se nella schermata prima ho applicato dei filtri, e poi "torna alle lezioni" dovrebbe tornare sulla finestra precedente filtrata. Per i filtri secondo me sarebbe ideale passarli su url, in modo che se ui si refresha mantiene gli stessi filtri e quindi il "torna alle lezioni" puoi usare gli stessi filtri un url
