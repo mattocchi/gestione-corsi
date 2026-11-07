@@ -1,6 +1,7 @@
 package it.attocchi.views;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.signals.Signal;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.contextmenu.SubMenu;
 import com.vaadin.flow.component.menubar.MenuBar;
@@ -196,17 +197,25 @@ public class ElencoLezioni extends VerticalLayout {
         ViewSupport.configureActionsColumn(azioni);
         azioni.setAutoWidth(false).setWidth("5.5rem");
 
+        // Card corte da smartphone: corso, data con i badge, numero e orario; un tocco sulla card apre le presenze
+        // (il pulsante resta solo nella selezione multipla di admin e segreteria, dove il tocco serve a selezionare)
         CardMobile.per(gridLezioni)
             .titolo(l -> l.getCorso().getNome())
             .stato(this::createStatoBadge)
-            .campo("Tipo", l -> TipoCorsoUI.badge(l.getCorso()))
-            .campo("Data", this::createData)
+            .classi(l -> selezioneMultipla ? null : "cursor-pointer")
+            .riga(this::createData)
+            .riga(l -> "Lezione " + numero(l) + " · " + orario(l))
+            .riga(l -> TipoCorsoUI.badge(l.getCorso()))
             .campo("Insegnanti", l -> tuttiICorsi ? insegnante(l) : null)
-            .campo("N. Lezione", this::numero)
-            .campo("Orario", this::orario)
-            .campo("Luogo", l -> l.getLuogoEffettivo() != null ? createLuogo(l) : null)
-            .azioni(this::createAzioni)
+            .campo("Luogo", l -> l.isLuogoDiverso() ? createLuogo(l) : null)
+            .azioni(l -> selezioneMultipla ? createAzioni(l) : null)
             .applica();
+        Signal<Boolean> mobile = ViewSupport.isMobile();
+        gridLezioni.addItemClickListener(e -> {
+            if (mobile.peek() && !selezioneMultipla) {
+                openPresenzeDialog(e.getItem());
+            }
+        });
     }
 
     /**
@@ -1064,6 +1073,8 @@ public class ElencoLezioni extends VerticalLayout {
             gridLezioni.setSelectionMode(multipla ? Grid.SelectionMode.MULTI : Grid.SelectionMode.SINGLE);
             // Il listener appartiene al modello di selezione, che setSelectionMode sostituisce
             gridLezioni.addSelectionListener(e -> aggiornaPulsantiSelezione());
+            // Le card da smartphone cambiano con la selezione multipla (pulsante delle presenze al posto del tocco)
+            gridLezioni.getDataProvider().refreshAll();
         } else {
             gridLezioni.deselectAll();
         }

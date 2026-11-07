@@ -85,6 +85,15 @@ public class CardMobile<T> implements Serializable {
         return this;
     }
 
+    /**
+     * Riga senza etichetta (testo, numero o componente), per le card compatte in cui il valore si spiega da solo;
+     * {@code null} o testo vuoto non mostrano la riga.
+     */
+    public CardMobile<T> riga(SerializableFunction<T, ?> valore) {
+        campi.add(new Campo<>(null, valore));
+        return this;
+    }
+
     /** Azioni nel footer della card, di solito gli stessi pulsanti della colonna "Azioni" ({@code null} = nessuna). */
     public CardMobile<T> azioni(SerializableFunction<T, ? extends Component> azioni) {
         this.azioni = azioni;
@@ -151,9 +160,13 @@ public class CardMobile<T> implements Serializable {
         for (Campo<T> campo : campi) {
             Component valore = valore(campo.valore().apply(item));
             if (valore != null) {
-                Span etichetta = new Span(campo.etichetta());
-                etichetta.addClassNames(Stili.TESTO_SECONDARIO, "after:content-[':']");
-                Div riga = new Div(etichetta, valore);
+                Div riga = new Div();
+                if (campo.etichetta() != null) {
+                    Span etichetta = new Span(campo.etichetta());
+                    etichetta.addClassNames(Stili.TESTO_SECONDARIO, "after:content-[':']");
+                    riga.add(etichetta);
+                }
+                riga.add(valore);
                 riga.addClassNames("flex flex-wrap items-center gap-x-2 leading-[1.4]");
                 card.add(riga);
             }
