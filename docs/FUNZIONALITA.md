@@ -583,3 +583,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-06: per chi fa la prova si scrivono solo nome e cognome (nessuna scheda allievo); in Gestisci presenze una sezione "Lezione di prova" per aggiungerli e toglierli (admin, segreteria e insegnante del corso; lezioni da fare e completate, non quelle non effettuate) e un badge "N in prova" nell'elenco delle lezioni. Contano nel costo insegnanti come un allievo presente; le famiglie non vedono nulla._
 * [x] nelle ore donate indica il totale ore senza specificare i minuti che è un dettaglio non importante _(completata 2026-11-06)_
   _Chiarimento 2026-11-06: ore arrotondate all'ora più vicina ("13 ore", "1 ora"; sotto la mezz'ora "meno di 1 ora") nelle card Ore donate della Home (insegnante e staff) e nel PDF Riepilogo corsi, sia il totale sia "di cui … già svolte"; le ore delle lezioni del mese (rimborsi) restano con i minuti._
+
+## FUNZIONALITA del 07-11-2026
+
+### MOBILE
+
+* [ ] nella versione mobile, che è quella piu usata, l'aggiunta di tante funzionalità ha reso la UI un po' articolata. in particolare ho visto oggi con un insegnante che ha un corso con due gruppi di 7 e 10 allievi che usare la ui da smartphone non risulta "compatto" e "semplice". Proviamo a fare delle opzioni alternative per supportare questo caso d'uso. facciamo il prototipo direttamente nell'app
