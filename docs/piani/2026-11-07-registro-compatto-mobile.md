@@ -24,8 +24,8 @@
 |---|---|---|---|---|---|
 | 1 | Schede dei gruppi con filtro generico (griglia o elenco compatto) e scheda aperta ricordata; vista attuale invariata | `views/ElencoLezioni` | `./mvnw test` | [x] fatto con il passo 2: l'estrazione del registro in una classe non serve, l'elenco compatto è `RegistroCompatto` e footer/menu restano in `ElencoLezioni` (che ha già i dialog delle azioni) | |
 | 2 | Varianti Compatta e Tocco sul nome, footer con "Segna completata" e menu "Altro", selettore Vista su smartphone ricordato sul dispositivo | `views/ElencoLezioni`, `views/RegistroCompatto`, `views/VistaRegistro`, `views/StatoPresenzaToggle`, test | `./mvnw test` | [x] | |
-| 3 | Card corte della lista lezioni su smartphone, tocco sulla card apre le presenze | `views/ElencoLezioni`, `views/CardMobile` | `./mvnw test` | [x] | [F-2026-11-07/MOBILE.1] |
-| 4 | Guida e CLAUDE.md aggiornati, Registro | `guida/*.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] | |
+| 3 | Card corte della lista lezioni su smartphone, tocco sulla card apre le presenze | `views/ElencoLezioni`, `views/CardMobile` | `./mvnw test` | [x] | |
+| 4 | Guida e CLAUDE.md aggiornati, Registro | `guida/*.md`, `CLAUDE.md`, piano | `./mvnw test` | [x] | [F-2026-11-07/MOBILE.1] |
 
 ## Fuori ambito
 
@@ -33,3 +33,9 @@
 - Varianti "un allievo alla volta" e "solo riordino sezioni" (non scelte).
 
 ## Registro
+
+- Passi 1-2 in un solo commit (`cb2dfd7`): l'estrazione del registro in una classe a parte non serviva; l'elenco compatto è `RegistroCompatto`, footer e menu "Altro" restano in `ElencoLezioni`.
+- Test: `./mvnw test` 388 test, 0 errori (nuovi `insegnante_registroCompatto_statoNotaEMenuAltro` e `insegnante_registroConTocco_cambiaStatoToccandoIlNome`, con la vista forzata perché nei test browserless la larghezza è quella del desktop).
+- Non coperti dai test: il selettore che compare solo su smartphone, la lettura da `localStorage` e il tocco sulla card della lista (dipendono dalla larghezza reale della finestra).
+- Verifica nel browser a 390px non riuscita: un'altra estensione di Chrome blocca screenshot e clic dell'automazione. Da provare a mano da smartphone (ad esempio elena.marchi, Propedeutica con due gruppi).
+- Aperto: dopo la prova con gli insegnanti si sceglie la vista definitiva e si tolgono le altre (vedi *Fuori ambito*).
