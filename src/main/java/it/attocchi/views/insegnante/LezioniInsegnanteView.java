@@ -44,12 +44,12 @@ public class LezioniInsegnanteView extends VerticalLayout implements BeforeEnter
     }
 
     /**
-     * Con {@code ?stato=…} mostra la scheda di quello stato; i vecchi indirizzi {@code ?lezione=ID&gruppo=…} portano
+     * Filtri dall'indirizzo ({@link ElencoLezioni#mostraFiltri}); i vecchi indirizzi {@code ?lezione=ID&gruppo=…} portano
      * alla pagina del registro ({@link RegistroLezioneView}).
      */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        elenco.mostraStato(event.getLocation().getQueryParameters());
+        elenco.mostraFiltri(event.getLocation().getQueryParameters());
         RegistroLezioneView.inoltra(event);
     }
 }

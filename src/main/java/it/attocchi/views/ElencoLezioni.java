@@ -20,7 +20,15 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.function.SerializablePredicate;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
+import com.vaadin.flow.router.RouteConfiguration;
+import com.vaadin.flow.server.VaadinSession;
+import it.attocchi.views.admin.LezioniView;
+import it.attocchi.views.insegnante.LezioniInsegnanteView;
+import java.util.LinkedHashMap;
+import java.util.Optional;
 import com.vaadin.flow.function.SerializableSupplier;
 import com.vaadin.flow.server.VaadinService;
 import it.attocchi.entity.Corso;
@@ -66,8 +74,21 @@ public class ElencoLezioni extends VerticalLayout {
         }
     }
 
+    /** Parametro {@value} dell'indirizzo con l'id del corso filtrato (solo Lezioni di admin e segreteria). */
+    public static final String PARAMETRO_CORSO = "corso";
+    /** Parametro {@value}: lezione da ritrovare (scorrendo l'elenco) tornando dal registro presenze. */
+    public static final String PARAMETRO_ULTIMA = "ultima";
+    /** Attributo di sessione con gli ultimi filtri di un elenco, seguito dal nome della vista. */
+    private static final String FILTRI_IN_SESSIONE = ElencoLezioni.class.getName() + ".filtri.";
+
     private final LezioneService lezioneService;
     private final PresenzaService presenzaService;
+    /** Vista che contiene l'elenco: il suo indirizzo riceve i filtri. */
+    private final Class<? extends Component> vista;
+    /** Filtri impostati dall'indirizzo: non si riscrive l'indirizzo e non si toglie la lezione da ritrovare. */
+    private boolean leggendoIndirizzo;
+    /** Lezione da ritrovare tornando dal registro ({@link #PARAMETRO_ULTIMA}), finché l'utente non cambia filtro. */
+    private Long daEvidenziare;
     private final SerializableSupplier<List<Lezione>> fonte;
     private final SerializableSupplier<List<Corso>> corsi;
     private final String username;
@@ -108,6 +129,7 @@ public class ElencoLezioni extends VerticalLayout {
                          SerializableSupplier<List<Lezione>> fonte, SerializableSupplier<List<Corso>> corsi,
                          String username, boolean tuttiICorsi) {
         this.tuttiICorsi = tuttiICorsi;
+        this.vista = tuttiICorsi ? LezioniView.class : LezioniInsegnanteView.class;
         this.lezioneService = lezioneService;
         this.presenzaService = presenzaService;
         this.fonte = fonte;
@@ -119,7 +141,11 @@ public class ElencoLezioni extends VerticalLayout {
 
         // Di default solo le lezioni ancora da fare
         filtro.setValue(FiltroLezioni.DA_FARE);
-        filtro.addValueChangeListener(e -> applicaFiltro());
+        // Prima i filtri ricordati (e la lezione da ritrovare tolta), poi la griglia
+        filtro.addValueChangeListener(e -> {
+            filtriCambiati();
+            applicaFiltro();
+        });
 
         Button nuova = new Button("Nuova lezione", VaadinIcon.PLUS.create(), e -> apriNuovaLezione(null));
         HorizontalLayout barra = new HorizontalLayout();
@@ -130,6 +156,7 @@ public class ElencoLezioni extends VerticalLayout {
             filtroCorso.setItemLabelGenerator(c -> c.isAttivo() ? c.getNome() : c.getNome() + " (non attivo)");
             filtroCorso.setItems(corsi.get());
             filtroCorso.addValueChangeListener(e -> {
+                filtriCambiati();
                 if (nonAttivo(e.getOldValue()) || nonAttivo(e.getValue())) {
                     updateGrid();
                 } else {
@@ -294,9 +321,92 @@ public class ElencoLezioni extends VerticalLayout {
         return badge;
     }
 
-    /** Con {@code ?stato=…} ({@link ViewSupport#stato(Enum)}) mostra la scheda di quello stato. */
-    public void mostraStato(QueryParameters parametri) {
-        ViewSupport.stato(FiltroLezioni.class, parametri).ifPresent(filtro::setValue);
+    /**
+     * Filtri dall'indirizzo della vista: {@code ?stato=…} ({@link ViewSupport#stato(Enum)}, altrimenti "Da fare") e,
+     * per lo staff, {@code &corso=ID} (altrimenti tutti i corsi); con {@code &ultima=ID} l'elenco scorre fino a quella
+     * lezione e la seleziona. I filtri restano ricordati nella sessione per {@link #ritorno}.
+     */
+    public void mostraFiltri(QueryParameters parametri) {
+        leggendoIndirizzo = true;
+        try {
+            filtro.setValue(ViewSupport.stato(FiltroLezioni.class, parametri).orElse(FiltroLezioni.DA_FARE));
+            if (tuttiICorsi) {
+                filtroCorso.setValue(parametri.getSingleParameter(PARAMETRO_CORSO).flatMap(ElencoLezioni::id)
+                    .flatMap(id -> filtroCorso.getListDataView().getItems().filter(c -> id.equals(c.getId())).findFirst())
+                    .orElse(null));
+            }
+        } finally {
+            leggendoIndirizzo = false;
+        }
+        ricorda(parametriFiltri());
+        daEvidenziare = parametri.getSingleParameter(PARAMETRO_ULTIMA).flatMap(ElencoLezioni::id).orElse(null);
+        evidenzia();
+    }
+
+    /**
+     * Indirizzo per tornare all'elenco della vista indicata con gli ultimi filtri usati in questa sessione e, se non
+     * {@code null}, la lezione da ritrovare.
+     */
+    public static QueryParameters ritorno(Class<? extends Component> vista, Long lezioneId) {
+        Object ricordati = VaadinSession.getCurrent() != null
+            ? VaadinSession.getCurrent().getAttribute(FILTRI_IN_SESSIONE + vista.getSimpleName()) : null;
+        Map<String, List<String>> parametri = new LinkedHashMap<>(
+            ricordati instanceof String testo ? QueryParameters.fromString(testo).getParameters() : Map.of());
+        if (lezioneId != null) {
+            parametri.put(PARAMETRO_ULTIMA, List.of(lezioneId.toString()));
+        }
+        return new QueryParameters(parametri);
+    }
+
+    /** Parametri dei filtri attuali; quelli di default ("Da fare", tutti i corsi) non compaiono. */
+    private QueryParameters parametriFiltri() {
+        Map<String, List<String>> parametri = new LinkedHashMap<>();
+        if (filtro.getValue() != FiltroLezioni.DA_FARE) {
+            parametri.putAll(ViewSupport.stato(filtro.getValue()).getParameters());
+        }
+        if (tuttiICorsi && filtroCorso.getValue() != null) {
+            parametri.put(PARAMETRO_CORSO, List.of(filtroCorso.getValue().getId().toString()));
+        }
+        return new QueryParameters(parametri);
+    }
+
+    /** Filtro cambiato dall'utente: indirizzo aggiornato senza nuove voci nella cronologia e filtri ricordati. */
+    private void filtriCambiati() {
+        if (leggendoIndirizzo) {
+            return;
+        }
+        daEvidenziare = null;
+        QueryParameters parametri = parametriFiltri();
+        ricorda(parametri);
+        String percorso = RouteConfiguration.forApplicationScope().getUrl(vista);
+        getUI().ifPresent(ui -> ui.getPage().getHistory().replaceState(null, new Location(percorso, parametri)));
+    }
+
+    private void ricorda(QueryParameters parametri) {
+        if (VaadinSession.getCurrent() != null) {
+            VaadinSession.getCurrent().setAttribute(FILTRI_IN_SESSIONE + vista.getSimpleName(), parametri.getQueryString());
+        }
+    }
+
+    /** Porta in vista e seleziona la lezione da ritrovare, se è nel filtro (con la selezione multipla solo in vista). */
+    private void evidenzia() {
+        if (daEvidenziare == null || lezioni == null) {
+            return;
+        }
+        lezioni.getItems().filter(l -> daEvidenziare.equals(l.getId())).findFirst().ifPresent(lezione -> {
+            if (!selezioneMultipla) {
+                gridLezioni.select(lezione);
+            }
+            gridLezioni.scrollToItem(lezione);
+        });
+    }
+
+    private static Optional<Long> id(String valore) {
+        try {
+            return Optional.of(Long.valueOf(valore));
+        } catch (NumberFormatException ex) {
+            return Optional.empty();
+        }
     }
 
     /**
@@ -346,6 +456,8 @@ public class ElencoLezioni extends VerticalLayout {
         }
         segnaEffettuate.setVisible(multipla);
         segnaNonEffettuate.setVisible(multipla);
+        // La selezione appena svuotata torna sulla lezione da ritrovare (anche dopo il passaggio computer/smartphone)
+        evidenzia();
         aggiornaPulsantiSelezione();
     }
 

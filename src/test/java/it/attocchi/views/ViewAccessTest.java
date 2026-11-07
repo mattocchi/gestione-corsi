@@ -4699,6 +4699,63 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertInstanceOf(LezioniView.class, getCurrentView());
     }
 
+    /** Lezioni selezionate nella griglia della lista aperta. */
+    @SuppressWarnings("unchecked")
+    private Set<Lezione> lezioniSelezionate() {
+        return ((Grid<Lezione>) find(Grid.class).all().stream()
+            .filter(g -> g.getColumns().stream().anyMatch(c -> "N. Lezione".equals(((Grid.Column<?>) c).getHeaderText())))
+            .findFirst().orElseThrow()).getSelectedItems();
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void lezioni_filtriDallIndirizzo() {
+        Corso pianoforte = corsoService.findAllAttivi().stream().filter(c -> c.getNome().equals("Pianoforte")).findFirst().orElseThrow();
+        navigate("lezioni?stato=non-effettuate&corso=" + pianoforte.getId(), LezioniView.class);
+        assertEquals(FiltroLezioni.NON_EFFETTUATE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+        assertEquals(pianoforte, filtro("Filtra per corso").getValue());
+        // Dal menu (indirizzo senza parametri) i filtri di default
+        navigate("lezioni", LezioniView.class);
+        assertEquals(FiltroLezioni.DA_FARE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+        assertNull(filtro("Filtra per corso").getValue());
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void lezioni_tornandoDalRegistroRitrovaFiltriELezione() {
+        Corso pianoforte = corsoService.findAllAttivi().stream().filter(c -> c.getNome().equals("Pianoforte")).findFirst().orElseThrow();
+        navigate(LezioniView.class);
+        ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.COMPLETATE);
+        filtro("Filtra per corso").setValue(pianoforte);
+        var griglia = grigliaLezioni();
+        Lezione lezione = griglia.getRow(griglia.size() - 1);
+        navigate("presenze/" + lezione.getId(), RegistroLezioneView.class);
+        test(find(Button.class).withText("Torna alle lezioni").single()).click();
+        assertInstanceOf(LezioniView.class, getCurrentView());
+        assertEquals(FiltroLezioni.COMPLETATE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+        assertEquals(pianoforte, filtro("Filtra per corso").getValue());
+        assertEquals(Set.of(lezione), lezioniSelezionate());
+        // Cambiando filtro la lezione non resta selezionata
+        ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.TUTTE);
+        assertTrue(lezioniSelezionate().isEmpty());
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    @SuppressWarnings("unchecked")
+    void insegnante_tornandoDalRegistroRitrovaIlFiltro() {
+        apriLezioni();
+        ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.TUTTE);
+        Lezione lezione = grigliaLezioni().getRow(0);
+        navigate("presenze/" + lezione.getId(), RegistroLezioneView.class);
+        test(find(Button.class).withText("Torna alle lezioni").single()).click();
+        assertInstanceOf(LezioniInsegnanteView.class, getCurrentView());
+        assertEquals(FiltroLezioni.TUTTE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+        assertEquals(Set.of(lezione), lezioniSelezionate());
+    }
+
     @Test
     @WithUserDetails("admin")
     @SuppressWarnings("unchecked")
@@ -5200,6 +5257,10 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(pulsante(grigliaLezioni().getCellComponent(0, 6), "Gestisci Presenze")).click();
             assertFalse(find(Button.class).withText("Segna completata").exists());
             test(find(Button.class).withText("Ripristina").single()).click();
+            // Si torna all'elenco sulla scheda di prima (Non effettuate), ormai vuota
+            assertEquals(FiltroLezioni.NON_EFFETTUATE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+            assertEquals(0, grigliaLezioni().size());
+            ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.DA_FARE);
             assertEquals(30, grigliaLezioni().size());
             assertTrue(lezioneService.findById(lezione.getId()).isDaFare());
         } finally {
@@ -5231,8 +5292,10 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(find(DatePicker.class).withLabel("Data").single()).setValue(LocalDate.now());
             test(find(Button.class).withText("Salva").single()).click();
 
-            // Inserito il recupero si torna all'elenco, sulle lezioni da fare
+            // Inserito il recupero si torna all'elenco sulla scheda di prima; il recupero è tra le lezioni da fare
             assertInstanceOf(LezioniInsegnanteView.class, getCurrentView());
+            assertEquals(FiltroLezioni.NON_EFFETTUATE, ((Schede<FiltroLezioni>) find(Schede.class).single()).getValue());
+            ((Schede<FiltroLezioni>) find(Schede.class).single()).setValue(FiltroLezioni.DA_FARE);
             var grid = grigliaLezioni();
             int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).getRecuperoDi() != null).findFirst().orElseThrow();
             Lezione recupero = grid.getRow(riga);

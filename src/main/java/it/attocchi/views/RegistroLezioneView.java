@@ -170,12 +170,10 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
         costruisci();
     }
 
+    /** Torna all'elenco con gli ultimi filtri usati, sulla lezione di questo registro ({@link ElencoLezioni#ritorno}). */
     private void tornaAlleLezioni() {
-        if (staff) {
-            UI.getCurrentOrThrow().navigate(LezioniView.class);
-        } else {
-            UI.getCurrentOrThrow().navigate(LezioniInsegnanteView.class);
-        }
+        Class<? extends Component> elenco = staff ? LezioniView.class : LezioniInsegnanteView.class;
+        UI.getCurrentOrThrow().navigate(elenco, ElencoLezioni.ritorno(elenco, lezione.getId()));
     }
 
     private void costruisciIntestazione() {

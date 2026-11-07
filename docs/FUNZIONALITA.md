@@ -599,5 +599,5 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### LEZIONI
 
-* [ ] se nella schermata prima ho applicato dei filtri, e poi "torna alle lezioni" dovrebbe tornare sulla finestra precedente filtrata. Per i filtri secondo me sarebbe ideale passarli su url, in modo che se ui si refresha mantiene gli stessi filtri e quindi il "torna alle lezioni" puoi usare gli stessi filtri un url
+* [x] se nella schermata prima ho applicato dei filtri, e poi "torna alle lezioni" dovrebbe tornare sulla finestra precedente filtrata. Per i filtri secondo me sarebbe ideale passarli su url, in modo che se ui si refresha mantiene gli stessi filtri e quindi il "torna alle lezioni" puoi usare gli stessi filtri un url _(completata 2026-11-07)_
   _Chiarimento 2026-11-07: solo in Lezioni (admin e segreteria) e Le mie lezioni (insegnanti). Il filtro di stato e, per lo staff, il corso vanno nell'indirizzo (es. lezioni?stato=completate&corso=12) senza nuove voci nella cronologia, quindi il refresh li mantiene; l'app ricorda anche gli ultimi filtri, così "Torna alle lezioni" riapre l'elenco filtrato anche se il registro era stato aperto da Calendario o Home (dal menu l'elenco si apre con i filtri di default). Tornando, l'elenco scorre fino alla lezione appena gestita e la evidenzia, se è ancora nel filtro._
