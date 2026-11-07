@@ -18,10 +18,13 @@
 
 | Passo | Cosa | File | Verifica | Stato | Richiesta |
 |---|---|---|---|---|---|
-| 1 | Selezione multipla solo da computer, aggiornata quando cambia la larghezza; guida e CLAUDE.md | `views/ElencoLezioni`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [ ] | [F-2026-11-07/MOBILE.2] |
+| 1 | Selezione multipla solo da computer, aggiornata quando cambia la larghezza; guida e CLAUDE.md | `views/ElencoLezioni`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [x] | [F-2026-11-07/MOBILE.2] |
 
 ## Fuori ambito
 
 - Nessuno.
 
 ## Registro
+
+- `./mvnw test`: 388 test, 0 errori (la selezione multipla da computer resta coperta dai test esistenti).
+- Non coperto dai test: il comportamento a larghezza smartphone (nei test browserless la larghezza è quella del desktop); da provare a mano entrando come admin o segreteria da telefono.

@@ -114,6 +114,8 @@ public class ElencoLezioni extends VerticalLayout {
     private boolean selezioneMultipla;
     /** Vista del registro forzata dai test ({@link #setVistaForzata}); {@code null} = secondo il dispositivo. */
     private VistaRegistro vistaForzata;
+    /** Finestra più stretta del breakpoint mobile: card al posto della tabella, niente selezione multipla. */
+    private Signal<Boolean> mobile;
 
     /**
      * {@code fonte} fornisce le lezioni da mostrare, riletta dopo ogni modifica; {@code corsi} i corsi a cui si possono
@@ -197,24 +199,28 @@ public class ElencoLezioni extends VerticalLayout {
         ViewSupport.configureActionsColumn(azioni);
         azioni.setAutoWidth(false).setWidth("5.5rem");
 
-        // Card corte da smartphone: corso, data con i badge, numero e orario; un tocco sulla card apre le presenze
-        // (il pulsante resta solo nella selezione multipla di admin e segreteria, dove il tocco serve a selezionare)
+        // Card corte da smartphone, uguali per tutti i ruoli: corso, data con i badge, numero e orario; un tocco sulla
+        // card apre le presenze (da smartphone non c'è la selezione multipla, vedi aggiornaSelezione)
         CardMobile.per(gridLezioni)
             .titolo(l -> l.getCorso().getNome())
             .stato(this::createStatoBadge)
-            .classi(l -> selezioneMultipla ? null : "cursor-pointer")
+            .classi(l -> "cursor-pointer")
             .riga(this::createData)
             .riga(l -> "Lezione " + numero(l) + " · " + orario(l))
             .riga(l -> TipoCorsoUI.badge(l.getCorso()))
             .campo("Insegnanti", l -> tuttiICorsi ? insegnante(l) : null)
             .campo("Luogo", l -> l.isLuogoDiverso() ? createLuogo(l) : null)
-            .azioni(l -> selezioneMultipla ? createAzioni(l) : null)
             .applica();
-        Signal<Boolean> mobile = ViewSupport.isMobile();
+        mobile = ViewSupport.isMobile();
         gridLezioni.addItemClickListener(e -> {
-            if (mobile.peek() && !selezioneMultipla) {
+            if (mobile.peek()) {
                 openPresenzeDialog(e.getItem());
             }
+        });
+        // Passando da computer a smartphone (o viceversa) la selezione multipla si toglie o torna
+        Signal.effect(this, () -> {
+            mobile.get();
+            aggiornaSelezione();
         });
     }
 
@@ -1063,18 +1069,17 @@ public class ElencoLezioni extends VerticalLayout {
     }
 
     /**
-     * Admin e segreteria nella scheda "Da fare": griglia a selezione multipla con i pulsanti per segnare le lezioni
-     * selezionate; nelle altre schede selezione singola come prima. A ogni cambio di filtro la selezione si svuota.
+     * Admin e segreteria da computer nella scheda "Da fare": griglia a selezione multipla con i pulsanti per segnare le
+     * lezioni selezionate; nelle altre schede e da smartphone (card uguali a quelle degli insegnanti, il tocco apre il
+     * registro) selezione singola. A ogni cambio di filtro la selezione si svuota.
      */
     private void aggiornaSelezione() {
-        boolean multipla = tuttiICorsi && filtro.getValue() == FiltroLezioni.DA_FARE;
+        boolean multipla = tuttiICorsi && filtro.getValue() == FiltroLezioni.DA_FARE && !mobile.peek();
         if (multipla != selezioneMultipla) {
             selezioneMultipla = multipla;
             gridLezioni.setSelectionMode(multipla ? Grid.SelectionMode.MULTI : Grid.SelectionMode.SINGLE);
             // Il listener appartiene al modello di selezione, che setSelectionMode sostituisce
             gridLezioni.addSelectionListener(e -> aggiornaPulsantiSelezione());
-            // Le card da smartphone cambiano con la selezione multipla (pulsante delle presenze al posto del tocco)
-            gridLezioni.getDataProvider().refreshAll();
         } else {
             gridLezioni.deselectAll();
         }
