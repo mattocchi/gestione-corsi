@@ -9,6 +9,9 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import it.attocchi.views.FiltriIndirizzo;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -36,7 +39,7 @@ import java.util.List;
 @PageTitle("I miei rimborsi")
 @Menu(title = "I miei rimborsi", order = 21, icon = "vaadin:wallet")
 @RolesAllowed("INSEGNANTE")
-public class MieiRimborsiView extends VerticalLayout {
+public class MieiRimborsiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final RimborsoService rimborsoService;
     private final BilancioService bilancioService;
@@ -44,6 +47,7 @@ public class MieiRimborsiView extends VerticalLayout {
     private final ComboBox<String> filtroAnno;
     private final Grid<Rimborso> grid = new Grid<>(Rimborso.class, false);
     private final Span totale = new Span();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(MieiRimborsiView.class);
 
     public MieiRimborsiView(RimborsoService rimborsoService, InsegnanteService insegnanteService,
                             AnnoScolasticoService annoScolasticoService, SecurityService securityService,
@@ -55,6 +59,7 @@ public class MieiRimborsiView extends VerticalLayout {
 
         filtroAnno = ViewSupport.filtroAnnoScolastico(
             annoScolasticoService.perFiltro(List.of()), annoScolasticoService.nonAttivi());
+        filtri.voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a);
         filtroAnno.addValueChangeListener(e -> aggiorna());
         Button lezioniDelMese = new Button("Lezioni del mese", VaadinIcon.CALENDAR_CLOCK.create(), e -> apriLezioniDelMese());
         lezioniDelMese.setEnabled(insegnante != null);
@@ -114,5 +119,11 @@ public class MieiRimborsiView extends VerticalLayout {
         }
         grid.setItems(rimborsoService.rimborsi(insegnante.getId(), anno));
         totale.setText("Totale ricevuto: " + Formati.euro(rimborsoService.totale(insegnante.getId(), anno)));
+    }
+
+    /** Anno dall'indirizzo ({@code ?anno=2026/2027}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters());
     }
 }

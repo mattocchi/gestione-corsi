@@ -59,9 +59,14 @@ public class FiltriIndirizzo implements Serializable {
         }
 
         void imposta(Optional<String> parametro) {
-            T valore = parametro.map(p -> TUTTI.equals(p) && !Objects.equals(predefinito, campo.getEmptyValue())
-                    ? Optional.of(campo.getEmptyValue()) : leggi.apply(p))
-                .flatMap(o -> o).orElse(predefinito);
+            T valore;
+            if (parametro.isEmpty()) {
+                valore = predefinito;
+            } else if (TUTTI.equals(parametro.get()) && !Objects.equals(predefinito, campo.getEmptyValue())) {
+                valore = campo.getEmptyValue();
+            } else {
+                valore = leggi.apply(parametro.get()).orElse(predefinito);
+            }
             if (!Objects.equals(valore, campo.getValue())) {
                 if (valore == null) {
                     campo.clear();

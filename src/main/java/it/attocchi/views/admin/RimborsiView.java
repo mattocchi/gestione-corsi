@@ -2,6 +2,11 @@ package it.attocchi.views.admin;
 
 import java.util.List;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.grid.dataview.GridListDataView;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.QueryParameters;
+import it.attocchi.views.FiltriIndirizzo;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -33,13 +38,15 @@ import java.util.function.Function;
 @PageTitle("Rimborsi")
 @Menu(title = "Rimborsi", order = 10.7, icon = "vaadin:wallet")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
-public class RimborsiView extends VerticalLayout {
+public class RimborsiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final BilancioService bilancioService;
     private final RimborsoService rimborsoService;
     private final boolean puoEliminare;
     private final ComboBox<String> filtroAnno;
     private final Grid<RigaRimborsi> grid = new Grid<>(RigaRimborsi.class, false);
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(RimborsiView.class);
+    private GridListDataView<RigaRimborsi> righe;
 
     public RimborsiView(BilancioService bilancioService, RimborsoService rimborsoService,
                         AnnoScolasticoService annoScolasticoService, SecurityService securityService) {
@@ -50,6 +57,7 @@ public class RimborsiView extends VerticalLayout {
 
         filtroAnno = ViewSupport.filtroAnnoScolastico(
             annoScolasticoService.perFiltro(List.of()), annoScolasticoService.nonAttivi());
+        filtri.voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a);
         filtroAnno.addValueChangeListener(e -> aggiorna());
         configureGrid();
         add(filtroAnno, grid);
@@ -90,6 +98,15 @@ public class RimborsiView extends VerticalLayout {
     }
 
     private void aggiorna() {
-        grid.setItems(filtroAnno.getValue() != null ? bilancioService.prospetto(filtroAnno.getValue()) : java.util.List.of());
+        righe = grid.setItems(filtroAnno.getValue() != null ? bilancioService.prospetto(filtroAnno.getValue()) : List.of());
+    }
+
+    /** Anno dall'indirizzo ({@code ?anno=2026/2027}); con {@code &ultima=ID} la riga di quell'insegnante. */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        QueryParameters parametri = event.getLocation().getQueryParameters();
+        filtri.leggi(parametri);
+        FiltriIndirizzo.ultima(parametri).ifPresent(id ->
+            FiltriIndirizzo.evidenzia(grid, righe, r -> id.equals(String.valueOf(r.insegnante().getId())), true));
     }
 }

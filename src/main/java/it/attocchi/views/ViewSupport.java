@@ -35,6 +35,10 @@ public final class ViewSupport {
 
     /** Parametro {@value} dell'indirizzo che apre una lista sulla scheda di uno stato, es. {@code ?stato=da-pagare}. */
     public static final String PARAMETRO_STATO = "stato";
+    /** Parametro {@value} dell'anno scolastico filtrato ({@link FiltriIndirizzo}). */
+    public static final String PARAMETRO_ANNO = "anno";
+    /** Parametro {@value} del testo del campo Cerca ({@link FiltriIndirizzo}). */
+    public static final String PARAMETRO_CERCA = "cerca";
 
     /** Indirizzo con lo stato indicato: {@code DA_PAGARE} → {@code ?stato=da-pagare}. */
     public static QueryParameters stato(Enum<?> valore) {

@@ -4757,6 +4757,25 @@ class ViewAccessTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("segreteria")
+    void rimborsi_annoDallIndirizzo() {
+        navigate("rimborsi?anno=2025/2026", RimborsiView.class);
+        assertEquals("2025/2026", this.<String>filtro("Filtra per anno scolastico").getValue());
+        // Svuotato = tutti gli anni, distinto dal default
+        navigate("rimborsi?anno=tutti", RimborsiView.class);
+        assertNull(filtro("Filtra per anno scolastico").getValue());
+        navigate("rimborsi", RimborsiView.class);
+        assertEquals(AnnoScolastico.di(LocalDate.now()), this.<String>filtro("Filtra per anno scolastico").getValue());
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    void mieiRimborsi_annoDallIndirizzo() {
+        navigate("miei-rimborsi?anno=2025/2026", MieiRimborsiView.class);
+        assertEquals("2025/2026", this.<String>filtro("Filtra per anno scolastico").getValue());
+    }
+
+    @Test
     @WithUserDetails("admin")
     @SuppressWarnings("unchecked")
     void admin_settimanaTipoDeiCorsiAttivi() {
