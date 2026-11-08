@@ -3,17 +3,12 @@ package it.attocchi.views.admin;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.BigDecimalField;
-import com.vaadin.flow.component.textfield.TextArea;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
@@ -22,20 +17,15 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Corso;
-import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
 import it.attocchi.service.InsegnanteService;
-import it.attocchi.service.UserService;
-import it.attocchi.views.AnagraficaFields;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
-import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -50,16 +40,14 @@ import java.util.stream.Collectors;
 public class InsegnantiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final InsegnanteService insegnanteService;
-    private final UserService userService;
     /** Eliminare una scheda insegnante è riservato all'admin. */
     private final boolean puoEliminare;
     private final Grid<Insegnante> grid = new Grid<>(Insegnante.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
     private final FiltriIndirizzo filtri = new FiltriIndirizzo(InsegnantiView.class);
 
-    public InsegnantiView(InsegnanteService insegnanteService, UserService userService, SecurityService securityService) {
+    public InsegnantiView(InsegnanteService insegnanteService, SecurityService securityService) {
         this.insegnanteService = insegnanteService;
-        this.userService = userService;
         this.puoEliminare = securityService.hasRole("ADMIN");
         addClassNames("size-full");
 
@@ -83,7 +71,7 @@ public class InsegnantiView extends VerticalLayout implements BeforeEnterObserve
             .azioni(this::createActions)
             .applica();
 
-        Button addButton = new Button("Nuovo Insegnante", e -> openDialog(new Insegnante()));
+        Button addButton = new Button("Nuovo Insegnante", e -> InsegnanteView.apri(null));
         HorizontalLayout toolbar = new HorizontalLayout(addButton, ricerca);
         toolbar.addClassNames("flex-wrap w-full items-center");
         add(toolbar, grid);
@@ -93,7 +81,7 @@ public class InsegnantiView extends VerticalLayout implements BeforeEnterObserve
     }
 
     private HorizontalLayout createActions(Insegnante insegnante) {
-        HorizontalLayout azioni = ViewSupport.actions(ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> openDialog(insegnante)));
+        HorizontalLayout azioni = ViewSupport.actions(ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> InsegnanteView.apri(insegnante.getId())));
         Button invita = InvitoUI.pulsante(insegnante.getUser(), this::updateGrid);
         if (invita != null) {
             azioni.add(invita);
@@ -130,66 +118,6 @@ public class InsegnantiView extends VerticalLayout implements BeforeEnterObserve
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
         conferma.getFooter().add(ViewSupport.closeButton(conferma, "Annulla"), elimina);
         conferma.open();
-    }
-
-    private void openDialog(Insegnante insegnante) {
-        boolean nuovo = insegnante.getId() == null;
-        Dialog dialog = ViewSupport.dialog(nuovo ? "Nuovo Insegnante" : "Modifica Insegnante", "700px");
-
-        User user = nuovo ? new User() : insegnante.getUser();
-        UtenteFields utente = new UtenteFields(user, userService, true);
-
-        Binder<Insegnante> binder = new Binder<>(Insegnante.class);
-        TextField specializzazione = new TextField("Specializzazione");
-        BigDecimalField tariffa = new BigDecimalField("Tariffa oraria");
-        tariffa.setLocale(Locale.ITALY);
-        tariffa.setPrefixComponent(new Span("€"));
-        tariffa.setSuffixComponent(new Span("/ora"));
-        TextArea biografia = new TextArea("Biografia");
-        binder.forField(specializzazione).withNullRepresentation("")
-            .bind(Insegnante::getSpecializzazione, Insegnante::setSpecializzazione);
-        binder.forField(tariffa).withValidator(t -> t == null || t.signum() >= 0, "La tariffa non può essere negativa")
-            .bind(Insegnante::getTariffaOraria, Insegnante::setTariffaOraria);
-        BigDecimalField forfait = new BigDecimalField("Rimborso forfettario annuo");
-        forfait.setLocale(Locale.ITALY);
-        forfait.setPrefixComponent(new Span("€"));
-        forfait.setSuffixComponent(new Span("/anno"));
-        forfait.setClearButtonVisible(true);
-        forfait.setHelperText("Facoltativo: per ogni anno scolastico in cui ha corsi, si somma al costo delle lezioni");
-        binder.forField(forfait).withValidator(f -> f == null || f.signum() >= 0, "Il rimborso non può essere negativo")
-            .bind(Insegnante::getRimborsoForfettario, Insegnante::setRimborsoForfettario);
-        binder.forField(biografia).withNullRepresentation("").bind(Insegnante::getBiografia, Insegnante::setBiografia);
-        AnagraficaFields<Insegnante> anagrafica = new AnagraficaFields<>(binder, false);
-        binder.readBean(insegnante);
-
-        FormLayout insegnamento = new FormLayout(specializzazione, tariffa, forfait, biografia);
-        insegnamento.setColspan(biografia, 2);
-        VerticalLayout content = new VerticalLayout(
-            ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),
-            ViewSupport.sezione("Insegnamento"), insegnamento,
-            ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()));
-        content.addClassNames("p-0");
-
-        Button saveButton = new Button("Salva", e -> {
-            // Valida tutto prima di salvare: niente utenti creati per un insegnante che poi non si salva
-            boolean valido = binder.validate().isOk() & utente.validate();
-            if (!valido || !binder.writeBeanIfValid(insegnante) || !utente.writeBeanIfValid(user)) {
-                return;
-            }
-            try {
-                insegnanteService.salva(insegnante, user, utente.getPassword());
-                updateGrid();
-                dialog.close();
-                Notification.show("Insegnante salvato con successo");
-            } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio: " + ex.getMessage());
-            }
-        });
-        saveButton.addThemeVariants(ButtonVariant.PRIMARY);
-
-        dialog.add(content);
-        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);
-        dialog.open();
     }
 
     /** Ricerca dall'indirizzo ({@code ?cerca=…}, {@code &ultima=ID}). */

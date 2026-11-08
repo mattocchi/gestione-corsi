@@ -123,6 +123,7 @@ import it.attocchi.views.admin.QuotaPagamentiView;
 import it.attocchi.views.admin.AllieviView;
 import it.attocchi.views.admin.AllievoView;
 import it.attocchi.views.admin.GenitoreView;
+import it.attocchi.views.admin.InsegnanteView;
 import it.attocchi.views.admin.UtentiView;
 import it.attocchi.views.insegnante.LezioniInsegnanteView;
 import it.attocchi.views.insegnante.MieiAllieviView;
@@ -3827,7 +3828,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void segreteria_creaUnInsegnanteConAnagraficaETariffa() {
         navigate(InsegnantiView.class);
         test(find(Button.class).withText("Nuovo Insegnante").single()).click();
-        Dialog dialog = find(Dialog.class).single();
+        InsegnanteView dialog = find(InsegnanteView.class).single();
         test(find(TextField.class).from(dialog).withLabel("Username").single()).setValue("insegnante_test");
         test(find(PasswordField.class).from(dialog).withLabel("Password").single()).setValue("segreta");
         test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("Anna");
@@ -3841,14 +3842,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
         test(codiceFiscale).setValue("RSSMRA85T10A562T");
         Button salva = find(Button.class).from(dialog).withText("Salva").single();
         try {
-            // Carattere di controllo sbagliato: il dialog resta aperto con l'errore sul campo
+            // Carattere di controllo sbagliato: si resta sulla scheda con l'errore sul campo
             test(salva).click();
             assertTrue(codiceFiscale.isInvalid());
-            assertTrue(dialog.isOpened());
+            assertInstanceOf(InsegnanteView.class, getCurrentView());
 
             test(codiceFiscale).setValue("rssmra85t10a562s");
             test(salva).click();
-            assertFalse(dialog.isOpened());
+            assertInstanceOf(InsegnantiView.class, getCurrentView());
 
             Insegnante insegnante = insegnanteService.findByUsername("insegnante_test").orElseThrow();
             assertEquals("RSSMRA85T10A562S", insegnante.getCodiceFiscale());
