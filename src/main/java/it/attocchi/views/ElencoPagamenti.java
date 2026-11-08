@@ -25,7 +25,8 @@ import it.attocchi.service.PagamentoService.RigaPagamento;
 import it.attocchi.service.PagamentoService.Situazione;
 import it.attocchi.service.PagamentoService.StatoPagamento;
 import it.attocchi.views.admin.CorsiView.FiltroStato;
-import it.attocchi.views.admin.QuotaPagamentiDialog;
+import it.attocchi.views.admin.QuotaPagamenti;
+import it.attocchi.views.admin.QuotaPagamentiView;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -245,16 +246,9 @@ public class ElencoPagamenti extends VerticalLayout {
         HorizontalLayout azioni = ViewSupport.actions();
         if (gestione) {
             azioni.add(ViewSupport.iconButton(VaadinIcon.PLUS, "Aggiungi pagamento",
-                e -> QuotaPagamentiDialog.apriPagamento(pagamentoService, corsoId, allievoId, new Pagamento(), this::aggiorna)));
-            Button quota = ViewSupport.iconButton(VaadinIcon.EURO, "Quota e pagamenti", e -> {
-                QuotaPagamentiDialog dialog = new QuotaPagamentiDialog(pagamentoService, riga.corso(), riga.allievo());
-                dialog.addOpenedChangeListener(o -> {
-                    if (!o.isOpened()) {
-                        aggiorna();
-                    }
-                });
-                dialog.open();
-            });
+                e -> QuotaPagamenti.apriPagamento(pagamentoService, corsoId, allievoId, new Pagamento(), this::aggiorna)));
+            Button quota = ViewSupport.iconButton(VaadinIcon.EURO, "Quota e pagamenti",
+                e -> QuotaPagamentiView.apri(riga.corso().getId(), riga.allievo().getId(), false));
             StatoPagamentoUI.coloraPulsante(quota, "Quota e pagamenti", riga.situazione());
             azioni.add(quota);
         } else {

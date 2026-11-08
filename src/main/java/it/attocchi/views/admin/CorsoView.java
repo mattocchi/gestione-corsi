@@ -84,6 +84,8 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
         Scheda::getEtichetta, null);
     private final Div contenuto = new Div();
     private Corso corso;
+    /** Partecipante da ritrovare negli Iscritti ({@code ?ultima=<allievo>}). */
+    private Long ultimoAllievo;
     private Scheda scheda = Scheda.DATI;
     private DatiCorsoForm form;
 
@@ -126,6 +128,12 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
             : new RouteParameters(corso);
     }
 
+    /** Apre gli Iscritti del corso sul partecipante indicato (tornando da Quota e pagamenti). */
+    public static void apriIscritti(Long corsoId, Long allievoId) {
+        UI.getCurrent().navigate(CorsoView.class, parametri(corsoId, Scheda.ISCRITTI),
+            com.vaadin.flow.router.QueryParameters.of(FiltriIndirizzo.PARAMETRO_ULTIMA, allievoId.toString()));
+    }
+
     /** Apre la pagina del corso sulla scheda indicata ({@code null} = corso nuovo). */
     public static void apri(Long corsoId, Scheda scheda) {
         UI.getCurrent().navigate(CorsoView.class, parametri(corsoId, scheda));
@@ -146,6 +154,14 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
         }
         boolean iscritti = event.getRouteParameters().get(PARAMETRO_SCHEDA).isPresent() && corso.getId() != null;
         scheda = iscritti ? Scheda.ISCRITTI : Scheda.DATI;
+        // Tornando da Quota e pagamenti: il partecipante da ritrovare
+        ultimoAllievo = FiltriIndirizzo.ultima(event.getLocation().getQueryParameters()).flatMap(u -> {
+            try {
+                return java.util.Optional.of(Long.valueOf(u));
+            } catch (NumberFormatException ex) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
         mostra();
     }
 
@@ -203,7 +219,11 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
         contenuto.removeAll();
         if (scheda == Scheda.ISCRITTI) {
             form = null;
-            contenuto.add(new PartecipantiCorso(corsoService, allievoService, pagamentoService, corso, puoEliminare));
+            PartecipantiCorso partecipanti = new PartecipantiCorso(corsoService, allievoService, pagamentoService, corso, puoEliminare);
+            contenuto.add(partecipanti);
+            if (ultimoAllievo != null) {
+                partecipanti.evidenzia(ultimoAllievo);
+            }
         } else {
             form = new DatiCorsoForm(corso, corsoService, insegnanteService, annoScolasticoService, luogoService,
                 puoEliminare, this::salvato);

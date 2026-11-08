@@ -118,7 +118,8 @@ import it.attocchi.views.admin.InsegnantiView;
 import it.attocchi.views.admin.InvioEmailDialog;
 import it.attocchi.views.admin.PartecipantiCorso;
 import it.attocchi.views.admin.GruppoDialog;
-import it.attocchi.views.admin.QuotaPagamentiDialog;
+import it.attocchi.views.admin.QuotaPagamenti;
+import it.attocchi.views.admin.QuotaPagamentiView;
 import it.attocchi.views.admin.AllieviView;
 import it.attocchi.views.admin.UtentiView;
 import it.attocchi.views.insegnante.LezioniInsegnanteView;
@@ -1250,7 +1251,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             // Nel dialog Quota e pagamenti la stessa scelta: vuota = prezzo base
             test(pulsante(partecipanti.getCellComponent(riga, 5),
                 "Quota e pagamenti di Allievo Canto3")).click();
-            QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+            assertInstanceOf(QuotaPagamentiView.class, getCurrentView());
+            QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
             ComboBox<OpzioneCorso> nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog)
                 .withLabel("Variante di prezzo").single();
             assertEquals("Chitarra", nelDialog.getValue().getDescrizione());
@@ -1265,15 +1267,15 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(nelDialog).selectItem("Chitarra -20,00 € · pre-iscrizione -15,00 €");
             assertEquals(0, new BigDecimal("500").compareTo(pagamentoService.situazione(canto.getId(), allievoId).quota()));
             // Nella colonna Quota la differenza è dal listino della variante (580): -80
-            dialog.close();
-            pagina = apriPartecipanti("Corso di Canto");
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            pagina = find(PartecipantiCorso.class).single();
             var aggiornati = test((Grid<Iscrizione>) find(Grid.class).from(pagina).single());
             Component quotaPersonalizzata = aggiornati.getCellComponent(riga, "quota");
             assertTrue(find(Badge.class).from(quotaPersonalizzata).withText("-80,00 €").exists());
             assertTrue(find(Span.class).from(quotaPersonalizzata)
                 .withText("Listino Chitarra 580,00 € (variante non sommata)").exists());
             test(pulsante(aggiornati.getCellComponent(riga, 5), "Quota e pagamenti di Allievo Canto3")).click();
-            dialog = find(QuotaPagamentiDialog.class).single();
+            dialog = find(QuotaPagamenti.class).single();
             nelDialog = (ComboBox<OpzioneCorso>) find(ComboBox.class).from(dialog).withLabel("Variante di prezzo").single();
             tipo = tipoQuota(dialog);
             test(tipo.getPulsante(TipoQuota.PIENA)).click();
@@ -2107,7 +2109,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertTrue(find(Span.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Prezzo di listino").exists());
         test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
 
-        QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+        QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
         SegmentedControl<TipoQuota> tipo = tipoQuota(dialog);
         assertEquals(TipoQuota.PIENA, tipo.getValue());
         // Il corso non ha il prezzo di pre-iscrizione; importo e motivo solo per la personalizzata
@@ -2127,16 +2129,20 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("fratelli", iscrizione.getNotaQuota());
             assertTrue(find(Span.class).from(dialog).withText("Da pagare 450,00 €").exists());
 
-            // Chiuso il dialog, la colonna Quota mostra la personalizzata con la nota e lo sconto sul listino
-            dialog.close();
-            Component quota = partecipanti.getCellComponent(riga, "quota");
+            // Tornati agli iscritti (sul partecipante), la colonna Quota mostra la personalizzata con la nota e lo sconto
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            var tornati = grigliaIscritti();
+            assertEquals(allievoId, tornati.getRow(riga).getAllievo().getId());
+            assertTrue(((Grid<Iscrizione>) find(Grid.class).from(find(PartecipantiCorso.class).single()).single())
+                .getSelectedItems().stream().anyMatch(i -> i.getAllievo().getId().equals(allievoId)));
+            Component quota = tornati.getCellComponent(riga, "quota");
             assertTrue(find(Span.class).from(quota).withText("450,00 €").exists());
             assertTrue(find(Span.class).from(quota).withText("Personalizzata · fratelli").exists());
             assertEquals("-150,00 €", find(Badge.class).from(quota).single().getText());
 
             // Tornata la quota piena: niente importo né motivo
-            test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
-            QuotaPagamentiDialog riaperto = find(QuotaPagamentiDialog.class).single();
+            test(pulsante(tornati.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
+            QuotaPagamenti riaperto = find(QuotaPagamenti.class).single();
             SegmentedControl<TipoQuota> tipoRiaperto = tipoQuota(riaperto);
             assertEquals(TipoQuota.PERSONALIZZATA, tipoRiaperto.getValue());
             test(tipoRiaperto.getPulsante(TipoQuota.PIENA)).click();
@@ -2144,16 +2150,22 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(TipoQuota.PIENA, piena.getTipoQuota());
             assertNull(piena.getQuotaPersonalizzata());
             assertNull(piena.getNotaQuota());
-            riaperto.close();
-            assertTrue(find(Span.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Prezzo di listino").exists());
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            assertTrue(find(Span.class).from(grigliaIscritti().getCellComponent(riga, "quota")).withText("Prezzo di listino").exists());
         } finally {
             pagamentoService.impostaQuota(corsoId, allievoId, null, null);
         }
     }
 
-    /** Scelta "Quota applicata" (piena, pre-iscrizione, personalizzata) del dialog Quota e pagamenti. */
+    /** Griglia della scheda Iscritti del corso aperta (riletta: tornando da Quota e pagamenti è una pagina nuova). */
     @SuppressWarnings("unchecked")
-    private SegmentedControl<TipoQuota> tipoQuota(QuotaPagamentiDialog dialog) {
+    private GridTester<Grid<Iscrizione>, Iscrizione> grigliaIscritti() {
+        return test((Grid<Iscrizione>) find(Grid.class).from(find(PartecipantiCorso.class).single()).single());
+    }
+
+    /** Scelta "Quota applicata" (piena, pre-iscrizione, personalizzata) della pagina Quota e pagamenti. */
+    @SuppressWarnings("unchecked")
+    private SegmentedControl<TipoQuota> tipoQuota(QuotaPagamenti dialog) {
         return find(SegmentedControl.class).from(dialog).all().stream()
             .filter(c -> "Quota applicata".equals(c.getElement().getAttribute("aria-label"))).findFirst().orElseThrow();
     }
@@ -2171,19 +2183,19 @@ class ViewAccessTest extends SpringBrowserlessTest {
             int riga = IntStream.range(0, partecipanti.size())
                 .filter(r -> partecipanti.getCellText(r, 1).equals("Allievo Canto2")).findFirst().orElseThrow();
             test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
-            QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+            QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
             SegmentedControl<TipoQuota> tipo = tipoQuota(dialog);
             test(tipo.getPulsante(TipoQuota.PREISCRIZIONE)).click();
             assertEquals(TipoQuota.PREISCRIZIONE, pagamentoService.findIscrizione(canto.getId(), allievoId).getTipoQuota());
             assertTrue(find(Span.class).from(dialog).withText("Da pagare 510,00 €").exists());
-            dialog.close();
-            Component quota = partecipanti.getCellComponent(riga, "quota");
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            Component quota = grigliaIscritti().getCellComponent(riga, "quota");
             assertTrue(find(Span.class).from(quota).withText("Pre-iscrizione").exists());
             assertEquals("-90,00 €", find(Badge.class).from(quota).single().getText());
 
             // Quota personalizzata a chi aveva la pre-iscrizione: il diritto parte segnato e resta
-            test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
-            QuotaPagamentiDialog personalizzata = find(QuotaPagamentiDialog.class).single();
+            test(pulsante(grigliaIscritti().getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
+            QuotaPagamenti personalizzata = find(QuotaPagamenti.class).single();
             test(tipoQuota(personalizzata).getPulsante(TipoQuota.PERSONALIZZATA)).click();
             Checkbox diritto = find(Checkbox.class).from(personalizzata).withLabel("Aveva diritto alla pre-iscrizione").single();
             assertTrue(diritto.getValue());
@@ -2192,16 +2204,16 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Iscrizione iscrizione = pagamentoService.findIscrizione(canto.getId(), allievoId);
             assertEquals(TipoQuota.PERSONALIZZATA, iscrizione.getTipoQuota());
             assertTrue(iscrizione.isPreiscritto());
-            personalizzata.close();
-            assertTrue(find(Badge.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            assertTrue(find(Badge.class).from(grigliaIscritti().getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
 
             // Tolto a mano non è più pre-iscritto
-            test(pulsante(partecipanti.getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
-            QuotaPagamentiDialog riaperto = find(QuotaPagamentiDialog.class).single();
+            test(pulsante(grigliaIscritti().getCellComponent(riga, 4), "Quota e pagamenti di Allievo Canto2")).click();
+            QuotaPagamenti riaperto = find(QuotaPagamenti.class).single();
             test(find(Checkbox.class).from(riaperto).withLabel("Aveva diritto alla pre-iscrizione").single()).click();
             assertFalse(pagamentoService.findIscrizione(canto.getId(), allievoId).isPreiscritto());
-            riaperto.close();
-            assertFalse(find(Badge.class).from(partecipanti.getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
+            test(find(Button.class).withText("Torna agli iscritti").single()).click();
+            assertFalse(find(Badge.class).from(grigliaIscritti().getCellComponent(riga, "quota")).withText("Pre-iscritto").exists());
         } finally {
             pagamentoService.impostaQuota(canto.getId(), allievoId, null, null);
             Corso ripristino = corsoService.findById(canto.getId());
@@ -2228,8 +2240,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(List.of("Fratelli", "Borsa di studio"), pagamentoService.motiviQuota().stream()
                 .filter(m -> List.of("fratelli", "borsa di studio").contains(m.toLowerCase())).toList());
 
-            new QuotaPagamentiDialog(pagamentoService, canto, allievo).open();
-            QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+            navigate("pagamenti/" + canto.getId() + "/" + allievo.getId(), QuotaPagamentiView.class);
+            QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
             // Importo e motivo compaiono scegliendo la quota personalizzata
             assertFalse(find(ComboBox.class).from(dialog).withLabel("Motivo").exists());
             SegmentedControl<TipoQuota> tipo = tipoQuota(dialog);
@@ -2253,13 +2265,13 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void segreteria_vedePrezzoConPreiscrizioneInQuotaEPagamenti() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
         Allievo allievo = allievoService.findByUsername("allievo_canto3").orElseThrow();
-        new QuotaPagamentiDialog(pagamentoService, canto, allievo).open();
+        navigate("pagamenti/" + canto.getId() + "/" + allievo.getId(), QuotaPagamentiView.class);
         assertTrue(find(Span.class).withText("Corso di Canto · quota piena 600,00 €").exists());
-        find(QuotaPagamentiDialog.class).single().close();
 
+        // Corso non salvato: il contenuto della pagina, non collegato
         canto.setPrezzoPreiscrizione(new BigDecimal("510"));
-        new QuotaPagamentiDialog(pagamentoService, canto, allievo).open();
-        assertTrue(find(Span.class).withText("Corso di Canto · quota piena 600,00 € · pre-iscrizione 510,00 €").exists());
+        QuotaPagamenti quota = new QuotaPagamenti(pagamentoService, canto, allievo);
+        assertTrue(find(Span.class).from(quota).withText("Corso di Canto · quota piena 600,00 € · pre-iscrizione 510,00 €").exists());
     }
 
     @Test
@@ -2268,8 +2280,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void segreteria_registraModificaEdEliminaUnaRata() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
         Allievo allievo = allievoService.findByUsername("allievo_canto3").orElseThrow();
-        new QuotaPagamentiDialog(pagamentoService, canto, allievo).open();
-        QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+        navigate("pagamenti/" + canto.getId() + "/" + allievo.getId(), QuotaPagamentiView.class);
+        QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
         var rate = test((Grid<Pagamento>) find(Grid.class).from(dialog).all().stream()
             .filter(g -> !(g instanceof GrigliaInvii)).findFirst().orElseThrow());
         try {
@@ -2348,15 +2360,21 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(IntStream.range(0, righe.size())
                 .allMatch(r -> righe.getRow(r).genitore().equals(righe.getRow(0).genitore())));
 
-            // Quota personalizzata dal dialog esistente: la riga si aggiorna alla chiusura
+            // Quota personalizzata dalla pagina Quota e pagamenti: tornando, stessi filtri e riga aggiornata ed evidenziata
             riga = rigaDi(righe, allievo);
             test(pulsante(righe.getCellComponent(riga, "azioni"), "Quota e pagamenti")).click();
-            QuotaPagamentiDialog dialog = find(QuotaPagamentiDialog.class).single();
+            assertInstanceOf(QuotaPagamentiView.class, getCurrentView());
+            QuotaPagamenti dialog = find(QuotaPagamenti.class).single();
             test(tipoQuota(dialog).getPulsante(TipoQuota.PERSONALIZZATA)).click();
             new TextFieldTester<>(find(BigDecimalField.class).from(dialog).withLabel("Quota personalizzata").single())
                 .setValue(new BigDecimal("400"));
-            test(find(Button.class).from(dialog).withText("Chiudi").single()).click();
-            assertEquals(0, new BigDecimal("200").compareTo(righe.getRow(rigaDi(righe, allievo)).situazione().residuo()));
+            test(find(Button.class).withText("Torna ai pagamenti").single()).click();
+            assertInstanceOf(GestionePagamentiView.class, getCurrentView());
+            assertNotNull(this.<Genitore>filtro("Filtra per genitore").getValue());
+            Grid<RigaPagamento> tornati = find(Grid.class).single();
+            var aggiornate = test(tornati);
+            assertEquals(0, new BigDecimal("200").compareTo(aggiornate.getRow(rigaDi(aggiornate, allievo)).situazione().residuo()));
+            assertEquals(allievo, tornati.getSelectedItems().iterator().next().allievo());
         } finally {
             pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
             pagamentoService.impostaQuota(canto.getId(), allievo.getId(), null, null);
@@ -3453,12 +3471,11 @@ class ViewAccessTest extends SpringBrowserlessTest {
         emailService.inviaConferme(canto.getId(), "segreteria");
         try {
             // Nel dialog Quota e pagamenti: solo gli invii del partecipante
-            new QuotaPagamentiDialog(pagamentoService, canto, allievo).open();
+            navigate("pagamenti/" + canto.getId() + "/" + allievo.getId(), QuotaPagamentiView.class);
             var inviiPartecipante = test((Grid<InvioEmail>) find(GrigliaInvii.class).single());
             assertEquals(1, inviiPartecipante.size());
             assertEquals("Conferma di iscrizione", inviiPartecipante.getCellText(0, 1));
             assertEquals("Simulata", ((Badge) inviiPartecipante.getCellComponent(0, 3)).getText());
-            find(QuotaPagamentiDialog.class).single().close();
 
             navigate(HomeView.class);
             assertTrue(find(SideNavItem.class).all().stream().anyMatch(v -> v.getLabel().equals("Cronologia")));

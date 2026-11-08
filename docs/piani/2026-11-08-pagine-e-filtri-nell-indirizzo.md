@@ -49,7 +49,7 @@ da cui si aprono tengono i filtri nell'indirizzo, così "Torna" e il refresh rit
 | 2.3 | Filtri nell'indirizzo: Allievi, Genitori, Insegnanti, Utenti | viste, test | test | parte | [x] |
 | 2.4 | Filtri nell'indirizzo: Corsi, Iscritti, Documenti, Cronologia, I miei allievi | viste, test | test | parte | [x] anche "Torna ai corsi" della pagina del corso |
 | 3.1 | Pagina Rimborsi e Bilancio dell'insegnante (`rimborsi/<id>?anno=…&scheda=bilancio`), al posto dei due popup | `admin/RimborsiInsegnanteView`, `RimborsiView`, test | test | parte | [x] dialog diventati `RimborsiInsegnante` e `BilancioInsegnante` |
-| 3.2 | Pagina Quota e pagamenti (`pagamenti/<corso>/<allievo>`, `?da=corso`) da Pagamenti e Iscritti del corso | `admin/QuotaPagamentiView`, `ElencoPagamenti`, `PartecipantiCorso`, test | test | parte | [ ] |
+| 3.2 | Pagina Quota e pagamenti (`pagamenti/<corso>/<allievo>`, `?da=corso`) da Pagamenti e Iscritti del corso | `admin/QuotaPagamentiView`, `ElencoPagamenti`, `PartecipantiCorso`, test | test | parte | [x] dialog diventato `QuotaPagamenti`; ritorno agli Iscritti con `CorsoView.apriIscritti` |
 | 3.3 | Pagina della scheda Allievo (`allievi/<id>`, `allievi/nuovo`), vecchio `allievi?id=` inoltrato | `admin/AllievoView`, `AllieviView`, `SchedaCollegata`, test | test | parte | [ ] |
 | 3.4 | Pagina della scheda Genitore (`genitori/<id>`, `genitori/nuovo`) | `admin/GenitoreView`, `GenitoriView`, test | test | parte | [ ] |
 | 3.5 | Pagina della scheda Insegnante (`insegnanti/<id>`, `insegnanti/nuovo`) | `admin/InsegnanteView`, `InsegnantiView`, test | test | parte | [ ] |

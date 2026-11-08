@@ -26,6 +26,7 @@ import it.attocchi.service.PagamentoService;
 import it.attocchi.service.PagamentoService.Situazione;
 import it.attocchi.service.AllievoService;
 import it.attocchi.views.CardMobile;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.Formati;
 import it.attocchi.views.StatoPagamentoUI;
 import it.attocchi.views.Stili;
@@ -343,13 +344,12 @@ public class PartecipantiCorso extends VerticalLayout {
     }
 
     private void openQuotaPagamenti(Iscrizione iscrizione) {
-        QuotaPagamentiDialog dialog = new QuotaPagamentiDialog(pagamentoService, corso, iscrizione.getAllievo());
-        dialog.addOpenedChangeListener(e -> {
-            if (!e.isOpened()) {
-                aggiorna();
-            }
-        });
-        dialog.open();
+        QuotaPagamentiView.apri(corso.getId(), iscrizione.getAllievo().getId(), true);
+    }
+
+    /** Porta in vista e seleziona il partecipante (tornando dalla pagina Quota e pagamenti). */
+    public void evidenzia(Long allievoId) {
+        FiltriIndirizzo.evidenzia(grid, grid.getListDataView(), i -> i.getAllievo().getId().equals(allievoId), true);
     }
 
     private void aggiungi() {

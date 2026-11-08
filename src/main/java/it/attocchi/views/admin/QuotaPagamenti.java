@@ -44,10 +44,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Quota da pagare e pagamenti di un partecipante a un corso (admin e segreteria).
+ * Quota da pagare e pagamenti di un partecipante a un corso (admin e segreteria), contenuto della pagina
+ * {@link QuotaPagamentiView}; la singola rata si scrive in un piccolo dialog ({@link #apriPagamento}).
  * Le modifiche sono salvate subito; la notifica compare solo in caso di errore.
  */
-public class QuotaPagamentiDialog extends Dialog {
+public class QuotaPagamenti extends VerticalLayout {
 
     private final PagamentoService pagamentoService;
     private final Corso corso;
@@ -57,14 +58,12 @@ public class QuotaPagamentiDialog extends Dialog {
     private final GrigliaInvii invii = new GrigliaInvii(false);
     private final Checkbox diritto = new Checkbox("Aveva diritto alla pre-iscrizione");
 
-    public QuotaPagamentiDialog(PagamentoService pagamentoService, Corso corso, Allievo allievo) {
+    public QuotaPagamenti(PagamentoService pagamentoService, Corso corso, Allievo allievo) {
         this.pagamentoService = pagamentoService;
         this.corso = corso;
         this.allievo = allievo;
 
-        setHeaderTitle("Quota e pagamenti – " + allievo.getNomeCompleto());
-        setWidth("700px");
-        setMaxWidth("100%");
+        addClassNames("p-0 sm:max-w-3xl");
 
         Iscrizione iscrizione = pagamentoService.findIscrizione(corso.getId(), allievo.getId());
 
@@ -211,12 +210,9 @@ public class QuotaPagamentiDialog extends Dialog {
         aggiorna();
 
         invii.setAllRowsVisible(true);
-        VerticalLayout content = new VerticalLayout(corsoInfo, ViewSupport.sezione("Quota"), variante, tipo, quotaForm, riepilogo,
-            ViewSupport.sezione("Pagamenti"), aggiungi, grid, ViewSupport.sezione("Email inviate"), invii);
-        content.addClassNames("p-0");
-        add(content);
         // Conferma, ricevuta e loro invio sono nella sezione Documenti
-        getFooter().add(ViewSupport.closeButton(this, "Chiudi"));
+        add(corsoInfo, ViewSupport.sezione("Quota"), variante, tipo, quotaForm, riepilogo,
+            ViewSupport.sezione("Pagamenti"), aggiungi, grid, ViewSupport.sezione("Email inviate"), invii);
     }
 
     private void configureGrid() {
