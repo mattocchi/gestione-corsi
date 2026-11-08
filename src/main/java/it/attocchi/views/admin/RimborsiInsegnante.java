@@ -34,32 +34,27 @@ import java.util.Locale;
 import java.util.stream.IntStream;
 
 /**
- * Rimborsi di un insegnante in un anno scolastico: elenco con totale, aggiunta e modifica (admin e segreteria),
- * eliminazione solo per l'admin.
+ * Rimborsi di un insegnante in un anno scolastico: elenco con totale, aggiunta e modifica (admin e segreteria, il
+ * singolo rimborso in un piccolo dialog), eliminazione solo per l'admin. Scheda di {@link RimborsiInsegnanteView}.
  */
-public class RimborsiDialog extends Dialog {
+public class RimborsiInsegnante extends VerticalLayout {
 
     private final RimborsoService rimborsoService;
     private final BilancioService bilancioService;
     private final Insegnante insegnante;
     private final String annoScolastico;
     private final boolean puoEliminare;
-    private final Runnable dopoModifica;
     private final Grid<Rimborso> grid = new Grid<>(Rimborso.class, false);
     private final Span totale = new Span();
 
-    public RimborsiDialog(RimborsoService rimborsoService, BilancioService bilancioService, Insegnante insegnante,
-                          String annoScolastico, boolean puoEliminare, Runnable dopoModifica) {
+    public RimborsiInsegnante(RimborsoService rimborsoService, BilancioService bilancioService, Insegnante insegnante,
+                              String annoScolastico, boolean puoEliminare) {
         this.rimborsoService = rimborsoService;
         this.bilancioService = bilancioService;
         this.insegnante = insegnante;
         this.annoScolastico = annoScolastico;
         this.puoEliminare = puoEliminare;
-        this.dopoModifica = dopoModifica;
-
-        setHeaderTitle("Rimborsi " + insegnante.getNomeCompleto() + " – " + annoScolastico);
-        setWidth("760px");
-        setMaxWidth("100%");
+        addClassNames("p-0");
 
         Span tariffa = new Span("Tariffa oraria " + (insegnante.getTariffaOraria() != null
             ? Formati.euro(insegnante.getTariffaOraria()) : "non impostata")
@@ -70,10 +65,7 @@ public class RimborsiDialog extends Dialog {
         aggiungi.addThemeVariants(ButtonVariant.PRIMARY);
         configureGrid();
 
-        VerticalLayout content = new VerticalLayout(tariffa, totale, aggiungi, grid);
-        content.addClassNames("p-0");
-        add(content);
-        getFooter().add(ViewSupport.closeButton(this, "Chiudi"));
+        add(tariffa, totale, aggiungi, grid);
         aggiorna();
     }
 
@@ -162,7 +154,6 @@ public class RimborsiDialog extends Dialog {
                 rimborsoService.salva(insegnante.getId(), rimborso);
                 dialog.close();
                 aggiorna();
-                dopoModifica.run();
             } catch (RuntimeException ex) {
                 Notification.show("Errore nel salvataggio del rimborso: " + ex.getMessage());
             }
@@ -198,7 +189,6 @@ public class RimborsiDialog extends Dialog {
                 rimborsoService.elimina(rimborso.getId());
                 conferma.close();
                 aggiorna();
-                dopoModifica.run();
             } catch (RuntimeException ex) {
                 Notification.show("Errore nell'eliminazione del rimborso: " + ex.getMessage());
             }

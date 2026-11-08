@@ -45,6 +45,10 @@ public class InsegnanteService {
         return insegnanteRepository.findAllWithCorsi();
     }
 
+    public Optional<Insegnante> findById(Long id) {
+        return insegnanteRepository.findById(id);
+    }
+
     public Optional<Insegnante> findByUsername(String username) {
         return insegnanteRepository.findByUserUsername(username);
     }

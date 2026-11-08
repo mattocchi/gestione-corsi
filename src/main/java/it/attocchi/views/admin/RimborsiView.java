@@ -15,11 +15,9 @@ import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import it.attocchi.entity.AnnoScolastico;
-import it.attocchi.security.SecurityService;
 import it.attocchi.service.AnnoScolasticoService;
 import it.attocchi.service.BilancioService;
 import it.attocchi.service.BilancioService.RigaRimborsi;
-import it.attocchi.service.RimborsoService;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
@@ -31,8 +29,8 @@ import java.util.function.Function;
 
 /**
  * Rimborsi spese agli insegnanti per anno scolastico: una riga per insegnante con rimborsato, maturato (lezioni
- * completate) e da rimborsare; dai dialog si registrano i rimborsi (admin e segreteria, eliminazione solo admin)
- * e si vede il mini bilancio dell'insegnante.
+ * completate) e da rimborsare; dalla pagina dell'insegnante ({@link RimborsiInsegnanteView}) si registrano i
+ * rimborsi (admin e segreteria, eliminazione solo admin) e si vede il mini bilancio.
  */
 @Route(value = "rimborsi", layout = MainLayout.class)
 @PageTitle("Rimborsi")
@@ -41,18 +39,13 @@ import java.util.function.Function;
 public class RimborsiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final BilancioService bilancioService;
-    private final RimborsoService rimborsoService;
-    private final boolean puoEliminare;
     private final ComboBox<String> filtroAnno;
     private final Grid<RigaRimborsi> grid = new Grid<>(RigaRimborsi.class, false);
     private final FiltriIndirizzo filtri = new FiltriIndirizzo(RimborsiView.class);
     private GridListDataView<RigaRimborsi> righe;
 
-    public RimborsiView(BilancioService bilancioService, RimborsoService rimborsoService,
-                        AnnoScolasticoService annoScolasticoService, SecurityService securityService) {
+    public RimborsiView(BilancioService bilancioService, AnnoScolasticoService annoScolasticoService) {
         this.bilancioService = bilancioService;
-        this.rimborsoService = rimborsoService;
-        this.puoEliminare = securityService.hasRole("ADMIN");
         addClassNames("size-full");
 
         filtroAnno = ViewSupport.filtroAnnoScolastico(
@@ -86,10 +79,10 @@ public class RimborsiView extends VerticalLayout implements BeforeEnterObserver 
 
     private HorizontalLayout createAzioni(RigaRimborsi r) {
         return ViewSupport.actions(
-            ViewSupport.iconButton(VaadinIcon.EURO, "Rimborsi", e -> new RimborsiDialog(rimborsoService, bilancioService,
-                r.insegnante(), filtroAnno.getValue(), puoEliminare, this::aggiorna).open()),
-            ViewSupport.iconButton(VaadinIcon.BAR_CHART, "Bilancio", e -> new BilancioDialog(
-                bilancioService.bilancio(r.insegnante().getId(), filtroAnno.getValue())).open()));
+            ViewSupport.iconButton(VaadinIcon.EURO, "Rimborsi", e -> RimborsiInsegnanteView.apri(
+                r.insegnante().getId(), filtroAnno.getValue(), RimborsiInsegnanteView.Scheda.RIMBORSI)),
+            ViewSupport.iconButton(VaadinIcon.BAR_CHART, "Bilancio", e -> RimborsiInsegnanteView.apri(
+                r.insegnante().getId(), filtroAnno.getValue(), RimborsiInsegnanteView.Scheda.BILANCIO)));
     }
 
     private Grid.Column<RigaRimborsi> euro(String header, Function<RigaRimborsi, BigDecimal> valore) {

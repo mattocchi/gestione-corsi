@@ -1,6 +1,5 @@
 package it.attocchi.views.admin;
 
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -21,14 +20,10 @@ import java.util.function.Function;
  * rimborsato all'insegnante), maturato (costo delle lezioni completate) e teorico (quote assegnate e costo di
  * tutte le lezioni programmate), con il dettaglio per corso.
  */
-public class BilancioDialog extends Dialog {
+public class BilancioInsegnante extends VerticalLayout {
 
-    public BilancioDialog(Bilancio bilancio) {
-        setHeaderTitle("Bilancio " + bilancio.insegnante().getNomeCompleto() + " – " + bilancio.annoScolastico());
-        setWidth("960px");
-        setMaxWidth("100%");
-
-        VerticalLayout content = new VerticalLayout();
+    public BilancioInsegnante(Bilancio bilancio) {
+        VerticalLayout content = this;
         content.addClassNames("p-0");
         Span tariffa = new Span(bilancio.senzaTariffa()
             ? "Tariffa oraria non impostata: i costi delle lezioni sono a zero"
@@ -59,8 +54,6 @@ public class BilancioDialog extends Dialog {
                 HomeView.indicatore(VaadinIcon.SCALE, "Margine previsto", Formati.euro(bilancio.marginePrevisto()),
                     "incasso − costo previsti")),
             ViewSupport.sezione("Per corso"), grigliaCorsi(bilancio));
-        add(content);
-        getFooter().add(ViewSupport.closeButton(this, "Chiudi"));
     }
 
     private static Grid<BilancioCorso> grigliaCorsi(Bilancio bilancio) {

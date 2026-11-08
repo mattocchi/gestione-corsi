@@ -101,12 +101,13 @@ import it.attocchi.service.UserService;
 import it.attocchi.views.admin.CorsiView;
 import it.attocchi.views.admin.CorsoView;
 import it.attocchi.views.admin.LezioniView;
-import it.attocchi.views.admin.BilancioDialog;
+import it.attocchi.views.admin.BilancioInsegnante;
 import it.attocchi.views.admin.EmailDiTestDialog;
 import it.attocchi.views.admin.EmailInviateView;
 import it.attocchi.views.admin.GrigliaAperture;
 import it.attocchi.views.admin.GrigliaInvii;
-import it.attocchi.views.admin.RimborsiDialog;
+import it.attocchi.views.admin.RimborsiInsegnante;
+import it.attocchi.views.admin.RimborsiInsegnanteView;
 import it.attocchi.views.admin.RimborsiView;
 import it.attocchi.views.admin.GenitoriView;
 import it.attocchi.views.admin.NuovoAllievoRapidoDialog;
@@ -2952,7 +2953,10 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertEquals("25,00 €", grid.getCellText(riga, 1));
         test(pulsante(grid.getCellComponent(riga, 5), "Rimborsi")).click();
 
-        RimborsiDialog dialog = find(RimborsiDialog.class).single();
+        // Si apre la pagina dell'insegnante, nell'anno scelto
+        assertInstanceOf(RimborsiInsegnanteView.class, getCurrentView());
+        assertTrue(find(Span.class).withText("Anno scolastico 2024/2025").exists());
+        RimborsiInsegnante dialog = find(RimborsiInsegnante.class).single();
         test(find(Button.class).from(dialog).withText("Aggiungi rimborso").single()).click();
         // Mese di riferimento tra quelli dell'anno scolastico; nessuna lezione completata: nessun importo proposto
         ComboBox<java.time.YearMonth> mese = find(ComboBox.class).withLabel("Mese di riferimento").single();
@@ -2975,8 +2979,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(find(BigDecimalField.class).withLabel("Importo").single()).setValue(new BigDecimal("90"));
             test(find(Button.class).withText("Salva").single()).click();
             assertEquals(0, new BigDecimal("90").compareTo(rimborsoService.totale(insegnante.getId(), "2024/2025")));
-            // Il prospetto si aggiorna
-            assertEquals("90,00 €", grid.getCellText(riga, 2));
+            // Tornando all'elenco: stesso anno, insegnante evidenziato, prospetto aggiornato
+            test(find(Button.class).withText("Torna ai rimborsi").single()).click();
+            assertInstanceOf(RimborsiView.class, getCurrentView());
+            assertEquals("2024/2025", this.<String>filtro("Filtra per anno scolastico").getValue());
+            var elenco = test((Grid<BilancioService.RigaRimborsi>) find(Grid.class).single());
+            assertEquals("90,00 €", elenco.getCellText(riga, 2));
+            assertEquals(insegnante.getId(), ((Grid<BilancioService.RigaRimborsi>) find(Grid.class).single())
+                .getSelectedItems().iterator().next().insegnante().getId());
         } finally {
             rimborsoService.rimborsi(insegnante.getId(), "2024/2025").forEach(r -> rimborsoService.elimina(r.getId()));
         }
@@ -2994,7 +3004,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             .findFirst().orElseThrow();
         test(pulsante(grid.getCellComponent(riga, 5), "Bilancio")).click();
 
-        BilancioDialog dialog = find(BilancioDialog.class).single();
+        assertInstanceOf(RimborsiInsegnanteView.class, getCurrentView());
+        BilancioInsegnante dialog = find(BilancioInsegnante.class).single();
         List<String> riquadri = find(Card.class).from(dialog).all().stream().map(c -> c.getAriaLabel().orElse("")).toList();
         // Canto: 7 allievi × 600 € di quota; 30 lezioni × 7 allievi × 40 minuti a 25 €/h
         assertTrue(riquadri.contains("Incasso previsto: 4.200,00 € (quote assegnate)"), riquadri.toString());
@@ -3005,6 +3016,18 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertEquals("Corso di Canto", corsi.getCellText(0, 0));
         assertEquals("7", corsi.getCellText(0, 1));
         assertEquals("3.500,00 €", corsi.getCellText(0, 5));
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    void rimborsi_paginaConSchedeEIndirizzo() {
+        Insegnante insegnante = insegnanteService.findByUsername("insegnante1").orElseThrow();
+        navigate("rimborsi/" + insegnante.getId() + "?anno=2024/2025&scheda=bilancio", RimborsiInsegnanteView.class);
+        assertTrue(find(BilancioInsegnante.class).exists());
+        navigate("rimborsi/" + insegnante.getId() + "?anno=2024/2025", RimborsiInsegnanteView.class);
+        assertTrue(find(RimborsiInsegnante.class).exists());
+        // Insegnante inesistente: torna all'elenco
+        navigate("rimborsi/999999", RimborsiView.class);
     }
 
     @Test
@@ -3023,7 +3046,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).insegnante().getId().equals(insegnante.getId()))
             .findFirst().orElseThrow();
         test(pulsante(grid.getCellComponent(riga, 5), "Rimborsi")).click();
-        RimborsiDialog dialog = find(RimborsiDialog.class).single();
+        RimborsiInsegnante dialog = find(RimborsiInsegnante.class).single();
         var rimborsi = test((Grid<Rimborso>) find(Grid.class).from(dialog).single());
         test(pulsante(rimborsi.getCellComponent(0, 5), "Elimina rimborso")).click();
         test(find(Button.class).withText("Elimina").single()).click();
