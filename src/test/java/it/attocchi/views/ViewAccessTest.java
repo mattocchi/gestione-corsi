@@ -124,6 +124,7 @@ import it.attocchi.views.admin.AllieviView;
 import it.attocchi.views.admin.AllievoView;
 import it.attocchi.views.admin.GenitoreView;
 import it.attocchi.views.admin.InsegnanteView;
+import it.attocchi.views.admin.UtenteView;
 import it.attocchi.views.admin.UtentiView;
 import it.attocchi.views.insegnante.LezioniInsegnanteView;
 import it.attocchi.views.insegnante.MieiAllieviView;
@@ -4262,7 +4263,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         navigate(UtentiView.class);
         int prima = userService.findAll().size();
         test(find(Button.class).withText("Nuovo Utente").single()).click();
-        Dialog dialog = find(Dialog.class).single();
+        UtenteView dialog = find(UtenteView.class).single();
         TextField username = find(TextField.class).from(dialog).withLabel("Username").single();
         PasswordField password = find(PasswordField.class).from(dialog).withLabel("Password").single();
         TextField nome = find(TextField.class).from(dialog).withLabel("Nome").single();
@@ -4276,7 +4277,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertTrue(password.isInvalid());
         assertTrue(nome.isInvalid());
         assertTrue(cognome.isInvalid());
-        assertTrue(dialog.isOpened());
+        assertInstanceOf(UtenteView.class, getCurrentView());
 
         // Username di soli spazi o già in uso
         test(password).setValue("segreta123");
@@ -4288,14 +4289,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
         test(username).setValue("genitore1");
         test(salva).click();
         assertTrue(username.isInvalid());
-        assertTrue(dialog.isOpened());
+        assertInstanceOf(UtenteView.class, getCurrentView());
         assertEquals(prima, userService.findAll().size());
 
         test(username).setValue(" gino.nuovo ");
         test(salva).click();
         User creato = userService.findByUsername("gino.nuovo");
         try {
-            assertFalse(dialog.isOpened());
+            assertInstanceOf(UtentiView.class, getCurrentView());
             assertNotNull(creato);
             assertTrue(genitoreRepository.findByUserId(creato.getId()).isPresent());
         } finally {

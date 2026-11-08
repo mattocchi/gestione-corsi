@@ -57,7 +57,7 @@ public class AllievoView extends PaginaScheda {
 
     @Override
     protected boolean carica(Optional<Long> id) {
-        allievo = id.map(allievoService::findById).orElseGet(Allievo::new);
+        allievo = id.isPresent() ? allievoService.findById(id.get()) : new Allievo();
         if (allievo == null) {
             return false;
         }

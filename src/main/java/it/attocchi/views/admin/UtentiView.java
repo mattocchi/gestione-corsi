@@ -10,9 +10,7 @@ import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.html.Div;
@@ -21,9 +19,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.textfield.PasswordField;
-import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -43,7 +38,6 @@ import it.attocchi.views.RicercaRapida;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
 
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -80,7 +74,7 @@ public class UtentiView extends VerticalLayout implements BeforeEnterObserver {
         addClassNames("size-full");
         configureGrid();
 
-        Button addButton = new Button("Nuovo Utente", e -> openDialog(new User()));
+        Button addButton = new Button("Nuovo Utente", e -> UtenteView.apri(null));
         // Incongruenze tra ruoli e schede: filtro e creazione delle schede che mancano
         soloIncongruenze.setTooltipText("Utenti con un ruolo senza la sua scheda o una scheda senza il ruolo");
         soloIncongruenze.addValueChangeListener(e -> applicaFiltri());
@@ -254,90 +248,10 @@ public class UtentiView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private HorizontalLayout createActions(User user) {
-        Button editButton = ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> openDialog(user));
+        Button editButton = ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> UtenteView.apri(user.getId()));
         Button deleteButton = ViewSupport.iconButton(VaadinIcon.TRASH, "Elimina", e -> deleteUser(user));
         deleteButton.addThemeVariants(ButtonVariant.ERROR);
         return ViewSupport.actions(editButton, InvitoUI.pulsante(user, this::updateGrid), deleteButton);
-    }
-
-    private void openDialog(User user) {
-        Dialog dialog = ViewSupport.dialog(user.getId() == null ? "Nuovo Utente" : "Modifica Utente", "600px");
-
-        FormLayout formLayout = new FormLayout();
-        Binder<User> binder = new Binder<>(User.class);
-
-        TextField username = new TextField("Username");
-        PasswordField password = new PasswordField("Password");
-        TextField nome = new TextField("Nome");
-        TextField cognome = new TextField("Cognome");
-        TextField email = new TextField("Email");
-        TextField telefono = new TextField("Telefono");
-
-        Checkbox attivo = new Checkbox("Attivo");
-        attivo.setTooltipText("Solo un utente attivo può accedere all'app");
-
-        CheckboxGroup<String> roles = new CheckboxGroup<>();
-        roles.setLabel("Ruoli");
-        roles.setItems(Arrays.asList("ADMIN", "SEGRETERIA", "INSEGNANTE", "ALLIEVO", "GENITORE"));
-
-        if (user.getId() != null) {
-            password.setPlaceholder("Lascia vuoto per non modificare");
-        } else {
-            password.setRequiredIndicatorVisible(true);
-        }
-
-        // Obbligatori: username (anche i soli spazi contano come vuoto, salvato senza spazi ai lati), nome e cognome
-        boolean nuovo = user.getId() == null;
-        String usernameAttuale = user.getUsername();
-        binder.forField(username).asRequired("Inserisci lo username")
-            .withValidator(u -> u != null && !u.isBlank(), "Inserisci lo username")
-            .withValidator(u -> u.strip().equals(usernameAttuale) || !userService.existsByUsername(u.strip()), "Username già in uso")
-            .bind(User::getUsername, (u, v) -> u.setUsername(v.strip()));
-        binder.forField(nome).asRequired("Inserisci il nome").bind(User::getNome, User::setNome);
-        binder.forField(cognome).asRequired("Inserisci il cognome").bind(User::getCognome, User::setCognome);
-        binder.forField(email).bind(User::getEmail, User::setEmail);
-        binder.forField(telefono).bind(User::getTelefono, User::setTelefono);
-        binder.forField(attivo).bind(User::isEnabled, User::setEnabled);
-        binder.forField(roles).bind(User::getRoles, User::setRoles);
-
-        binder.readBean(user);
-
-        formLayout.add(username, password, nome, cognome, email, telefono, attivo, roles);
-
-        Button saveButton = new Button("Salva", e -> {
-            // Errori sui campi, mai un valore mancante che fallisce sul database
-            boolean passwordOk = !nuovo || !password.isEmpty();
-            password.setInvalid(!passwordOk);
-            password.setErrorMessage(passwordOk ? null : "Inserisci la password");
-            if (!(binder.validate().isOk() & passwordOk) || !binder.writeBeanIfValid(user)) {
-                return;
-            }
-            try {
-                // Con i ruoli Insegnante o Genitore crea anche la scheda che manca, così compare in quegli elenchi
-                schedeRuoliService.salvaUtente(user, password.getValue());
-                updateGrid();
-                dialog.close();
-                Notification.show("Utente salvato con successo");
-            } catch (Exception ex) {
-                Notification.show("Errore nel salvataggio: " + ex.getMessage());
-            }
-        });
-        saveButton.addThemeVariants(ButtonVariant.PRIMARY);
-
-        dialog.add(formLayout);
-        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);
-        // Username generato non più attuale: si allinea a nome e cognome salvati
-        if (user.getId() != null) {
-            userService.proposta(user).ifPresent(proposto -> {
-                Button allinea = new Button("Allinea username (" + proposto + ")", VaadinIcon.EXCHANGE.create(), e -> {
-                    dialog.close();
-                    allinea(List.of(user.getId()));
-                });
-                allinea.setTooltipText("Lo username generato non corrisponde più a nome e cognome");
-                dialog.getFooter().addComponentAsFirst(allinea);
-            });
-        }
-        dialog.open();
     }
 
     /** Conferma con le schede che spariscono insieme all'utente; se non si può eliminare, solo il motivo. */

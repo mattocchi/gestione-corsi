@@ -115,6 +115,11 @@ abstract class PaginaScheda extends VerticalLayout implements BeforeEnterObserve
         pulsanti.add(annulla, salvaButton);
     }
 
+    /** Pulsante in più, prima di "Annulla" (dopo {@link #mostra}). */
+    protected void aggiungiPulsante(Component pulsante) {
+        pulsanti.addComponentAsFirst(pulsante);
+    }
+
     /** Esce verso un'altra pagina senza chiedere (es. dopo un'eliminazione). */
     protected void esciSenzaChiedere(Runnable navigazione) {
         uscitaLibera = true;
