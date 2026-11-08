@@ -40,6 +40,10 @@ public class GenitoreService {
         return genitoreRepository.findAllWithFigli();
     }
 
+    public Optional<Genitore> findById(Long id) {
+        return genitoreRepository.findById(id);
+    }
+
     public Optional<Genitore> findByUsername(String username) {
         return genitoreRepository.findByUserUsername(username);
     }

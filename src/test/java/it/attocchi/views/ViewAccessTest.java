@@ -121,6 +121,8 @@ import it.attocchi.views.admin.GruppoDialog;
 import it.attocchi.views.admin.QuotaPagamenti;
 import it.attocchi.views.admin.QuotaPagamentiView;
 import it.attocchi.views.admin.AllieviView;
+import it.attocchi.views.admin.AllievoView;
+import it.attocchi.views.admin.GenitoreView;
 import it.attocchi.views.admin.UtentiView;
 import it.attocchi.views.insegnante.LezioniInsegnanteView;
 import it.attocchi.views.insegnante.MieiAllieviView;
@@ -1623,11 +1625,17 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
         test((Button) allievi.getCellComponent(riga, 7).getChildren().findFirst().orElseThrow()).click();
         test(find(TextField.class).withLabel("Nome").single()).setValue("Giulia");
+        assertInstanceOf(AllievoView.class, getCurrentView());
         test(find(TextField.class).withLabel("Cognome").single()).setValue("Neri");
         test(find(Button.class).withText("Salva").single()).click();
         try {
             assertEquals("Giulia Neri", userService.findById(userId).getNomeCompleto());
-            assertTrue(IntStream.range(0, allievi.size()).anyMatch(row -> allievi.getCellText(row, 0).equals("Giulia Neri")));
+            // Di nuovo nell'elenco, con l'allievo evidenziato
+            assertInstanceOf(AllieviView.class, getCurrentView());
+            Grid<Allievo> elenco = find(Grid.class).single();
+            var aggiornati = test(elenco);
+            assertTrue(IntStream.range(0, aggiornati.size()).anyMatch(row -> aggiornati.getCellText(row, 0).equals("Giulia Neri")));
+            assertEquals(userId, elenco.getSelectedItems().iterator().next().getUser().getId());
         } finally {
             User user = userService.findById(userId);
             user.setNome("Allievo");
@@ -1642,7 +1650,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void segreteria_schedaAllievoAdultoOConGenitore() {
         navigate(AllieviView.class);
         test(find(Button.class).withText("Nuovo Allievo").single()).click();
-        Dialog dialog = find(Dialog.class).single();
+        AllievoView dialog = find(AllievoView.class).single();
         // Senza genitore: contatti e indirizzo propri in evidenza
         assertTrue(find(H3.class).from(dialog).withText("Contatti e indirizzo").exists());
         // Dati per i documenti: il codice fiscale e, per l'adulto, l'intestatario dell'attestazione in un riquadro chiuso
@@ -1824,7 +1832,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         test(find(Button.class).withText("Salva").single()).click();
         Allievo nuovo = allievoService.findByUsername("allievo_nuovo").orElseThrow();
         try {
-            assertEquals(23, allievi.size());
+            assertEquals(allievi.size() + 1, test(find(Grid.class).single()).size());
             assertEquals("Genitore1 Cognome1", nuovo.getGenitore().getNomeCompleto());
             assertEquals("GLLLCU12A01H501L", nuovo.getCodiceFiscale());
             assertTrue(nuovo.getUser().getRoles().contains("ALLIEVO"));
@@ -3879,40 +3887,45 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
     @Test
     @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
     void segreteria_dallaSchedaDellAllievoAQuellaDelGenitoreEViceversa() {
         Allievo canto3 = allievoService.findByUsername("allievo_canto3").orElseThrow();
         Genitore genitore3 = genitoreService.findByUsername("genitore3").orElseThrow();
-        // ?id=… apre la scheda dell'allievo, con il link al genitore collegato
-        navigate("allievi?id=" + canto3.getId(), AllieviView.class);
-        Dialog allievo = find(Dialog.class).single();
-        assertEquals("Modifica Allievo", allievo.getHeaderTitle());
-        test(find(Button.class).from(allievo).withText("Apri la scheda di Genitore3 Cognome3").single()).click();
+        // Il vecchio ?id=… porta alla pagina della scheda dell'allievo, con il link al genitore collegato
+        navigate("allievi?id=" + canto3.getId(), AllievoView.class);
+        assertEquals("Allievo Canto3", find(H2.class).from(find(AllievoView.class).single()).single().getText());
+        test(find(Button.class).withText("Apri la scheda di Genitore3 Cognome3").single()).click();
 
-        assertInstanceOf(GenitoriView.class, getCurrentView());
-        assertFalse(allievo.isOpened());
-        Dialog genitore = find(Dialog.class).single();
-        assertEquals("Modifica Genitore", genitore.getHeaderTitle());
+        assertInstanceOf(GenitoreView.class, getCurrentView());
+        GenitoreView genitore = find(GenitoreView.class).single();
+        assertEquals(genitore3.getNomeCompleto(), find(H2.class).from(genitore).single().getText());
         assertEquals(genitore3.getUser().getNome(), find(TextField.class).from(genitore).withLabel("Nome").single().getValue());
         // Un link per figlio, in ordine di nome
         assertEquals(List.of("Apri la scheda di Allievo Canto3", "Apri la scheda di Allievo Chitarra1"),
             find(Button.class).from(genitore).all().stream().map(Button::getText).filter(t -> t.startsWith("Apri la scheda")).toList());
 
-        // Con modifiche non salvate chiede conferma
+        // Con modifiche non salvate chiede conferma; "Resta" rimane sulla scheda
         test(find(TextField.class).from(genitore).withLabel("Telefono").single()).setValue("333 0000000");
         test(find(Button.class).from(genitore).withText("Apri la scheda di Allievo Chitarra1").single()).click();
-        assertInstanceOf(GenitoriView.class, getCurrentView());
+        assertInstanceOf(GenitoreView.class, getCurrentView());
         Dialog conferma = find(Dialog.class).all().stream()
-            .filter(d -> "Lasciare le modifiche?".equals(d.getHeaderTitle())).findFirst().orElseThrow();
-        test(find(Button.class).from(conferma).withText("Apri senza salvare").single()).click();
-        assertInstanceOf(AllieviView.class, getCurrentView());
-        assertEquals("Allievo", find(TextField.class).from(find(Dialog.class).single()).withLabel("Nome").single().getValue());
+            .filter(d -> "Modifiche non salvate".equals(d.getHeaderTitle())).findFirst().orElseThrow();
+        test(find(Button.class).from(conferma).withText("Resta").single()).click();
+        assertInstanceOf(GenitoreView.class, getCurrentView());
+        test(find(Button.class).from(genitore).withText("Apri la scheda di Allievo Chitarra1").single()).click();
+        conferma = find(Dialog.class).all().stream()
+            .filter(d -> "Modifiche non salvate".equals(d.getHeaderTitle())).findFirst().orElseThrow();
+        test(find(Button.class).from(conferma).withText("Esci senza salvare").single()).click();
+        assertInstanceOf(AllievoView.class, getCurrentView());
+        assertEquals("Allievo", find(TextField.class).from(find(AllievoView.class).single()).withLabel("Nome").single().getValue());
         assertNotEquals("333 0000000", genitoreService.findByUsername("genitore3").orElseThrow().getUser().getTelefono());
 
-        // Lasciando la pagina (es. Indietro) il dialog della scheda si chiude
-        Dialog scheda = find(Dialog.class).single();
-        navigate("genitori?id=" + genitore3.getId(), GenitoriView.class);
-        assertFalse(scheda.isOpened());
-        assertEquals("Modifica Genitore", find(Dialog.class).single().getHeaderTitle());
+        // Il vecchio indirizzo del genitore porta alla sua pagina
+        navigate("genitori?id=" + genitore3.getId(), GenitoreView.class);
+        // Senza modifiche "Torna ai genitori" esce subito, sul genitore
+        test(find(Button.class).withText("Torna ai genitori").single()).click();
+        assertInstanceOf(GenitoriView.class, getCurrentView());
+        assertEquals(genitore3, ((Grid<Genitore>) find(Grid.class).single()).getSelectedItems().iterator().next());
     }
 
     @Test
@@ -3920,13 +3933,13 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void segreteria_nuovoGenitoreSenzaUsername_usernameGeneratoEAccessoDisattivato() {
         navigate(GenitoriView.class);
         test(find(Button.class).withText("Nuovo Genitore").single()).click();
-        Dialog dialog = find(Dialog.class).single();
+        GenitoreView dialog = find(GenitoreView.class).single();
         // Soli spazi = vuoto: niente password richiesta
         test(find(TextField.class).from(dialog).withLabel("Username").single()).setValue("   ");
         test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("Marta");
         test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Spazi");
         test(find(Button.class).from(dialog).withText("Salva").single()).click();
-        assertFalse(dialog.isOpened());
+        assertInstanceOf(GenitoriView.class, getCurrentView());
 
         Genitore genitore = genitoreService.findByUsername("marta.spazi").orElseThrow();
         try {
@@ -3973,7 +3986,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             var grid = test((Grid<Genitore>) find(Grid.class).single());
             int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).equals(genitore3)).findFirst().orElseThrow();
             test(pulsante(grid.getCellComponent(riga, 5), "Modifica")).click();
-            Dialog dialog = find(Dialog.class).single();
+            GenitoreView dialog = find(GenitoreView.class).single();
             MultiSelectComboBox<Allievo> figli = find(MultiSelectComboBox.class).from(dialog).withLabel("Figli").single();
             assertEquals(Set.copyOf(figliPrima), figli.getValue());
             assertEquals("Allievo Canto1 (figlio di " + genitore1.getNomeCompleto() + ")", figli.getItemLabelGenerator().apply(nuovo));
@@ -3983,7 +3996,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             scelti.add(nuovo);
             figli.setValue(scelti);
             test(find(Button.class).from(dialog).withText("Salva").single()).click();
-            assertFalse(dialog.isOpened());
+            assertInstanceOf(GenitoriView.class, getCurrentView());
 
             assertEquals(genitore3, allievoService.findById(nuovo.getId()).getGenitore());
             assertNull(allievoService.findById(tolto.getId()).getGenitore());
@@ -4055,12 +4068,12 @@ class ViewAccessTest extends SpringBrowserlessTest {
             .anyMatch(c -> "Elimina".equals(c.getElement().getAttribute("aria-label"))));
         test(pulsante(grid.getCellComponent(genitore3, 5), "Modifica")).click();
 
-        Dialog dialog = find(Dialog.class).single();
+        GenitoreView dialog = find(GenitoreView.class).single();
         assertTrue(find(TextField.class).from(dialog).withLabel("Username").single().isReadOnly());
         test(find(TextField.class).from(dialog).withLabel("Telefono").single()).setValue("06 1234567");
         test(find(TextField.class).from(dialog).withLabel("Luogo di nascita").single()).setValue("Napoli");
         test(find(Button.class).from(dialog).withText("Salva").single()).click();
-        assertFalse(dialog.isOpened());
+        assertInstanceOf(GenitoriView.class, getCurrentView());
 
         Genitore genitore = genitoreService.findByUsername("genitore3").orElseThrow();
         assertEquals("06 1234567", genitore.getUser().getTelefono());

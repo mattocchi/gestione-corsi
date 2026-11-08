@@ -1,16 +1,10 @@
 package it.attocchi.views.admin;
 
-import com.vaadin.flow.component.Component;
-import it.attocchi.views.SchedaAllievo;
-import it.attocchi.views.IntestazioneFields;
 import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.badge.BadgeVariant;
-import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.html.Span;
@@ -19,7 +13,6 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
-import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -29,21 +22,15 @@ import com.vaadin.flow.router.Route;
 import it.attocchi.entity.Genitore;
 import it.attocchi.entity.Allievo;
 import it.attocchi.entity.Corso;
-import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
-import it.attocchi.service.GenitoreService;
 import it.attocchi.service.AllievoService;
 import it.attocchi.service.CorsoService;
 import it.attocchi.service.DocumentiService;
-import it.attocchi.service.UserService;
-import it.attocchi.views.AnagraficaFields;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
 import it.attocchi.views.FiltriIndirizzo;
-import it.attocchi.views.Stili;
-import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
 
@@ -59,12 +46,8 @@ import java.util.stream.Stream;
 public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
 
     private final AllievoService allievoService;
-    private final UserService userService;
-    private final GenitoreService genitoreService;
     /** L'eliminazione degli allievi è riservata all'admin. */
     private final boolean puoEliminare;
-    /** Dialog di modifica aperto, chiuso lasciando la pagina (es. Indietro dopo un link a un'altra scheda). */
-    private Dialog dialogAperto;
 
     private final Grid<Allievo> grid = new Grid<>(Allievo.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
@@ -94,17 +77,15 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         }
     }
 
-    public AllieviView(AllievoService allievoService, UserService userService, GenitoreService genitoreService,
+    public AllieviView(AllievoService allievoService,
                         CorsoService corsoService, SecurityService securityService) {
         this.allievoService = allievoService;
-        this.userService = userService;
-        this.genitoreService = genitoreService;
         this.puoEliminare = securityService.hasRole("ADMIN");
 
         addClassNames("size-full");
         configureGrid();
 
-        Button addButton = new Button("Nuovo Allievo", e -> openDialog(new Allievo()));
+        Button addButton = new Button("Nuovo Allievo", e -> AllievoView.apri(null));
         // Filtro per corso: prima "Senza corsi", poi i corsi attivi e gli altri, per nome
         filtroCorso.setPlaceholder("Tutti i corsi");
         filtroCorso.setAriaLabel("Filtra per corso");
@@ -158,7 +139,7 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private HorizontalLayout createActions(Allievo allievo) {
-        Button editButton = ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> openDialog(allievo));
+        Button editButton = ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> AllievoView.apri(allievo.getId()));
         HorizontalLayout actions = ViewSupport.actions(editButton);
         Button invita = InvitoUI.pulsante(allievo.getUser(), this::updateGrid);
         if (invita != null) {
@@ -196,95 +177,14 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     /**
-     * Filtri dall'indirizzo ({@code ?corso=ID|senza&cerca=…}, {@code &ultima=ID}); con {@code ?id=…} (link dalla scheda
-     * del genitore) apre il dialog di quell'allievo.
+     * Filtri dall'indirizzo ({@code ?corso=ID|senza&cerca=…}, {@code &ultima=ID}); il vecchio {@code ?id=…} porta alla
+     * scheda dell'allievo ({@link AllievoView}).
      */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         filtri.leggi(event.getLocation().getQueryParameters(), grid, Allievo::getId, true);
-        SchedaCollegata.id(event).flatMap(id -> tutti.stream().filter(a -> a.getId().equals(id)).findFirst())
-            .ifPresent(this::openDialog);
-    }
-
-    @Override
-    protected void onDetach(DetachEvent event) {
-        if (dialogAperto != null) {
-            dialogAperto.close();
-        }
-    }
-
-    private void openDialog(Allievo allievo) {
-        boolean nuovo = allievo.getId() == null;
-        Dialog dialog = ViewSupport.dialog(nuovo ? "Nuovo Allievo" : "Modifica Allievo", "700px");
-
-        // Nome, cognome, contatti e credenziali sono dell'utente collegato all'allievo
-        User user = nuovo ? new User() : allievo.getUser();
-        UtenteFields utente = new UtenteFields(user, userService, true);
-
-        Binder<Allievo> binder = new Binder<>(Allievo.class);
-        ComboBox<Genitore> genitore = new ComboBox<>("Genitore");
-        genitore.setItems(genitoreService.findAll());
-        genitore.setItemLabelGenerator(Genitore::getNomeCompleto);
-        // Facoltativo: gli allievi adulti non hanno genitore (documenti ed email vanno all'allievo)
-        genitore.setClearButtonVisible(true);
-        genitore.setHelperText("Lascia vuoto per gli allievi adulti; scrivi un nome nuovo e premi Invio per crearlo");
-        binder.forField(genitore).bind(Allievo::getGenitore, Allievo::setGenitore);
-        // Genitore non ancora presente: si crea al volo scrivendone il nome (Invio) o con il pulsante "+"
-        genitore.setAllowCustomValue(true);
-        genitore.addCustomValueSetListener(e -> nuovoGenitore(genitore, e.getDetail()));
-        Button nuovoGenitore = ViewSupport.iconButton(VaadinIcon.PLUS, "Nuovo genitore", e -> nuovoGenitore(genitore, ""));
-        nuovoGenitore.setTooltipText("Nuovo genitore");
-        genitore.addClassNames("grow");
-        HorizontalLayout sceltaGenitore = new HorizontalLayout(genitore, nuovoGenitore);
-        sceltaGenitore.addClassNames("w-full items-baseline gap-2");
-        AnagraficaFields<Allievo> anagrafica = new AnagraficaFields<>(binder, true);
-        IntestazioneFields<Allievo> intestazione = new IntestazioneFields<>(binder, user, IntestazioneFields.AIUTO_ALLIEVO);
-        binder.readBean(allievo);
-
-        // Link alla scheda del genitore già collegato (non a quello appena scelto nel campo)
-        Component campoGenitore = sceltaGenitore;
-        if (!nuovo && allievo.getGenitore() != null) {
-            VerticalLayout genitoreECollegamento = new VerticalLayout(sceltaGenitore, SchedaCollegata.link(
-                allievo.getGenitore().getNomeCompleto(), dialog, () -> binder.hasChanges() || utente.hasChanges(),
-                GenitoriView.class, allievo.getGenitore().getId()));
-            genitoreECollegamento.addClassNames("p-0 gap-0 items-start");
-            campoGenitore = genitoreECollegamento;
-        }
-        // Con genitore i contatti di riferimento sono i suoi; allievo adulto: contatti e indirizzo propri
-        SchedaAllievo content = new SchedaAllievo(utente, anagrafica, campoGenitore, true);
-        content.conIntestazione(intestazione);
-        content.mostraGenitore(genitore.getValue());
-        genitore.addValueChangeListener(e -> content.mostraGenitore(e.getValue()));
-
-        Button saveButton = new Button("Salva", e -> {
-            // Valida tutto prima di salvare: niente utenti creati per un allievo che poi non si salva
-            boolean valido = binder.validate().isOk() & utente.validate();
-            if (!valido || !binder.writeBeanIfValid(allievo) || !utente.writeBeanIfValid(user)) {
-                return;
-            }
-            try {
-                allievoService.salva(allievo, user, utente.getPassword());
-                updateGrid();
-                dialog.close();
-                Notification.show("Allievo salvato con successo");
-            } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio: " + ex.getMessage());
-            }
-        });
-        saveButton.addThemeVariants(ButtonVariant.PRIMARY);
-
-        dialog.add(content);
-        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);
-        dialogAperto = dialog;
-        dialog.open();
-    }
-
-    /** Crea un genitore al volo ({@link NuovoGenitoreRapidoDialog}) e lo sceglie nel campo. */
-    private void nuovoGenitore(ComboBox<Genitore> campo, String testo) {
-        new NuovoGenitoreRapidoDialog(genitoreService, testo, scelto -> {
-            campo.setItems(genitoreService.findAll());
-            campo.setValue(scelto);
-        }).open();
+        // Vecchio indirizzo allievi?id=… (link dalle schede): la pagina della scheda
+        SchedaCollegata.id(event).ifPresent(id -> event.forwardTo(AllievoView.class, PaginaScheda.parametri(id)));
     }
 
     private void deleteAllievo(Allievo allievo) {

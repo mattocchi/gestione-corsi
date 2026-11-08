@@ -14,7 +14,6 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import it.attocchi.entity.AnnoScolastico;
 import it.attocchi.service.AnnoScolasticoService;
 import it.attocchi.service.BilancioService;
 import it.attocchi.service.BilancioService.RigaRimborsi;
