@@ -25,7 +25,10 @@ import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.function.SerializablePredicate;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
+import it.attocchi.views.FiltriIndirizzo;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import it.attocchi.entity.User;
@@ -49,13 +52,14 @@ import java.util.Map;
 @PageTitle("Utenti")
 @Menu(title = "Utenti", order = 12, icon = "vaadin:users")
 @RolesAllowed("ADMIN")
-public class UtentiView extends VerticalLayout {
+public class UtentiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final UserService userService;
     private final SchedeRuoliService schedeRuoliService;
     private final SecurityService securityService;
     private final Grid<User> grid = new Grid<>(User.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(UtentiView.class);
     private final Checkbox soloIncongruenze = new Checkbox("Solo incongruenze");
     private final Checkbox soloSospesi = new Checkbox("Solo sospesi per inattività");
     private final Button invitaSelezionati = new Button("Invita selezionati", VaadinIcon.PAPERPLANE.create());
@@ -92,6 +96,9 @@ public class UtentiView extends VerticalLayout {
         HorizontalLayout toolbar = new HorizontalLayout(addButton, creaSchede, allinea, invitaSelezionati, soloIncongruenze, soloSospesi, ricerca);
         toolbar.addClassNames("flex-wrap w-full items-center");
         add(toolbar, grid);
+        filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo())
+            .casella("incongruenze", soloIncongruenze)
+            .casella("sospesi", soloSospesi);
         grid.addClassNames("grow");
 
         updateGrid();
@@ -357,6 +364,15 @@ public class UtentiView extends VerticalLayout {
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
         conferma.getFooter().add(ViewSupport.closeButton(conferma, "Annulla"), elimina);
         conferma.open();
+    }
+
+    /**
+     * Filtri dall'indirizzo ({@code ?cerca=…&incongruenze=si&sospesi=si}); con {@code &ultima=ID} l'elenco scorre fino
+     * a quell'utente, senza selezionarlo (la selezione serve per "Invita selezionati").
+     */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters(), grid, User::getId, false);
     }
 
     private void updateGrid() {

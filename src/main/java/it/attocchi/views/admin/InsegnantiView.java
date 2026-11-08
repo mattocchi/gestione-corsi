@@ -14,7 +14,10 @@ import com.vaadin.flow.component.textfield.BigDecimalField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
+import it.attocchi.views.FiltriIndirizzo;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import it.attocchi.entity.Insegnante;
@@ -44,7 +47,7 @@ import java.util.stream.Collectors;
 @PageTitle("Insegnanti")
 @Menu(title = "Insegnanti", order = 13, icon = "vaadin:user-star")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
-public class InsegnantiView extends VerticalLayout {
+public class InsegnantiView extends VerticalLayout implements BeforeEnterObserver {
 
     private final InsegnanteService insegnanteService;
     private final UserService userService;
@@ -52,6 +55,7 @@ public class InsegnantiView extends VerticalLayout {
     private final boolean puoEliminare;
     private final Grid<Insegnante> grid = new Grid<>(Insegnante.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(InsegnantiView.class);
 
     public InsegnantiView(InsegnanteService insegnanteService, UserService userService, SecurityService securityService) {
         this.insegnanteService = insegnanteService;
@@ -83,6 +87,7 @@ public class InsegnantiView extends VerticalLayout {
         HorizontalLayout toolbar = new HorizontalLayout(addButton, ricerca);
         toolbar.addClassNames("flex-wrap w-full items-center");
         add(toolbar, grid);
+        filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
         grid.addClassNames("grow");
         updateGrid();
     }
@@ -185,6 +190,12 @@ public class InsegnantiView extends VerticalLayout {
         dialog.add(content);
         dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);
         dialog.open();
+    }
+
+    /** Ricerca dall'indirizzo ({@code ?cerca=…}, {@code &ultima=ID}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters(), grid, Insegnante::getId, true);
     }
 
     private void updateGrid() {

@@ -135,6 +135,16 @@ public class FiltriIndirizzo implements Serializable {
         ricorda(parametri());
     }
 
+    /**
+     * {@link #leggi(QueryParameters)} e poi, con {@value #PARAMETRO_ULTIMA}, porta in vista la riga la cui
+     * {@code chiave} (es. l'id) è quella indicata ({@link #evidenzia}).
+     */
+    public <T> void leggi(QueryParameters parametri, Grid<T> grid, SerializableFunction<T, ?> chiave, boolean seleziona) {
+        leggi(parametri);
+        ultima(parametri).ifPresent(u -> evidenzia(grid, grid.getListDataView(),
+            riga -> u.equals(String.valueOf(chiave.apply(riga))), seleziona));
+    }
+
     /** Parametri dei filtri attuali (quelli al default non compaiono). */
     public QueryParameters parametri() {
         Map<String, List<String>> parametri = new LinkedHashMap<>();

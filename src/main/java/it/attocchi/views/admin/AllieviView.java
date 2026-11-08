@@ -41,6 +41,7 @@ import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.Stili;
 import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
@@ -68,6 +69,10 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
     private final Grid<Allievo> grid = new Grid<>(Allievo.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
     private final ComboBox<FiltroCorso> filtroCorso = new ComboBox<>();
+    /** Parametri dell'indirizzo: corso filtrato (id, o {@value #SENZA_CORSI}). */
+    public static final String PARAMETRO_CORSO = "corso";
+    private static final String SENZA_CORSI = "senza";
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(AllieviView.class);
     private GridListDataView<Allievo> allievi;
     private List<Allievo> tutti = List.of();
 
@@ -116,6 +121,8 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         HorizontalLayout toolbar = new HorizontalLayout(addButton, filtroCorso, ricerca);
         toolbar.addClassNames("flex-wrap w-full items-center");
         add(toolbar, grid);
+        filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo())
+            .voce(PARAMETRO_CORSO, filtroCorso, f -> f.corso() == null ? SENZA_CORSI : f.corso().getId().toString());
         grid.addClassNames("grow");
 
         updateGrid();
@@ -188,9 +195,13 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         return badge;
     }
 
-    /** Con {@code ?id=…} (link dalla scheda del genitore) apre il dialog di quell'allievo. */
+    /**
+     * Filtri dall'indirizzo ({@code ?corso=ID|senza&cerca=…}, {@code &ultima=ID}); con {@code ?id=…} (link dalla scheda
+     * del genitore) apre il dialog di quell'allievo.
+     */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters(), grid, Allievo::getId, true);
         SchedaCollegata.id(event).flatMap(id -> tutti.stream().filter(a -> a.getId().equals(id)).findFirst())
             .ifPresent(this::openDialog);
     }

@@ -4789,6 +4789,31 @@ class ViewAccessTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("admin")
+    @SuppressWarnings("unchecked")
+    void persone_filtriDallIndirizzo() {
+        Corso pianoforte = corsoService.findAllAttivi().stream().filter(c -> c.getNome().equals("Pianoforte")).findFirst().orElseThrow();
+        navigate("allievi?corso=" + pianoforte.getId() + "&cerca=fontana", AllieviView.class);
+        assertEquals(pianoforte, this.<AllieviView.FiltroCorso>filtro("Filtra per corso").getValue().corso());
+        assertEquals("fontana", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        Grid<Allievo> allievi = find(Grid.class).single();
+        Allievo fontana = allievi.getListDataView().getItems().findFirst().orElseThrow();
+        // Tornando con ?ultima=ID la riga è selezionata
+        navigate("allievi?corso=" + pianoforte.getId() + "&ultima=" + fontana.getId(), AllieviView.class);
+        assertEquals(Set.of(fontana), ((Grid<Allievo>) find(Grid.class).single()).getSelectedItems());
+        navigate("allievi?corso=senza", AllieviView.class);
+        assertNull(this.<AllieviView.FiltroCorso>filtro("Filtra per corso").getValue().corso());
+
+        navigate("genitori?cerca=conti", GenitoriView.class);
+        assertEquals("conti", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        navigate("insegnanti?cerca=rossi", InsegnantiView.class);
+        assertEquals("rossi", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        navigate("utenti?sospesi=si", UtentiView.class);
+        assertTrue(find(Checkbox.class).withLabel("Solo sospesi per inattività").single().getValue());
+        assertFalse(find(Checkbox.class).withLabel("Solo incongruenze").single().getValue());
+    }
+
+    @Test
     @WithUserDetails("insegnante1")
     void mieiRimborsi_annoDallIndirizzo() {
         navigate("miei-rimborsi?anno=2025/2026", MieiRimborsiView.class);

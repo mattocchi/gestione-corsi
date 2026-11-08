@@ -30,6 +30,7 @@ import it.attocchi.views.IntestazioneFields;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -57,6 +58,7 @@ public class GenitoriView extends VerticalLayout implements BeforeEnterObserver 
     private Dialog dialogAperto;
     private final Grid<Genitore> grid = new Grid<>(Genitore.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(GenitoriView.class);
 
     public GenitoriView(GenitoreService genitoreService, UserService userService, AllievoService allievoService,
                         SecurityService securityService) {
@@ -86,6 +88,7 @@ public class GenitoriView extends VerticalLayout implements BeforeEnterObserver 
         HorizontalLayout toolbar = new HorizontalLayout(addButton, ricerca);
         toolbar.addClassNames("flex-wrap w-full items-center");
         add(toolbar, grid);
+        filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
         grid.addClassNames("grow");
         updateGrid();
     }
@@ -127,9 +130,13 @@ public class GenitoriView extends VerticalLayout implements BeforeEnterObserver 
         conferma.open();
     }
 
-    /** Con {@code ?id=…} (link dalla scheda dell'allievo) apre il dialog di quel genitore. */
+    /**
+     * Ricerca dall'indirizzo ({@code ?cerca=…}, {@code &ultima=ID}); con {@code ?id=…} (link dalla scheda
+     * dell'allievo) apre il dialog di quel genitore.
+     */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters(), grid, Genitore::getId, true);
         SchedaCollegata.id(event).flatMap(id -> grid.getListDataView().getItems().filter(g -> g.getId().equals(id)).findFirst())
             .ifPresent(this::openDialog);
     }
