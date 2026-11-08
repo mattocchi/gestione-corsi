@@ -2,6 +2,8 @@ package it.attocchi.views.allievo;
 
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -22,10 +24,12 @@ import jakarta.annotation.security.RolesAllowed;
 @PageTitle("Pagamenti")
 @Menu(title = "Pagamenti", order = 31, icon = "vaadin:euro")
 @RolesAllowed("ALLIEVO")
-public class MieiPagamentiView extends VerticalLayout {
+public class MieiPagamentiView extends VerticalLayout implements BeforeEnterObserver {
 
     /** Percorso della vista, usato da {@code MainLayout} per mostrare la voce solo agli allievi adulti. */
     public static final String PERCORSO = "miei-pagamenti";
+
+    private ElencoPagamenti elenco;
 
     public MieiPagamentiView(PagamentoService pagamentoService, AllievoService allievoService,
                              SecurityService securityService) {
@@ -37,8 +41,16 @@ public class MieiPagamentiView extends VerticalLayout {
             add(avviso);
             return;
         }
-        ElencoPagamenti elenco = new ElencoPagamenti(pagamentoService, () -> pagamentoService.righePagamentiPropri(username), false);
+        elenco = new ElencoPagamenti(MieiPagamentiView.class, pagamentoService, () -> pagamentoService.righePagamentiPropri(username), false);
         add(elenco);
         elenco.addClassNames("grow");
+    }
+
+    /** Filtri dall'indirizzo ({@link ElencoPagamenti#mostraFiltri}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        if (elenco != null) {
+            elenco.mostraFiltri(event.getLocation().getQueryParameters());
+        }
     }
 }

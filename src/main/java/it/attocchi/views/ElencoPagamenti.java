@@ -31,6 +31,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -85,13 +86,16 @@ public class ElencoPagamenti extends VerticalLayout {
     /** Ricerca in allievo, genitore, corso, anno e gruppo; solo in gestione. */
     private final RicercaRapida ricerca = new RicercaRapida();
     private GridListDataView<RigaPagamento> righe;
+    private final FiltriIndirizzo filtriIndirizzo;
 
     /**
+     * @param vista       vista che contiene l'elenco, nel cui indirizzo vanno i filtri ({@link FiltriIndirizzo})
      * @param caricaRighe righe da mostrare, ricaricate dopo ogni modifica
      * @param gestione    {@code true} per admin e segreteria (filtri completi e modifica), {@code false} per il genitore
      */
-    public ElencoPagamenti(PagamentoService pagamentoService, SerializableSupplier<List<RigaPagamento>> caricaRighe,
-                           boolean gestione) {
+    public ElencoPagamenti(Class<? extends Component> vista, PagamentoService pagamentoService,
+                           SerializableSupplier<List<RigaPagamento>> caricaRighe, boolean gestione) {
+        this.filtriIndirizzo = new FiltriIndirizzo(vista);
         this.pagamentoService = pagamentoService;
         this.caricaRighe = caricaRighe;
         this.gestione = gestione;
@@ -140,11 +144,40 @@ public class ElencoPagamenti extends VerticalLayout {
         add(filtroPagamento, filtri, totali, grid);
         grid.addClassNames("grow");
         aggiorna();
+
+        filtriIndirizzo.enumerato(ViewSupport.PARAMETRO_STATO, filtroPagamento, FiltroPagamento.class)
+            .voce(PARAMETRO_ALLIEVO, filtroAllievo, a -> a.getId().toString());
+        if (gestione) {
+            filtriIndirizzo.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo())
+                .enumerato(PARAMETRO_CORSI, filtroCorsi, FiltroStato.class)
+                .voce(PARAMETRO_CORSO, filtroCorso, c -> c.getId().toString())
+                .voce(PARAMETRO_GENITORE, filtroGenitore, g -> g.getId().toString())
+                .voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a)
+                .aggiungi(PARAMETRO_PREISCRIZIONE, filtroPreiscrizione, p -> p ? "si" : "no",
+                    t -> "si".equals(t) ? Optional.of(true) : "no".equals(t) ? Optional.of(false) : Optional.empty());
+        }
     }
 
-    /** Con {@code ?stato=…} ({@link ViewSupport#stato(Enum)}) mostra la scheda di quello stato del pagamento. */
-    public void mostraStato(QueryParameters parametri) {
-        ViewSupport.stato(FiltroPagamento.class, parametri).ifPresent(filtroPagamento::setValue);
+    /** Parametri dell'indirizzo dei filtri (oltre a stato, anno e cerca di {@link ViewSupport}). */
+    public static final String PARAMETRO_CORSI = "corsi";
+    public static final String PARAMETRO_CORSO = "corso";
+    public static final String PARAMETRO_ALLIEVO = "allievo";
+    public static final String PARAMETRO_GENITORE = "genitore";
+    public static final String PARAMETRO_PREISCRIZIONE = "preiscrizione";
+
+    /**
+     * Filtri dall'indirizzo della vista ({@code ?stato=da-pagare&corso=ID&cerca=…}, {@link FiltriIndirizzo}); con
+     * {@code &ultima=<corso>-<allievo>} l'elenco scorre fino a quella riga e la seleziona.
+     */
+    public void mostraFiltri(QueryParameters parametri) {
+        filtriIndirizzo.leggi(parametri);
+        FiltriIndirizzo.ultima(parametri).ifPresent(chiave ->
+            FiltriIndirizzo.evidenzia(grid, righe, r -> chiave.equals(chiave(r.corso().getId(), r.allievo().getId())), true));
+    }
+
+    /** Chiave di una riga per {@link FiltriIndirizzo#PARAMETRO_ULTIMA}: {@code <corso>-<allievo>}. */
+    public static String chiave(Long corsoId, Long allievoId) {
+        return corsoId + "-" + allievoId;
     }
 
     /** {@code larghezza}: classe Tailwind di larghezza, scritta per intero dal chiamante (es. {@code "w-56"}). */

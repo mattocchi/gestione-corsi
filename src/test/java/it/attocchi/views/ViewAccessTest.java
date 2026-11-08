@@ -124,6 +124,7 @@ import it.attocchi.views.insegnante.LezioniInsegnanteView;
 import it.attocchi.views.insegnante.MieiAllieviView;
 import it.attocchi.views.insegnante.MieiRimborsiView;
 import it.attocchi.views.ElencoLezioni.FiltroLezioni;
+import it.attocchi.views.ElencoPagamenti.FiltroPagamento;
 import it.attocchi.views.genitore.FigliView;
 import it.attocchi.views.genitore.PagamentiFigliView;
 import it.attocchi.views.allievo.MieiCorsiView;
@@ -4766,6 +4767,25 @@ class ViewAccessTest extends SpringBrowserlessTest {
         assertNull(filtro("Filtra per anno scolastico").getValue());
         navigate("rimborsi", RimborsiView.class);
         assertEquals(AnnoScolastico.di(LocalDate.now()), this.<String>filtro("Filtra per anno scolastico").getValue());
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void pagamenti_filtriDallIndirizzo() {
+        Corso pianoforte = corsoService.findAllAttivi().stream().filter(c -> c.getNome().equals("Pianoforte")).findFirst().orElseThrow();
+        navigate("pagamenti?stato=saldato&corso=" + pianoforte.getId() + "&preiscrizione=si&cerca=fontana",
+            GestionePagamentiView.class);
+        assertEquals(FiltroPagamento.SALDATO, ((Schede<FiltroPagamento>) find(Schede.class).single()).getValue());
+        assertEquals(pianoforte, filtro("Filtra per corso").getValue());
+        assertEquals("fontana", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        Select<Boolean> preiscrizione = find(Select.class).all().stream()
+            .filter(c -> "Filtra per pre-iscrizione".equals(c.getAriaLabel().orElse(null))).findFirst().orElseThrow();
+        assertEquals(Boolean.TRUE, preiscrizione.getValue());
+        // Senza parametri i filtri di default
+        navigate("pagamenti", GestionePagamentiView.class);
+        assertEquals(FiltroPagamento.TUTTI, ((Schede<FiltroPagamento>) find(Schede.class).single()).getValue());
+        assertEquals("", find(TextField.class).withPlaceholder("Cerca").single().getValue());
     }
 
     @Test

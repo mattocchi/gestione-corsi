@@ -29,15 +29,15 @@ public class PagamentiFigliView extends VerticalLayout implements BeforeEnterObs
     public PagamentiFigliView(PagamentoService pagamentoService, SecurityService securityService) {
         addClassNames("size-full");
         String username = securityService.getUsername().orElse(null);
-        elenco = new ElencoPagamenti(pagamentoService,
+        elenco = new ElencoPagamenti(PagamentiFigliView.class, pagamentoService,
             () -> username != null ? pagamentoService.righePagamentiDeiFigli(username) : List.of(), false);
         add(elenco);
         elenco.addClassNames("grow");
     }
 
-    /** Con {@code ?stato=da-pagare} (dalla Home) apre la scheda di quello stato del pagamento. */
+    /** Filtri dall'indirizzo, es. {@code ?stato=da-pagare} dalla Home ({@link ElencoPagamenti#mostraFiltri}). */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        elenco.mostraStato(event.getLocation().getQueryParameters());
+        elenco.mostraFiltri(event.getLocation().getQueryParameters());
     }
 }

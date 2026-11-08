@@ -45,7 +45,7 @@ da cui si aprono tengono i filtri nell'indirizzo, così "Torna" e il refresh rit
 |---|---|---|---|---|---|
 | 1 | `FiltriIndirizzo`: filtri di una vista ↔ indirizzo (lettura in `beforeEnter`, `replaceState`, sessione, default omessi, `ritorno(vista, id)`, `ultima`) + helper per evidenziare la riga; `ElencoLezioni` passa a questo | `views/FiltriIndirizzo`, `ElencoLezioni`, test | test | — | [x] |
 | 2.1 | Filtri nell'indirizzo: Rimborsi, I miei rimborsi | viste, test | test | F-2026-11-08/PAGINE.1 (parte) | [x] |
-| 2.2 | Filtri nell'indirizzo: Pagamenti (staff e genitore) | `ElencoPagamenti`, viste, test | test | parte | [ ] |
+| 2.2 | Filtri nell'indirizzo: Pagamenti (staff e genitore) | `ElencoPagamenti`, viste, test | test | parte | [x] anche Pagamenti dell'allievo adulto |
 | 2.3 | Filtri nell'indirizzo: Allievi, Genitori, Insegnanti, Utenti | viste, test | test | parte | [ ] |
 | 2.4 | Filtri nell'indirizzo: Corsi, Iscritti, Documenti, Cronologia, I miei allievi | viste, test | test | parte | [ ] |
 | 3.1 | Pagina Rimborsi e Bilancio dell'insegnante (`rimborsi/<id>?anno=…&scheda=bilancio`), al posto dei due popup | `admin/RimborsiInsegnanteView`, `RimborsiView`, test | test | parte | [ ] |

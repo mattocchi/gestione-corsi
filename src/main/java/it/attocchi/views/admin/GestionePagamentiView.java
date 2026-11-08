@@ -22,14 +22,14 @@ public class GestionePagamentiView extends VerticalLayout implements BeforeEnter
 
     public GestionePagamentiView(PagamentoService pagamentoService) {
         addClassNames("size-full");
-        elenco = new ElencoPagamenti(pagamentoService, pagamentoService::righePagamenti, true);
+        elenco = new ElencoPagamenti(GestionePagamentiView.class, pagamentoService, pagamentoService::righePagamenti, true);
         add(elenco);
         elenco.addClassNames("grow");
     }
 
-    /** Con {@code ?stato=da-pagare} (dalla Home) apre la scheda di quello stato del pagamento. */
+    /** Filtri dall'indirizzo, es. {@code ?stato=da-pagare} dalla Home ({@link ElencoPagamenti#mostraFiltri}). */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        elenco.mostraStato(event.getLocation().getQueryParameters());
+        elenco.mostraFiltri(event.getLocation().getQueryParameters());
     }
 }
