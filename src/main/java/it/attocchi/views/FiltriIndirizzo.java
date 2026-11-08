@@ -9,6 +9,8 @@ import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.function.SerializableFunction;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.SerializableRunnable;
+import com.vaadin.flow.function.SerializableSupplier;
+import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.RouteConfiguration;
@@ -46,26 +48,46 @@ public class FiltriIndirizzo implements Serializable {
     public static final String TUTTI = "tutti";
     private static final String SESSIONE = FiltriIndirizzo.class.getName() + ".";
 
-    private record Filtro<T>(String nome, HasValue<?, T> campo, SerializableFunction<T, String> scrivi,
-                             SerializableFunction<String, Optional<T>> leggi, T predefinito) implements Serializable {
+    /** Un filtro legato a un parametro dell'indirizzo. */
+    private interface Filtro extends Serializable {
 
-        boolean alDefault() {
-            return Objects.equals(campo.getValue(), predefinito);
-        }
+        String nome();
 
-        String valore() {
+        /** Valore da scrivere nell'indirizzo; vuoto se il filtro è al suo default. */
+        Optional<String> parametro();
+
+        /** Imposta il filtro dal parametro ({@code empty} = default). */
+        void imposta(Optional<String> parametro);
+    }
+
+    /** Filtro su un campo: il default è dato da {@code predefinito} (di solito il valore iniziale del campo). */
+    private record FiltroCampo<T>(String nome, HasValue<?, T> campo, SerializableFunction<T, String> scrivi,
+                                  SerializableFunction<String, Optional<T>> leggi,
+                                  SerializableSupplier<T> predefinito) implements Filtro {
+
+        @Override
+        public Optional<String> parametro() {
             T valore = campo.getValue();
-            return valore == null || Objects.equals(valore, campo.getEmptyValue()) ? TUTTI : scrivi.apply(valore);
+            if (Objects.equals(valore, predefinito.get())) {
+                return Optional.empty();
+            }
+            return Optional.of(valore == null || Objects.equals(valore, campo.getEmptyValue()) ? TUTTI : scrivi.apply(valore));
         }
 
-        void imposta(Optional<String> parametro) {
+        @Override
+        public void imposta(Optional<String> parametro) {
             T valore;
+            T predefinitoOra = predefinito.get();
+            // Un valore vero vince su TUTTI (es. la scheda "Tutti" di un enum TUTTI)
+            Optional<T> letto = parametro.flatMap(leggi);
             if (parametro.isEmpty()) {
-                valore = predefinito;
-            } else if (TUTTI.equals(parametro.get()) && !Objects.equals(predefinito, campo.getEmptyValue())) {
+                valore = predefinitoOra;
+            } else if (letto.isPresent()) {
+                valore = letto.get();
+            } else if (TUTTI.equals(parametro.get()) && !Objects.equals(predefinitoOra, campo.getEmptyValue())) {
                 valore = campo.getEmptyValue();
             } else {
-                valore = leggi.apply(parametro.get()).orElse(predefinito);
+                valore = predefinitoOra;
             }
             if (!Objects.equals(valore, campo.getValue())) {
                 if (valore == null) {
@@ -75,10 +97,32 @@ public class FiltriIndirizzo implements Serializable {
                 }
             }
         }
+
+        FiltroCampo<T> conPredefinito(SerializableSupplier<T> nuovo) {
+            return new FiltroCampo<>(nome, campo, scrivi, leggi, nuovo);
+        }
+    }
+
+    /** Scheda aperta di un {@link TabSheet}, con una chiave per scheda; la prima è il default. */
+    private record FiltroSchede(String nome, TabSheet schede, List<String> chiavi) implements Filtro {
+
+        @Override
+        public Optional<String> parametro() {
+            int indice = schede.getSelectedIndex();
+            return indice > 0 && indice < chiavi.size() ? Optional.of(chiavi.get(indice)) : Optional.empty();
+        }
+
+        @Override
+        public void imposta(Optional<String> parametro) {
+            int indice = parametro.map(chiavi::indexOf).filter(i -> i >= 0).orElse(0);
+            if (schede.getSelectedIndex() != indice) {
+                schede.setSelectedIndex(indice);
+            }
+        }
     }
 
     private final Class<? extends Component> vista;
-    private final List<Filtro<?>> filtri = new ArrayList<>();
+    private final List<Filtro> filtri = new ArrayList<>();
     private boolean leggendo;
     private SerializableRunnable alCambio = () -> { };
 
@@ -90,8 +134,30 @@ public class FiltriIndirizzo implements Serializable {
     /** Filtro generico: {@code scrivi} dà il testo del parametro, {@code leggi} il valore (vuoto se sconosciuto). */
     public <T> FiltriIndirizzo aggiungi(String nome, HasValue<?, T> campo, SerializableFunction<T, String> scrivi,
                                         SerializableFunction<String, Optional<T>> leggi) {
-        filtri.add(new Filtro<>(nome, campo, scrivi, leggi, campo.getValue()));
+        T iniziale = campo.getValue();
+        filtri.add(new FiltroCampo<>(nome, campo, scrivi, leggi, () -> iniziale));
         campo.addValueChangeListener(e -> cambiato());
+        return this;
+    }
+
+    /**
+     * Default calcolato per l'ultimo filtro aggiunto, al posto del valore iniziale del campo (es. l'anno che dipende
+     * dal tipo di documento scelto).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public FiltriIndirizzo predefinito(SerializableSupplier<?> predefinito) {
+        int ultimo = filtri.size() - 1;
+        if (!(filtri.get(ultimo) instanceof FiltroCampo filtro)) {
+            throw new IllegalStateException("Il default calcolato vale solo per i filtri su un campo");
+        }
+        filtri.set(ultimo, filtro.conPredefinito((SerializableSupplier) predefinito));
+        return this;
+    }
+
+    /** Scheda aperta di un {@link TabSheet}: una chiave per scheda, nell'ordine; la prima non compare. */
+    public FiltriIndirizzo schede(String nome, TabSheet schede, String... chiavi) {
+        filtri.add(new FiltroSchede(nome, schede, List.of(chiavi)));
+        schede.addSelectedChangeListener(e -> cambiato());
         return this;
     }
 
@@ -148,10 +214,8 @@ public class FiltriIndirizzo implements Serializable {
     /** Parametri dei filtri attuali (quelli al default non compaiono). */
     public QueryParameters parametri() {
         Map<String, List<String>> parametri = new LinkedHashMap<>();
-        for (Filtro<?> filtro : filtri) {
-            if (!filtro.alDefault()) {
-                parametri.put(filtro.nome(), List.of(filtro.valore()));
-            }
+        for (Filtro filtro : filtri) {
+            filtro.parametro().ifPresent(valore -> parametri.put(filtro.nome(), List.of(valore)));
         }
         return new QueryParameters(parametri);
     }

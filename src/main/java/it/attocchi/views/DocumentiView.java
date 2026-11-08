@@ -24,6 +24,8 @@ import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializablePredicate;
 import com.vaadin.flow.function.SerializableSupplier;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -72,7 +74,7 @@ import java.util.stream.Stream;
 @PageTitle("Documenti")
 @Menu(title = "Documenti", order = 42, icon = "vaadin:file-text-o")
 @RolesAllowed({"ADMIN", "SEGRETERIA", "GENITORE", "ALLIEVO", "INSEGNANTE"})
-public class DocumentiView extends VerticalLayout {
+public class DocumentiView extends VerticalLayout implements BeforeEnterObserver {
 
     /** Percorso della vista, usato da {@code MainLayout} per nasconderla all'allievo con genitore. */
     public static final String PERCORSO = "documenti";
@@ -109,6 +111,9 @@ public class DocumentiView extends VerticalLayout {
     private GridListDataView<DocumentoIscrizione> righeIscrizioni;
     private GridListDataView<DocumentoRiepilogo> righeRiepiloghi;
     private boolean primaApertura = true;
+    /** Anni dei documenti del tipo scelto, dal più recente ({@link #annoPredefinito()}). */
+    private List<String> anniDeiDati = List.of();
+    private final FiltriIndirizzo filtriIndirizzo = new FiltriIndirizzo(DocumentiView.class);
     private final CronologiaDocumentiService cronologiaDocumentiService;
     private final EmailService emailService;
 
@@ -180,6 +185,26 @@ public class DocumentiView extends VerticalLayout {
         gridRiepiloghi.addClassNames("grow");
         gridAttestazioni.addClassNames("grow");
         aggiorna();
+        filtriIndirizzo.enumerato("tipo", tipo, TipoDocumento.class)
+            .voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a).predefinito(this::annoPredefinito)
+            .voce("corso", filtroCorso, c -> c.getId().toString())
+            .testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
+    }
+
+    /** Tipo, anno, corso e ricerca dall'indirizzo ({@code ?tipo=ricevuta&anno=…&corso=ID&cerca=…}), solo per lo staff. */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtriIndirizzo.leggi(event.getLocation().getQueryParameters());
+    }
+
+    /**
+     * Anno proposto per il tipo scelto: quello corrente (scolastico, o solare per le attestazioni) se ha documenti,
+     * altrimenti il più recente con documenti.
+     */
+    private String annoPredefinito() {
+        String corrente = tipo.getValue() == TipoDocumento.ATTESTAZIONE
+            ? String.valueOf(LocalDate.now().getYear()) : AnnoScolastico.di(LocalDate.now());
+        return anniDeiDati.contains(corrente) ? corrente : anniDeiDati.isEmpty() ? null : anniDeiDati.getFirst();
     }
 
     /**
@@ -620,7 +645,7 @@ public class DocumentiView extends VerticalLayout {
             anni = iscrizioni.stream().map(d -> d.iscrizione().getCorso().getAnnoScolastico());
         }
         String annoScelto = filtroAnno.getValue();
-        List<String> anniDeiDati = anni.filter(Objects::nonNull).distinct().sorted(Comparator.reverseOrder()).toList();
+        anniDeiDati = anni.filter(Objects::nonNull).distinct().sorted(Comparator.reverseOrder()).toList();
         // Anni scolastici: anche quelli non attivi dell'elenco (archivio); attestazioni: anni solari dei pagamenti
         AnnoScolasticoService annoScolasticoService = VaadinService.getCurrent().getInstantiator()
             .getOrCreate(AnnoScolasticoService.class);
@@ -631,8 +656,7 @@ public class DocumentiView extends VerticalLayout {
         // Alla prima apertura l'anno corrente se ha documenti (o il più recente con documenti), poi quello scelto
         if (primaApertura) {
             primaApertura = false;
-            String corrente = AnnoScolastico.di(LocalDate.now());
-            filtroAnno.setValue(anniDeiDati.contains(corrente) ? corrente : anniDeiDati.isEmpty() ? null : anniDeiDati.getFirst());
+            filtroAnno.setValue(annoPredefinito());
         } else {
             filtroAnno.setValue(annoScelto != null && elencoAnni.contains(annoScelto) ? annoScelto : null);
         }

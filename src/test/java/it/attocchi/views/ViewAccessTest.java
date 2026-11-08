@@ -4814,6 +4814,51 @@ class ViewAccessTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("admin")
+    @SuppressWarnings("unchecked")
+    void altriElenchi_filtriDallIndirizzo() {
+        // Corsi, e "Torna ai corsi" con gli stessi filtri e il corso evidenziato
+        navigate("corsi?stato=tutti&tipo=servizi&anno=tutti&non-pubblicati=si&cerca=pul", CorsiView.class);
+        assertEquals(CorsiView.FiltroStato.TUTTI, ((Schede<CorsiView.FiltroStato>) find(Schede.class).single()).getValue());
+        assertEquals(CorsiView.FiltroTipo.SERVIZI, find(Select.class).withAriaLabel("Filtra per tipo").single().getValue());
+        assertNull(filtro("Filtra per anno scolastico").getValue());
+        assertTrue(find(Checkbox.class).withLabel("Solo non pubblicati").single().getValue());
+        assertEquals("pul", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        navigate("corsi?cerca=pianoforte", CorsiView.class);
+        Corso pianoforte = corsoService.findAllAttivi().stream().filter(c -> c.getNome().equals("Pianoforte")).findFirst().orElseThrow();
+        navigate("corsi/" + pianoforte.getId(), CorsoView.class);
+        test(find(Button.class).withText("Torna ai corsi").single()).click();
+        assertInstanceOf(CorsiView.class, getCurrentView());
+        assertEquals("pianoforte", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        assertEquals(Set.of(pianoforte), ((Grid<Corso>) find(Grid.class).single()).getSelectedItems());
+
+        navigate("riepilogo-iscritti?corsi=tutti&anno=2025/2026&cerca=rossi", RiepilogoIscrittiView.class);
+        assertEquals(CorsiView.FiltroStato.TUTTI, ((Schede<CorsiView.FiltroStato>) find(Schede.class).single()).getValue());
+        assertEquals("2025/2026", this.<String>filtro("Filtra per anno scolastico").getValue());
+        assertEquals("rossi", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+
+        // Documenti: l'anno di default dipende dal tipo (anni solari per le attestazioni)
+        navigate("documenti?tipo=ricevuta&anno=tutti&cerca=greco", DocumentiView.class);
+        assertEquals(TipoDocumento.RICEVUTA, ((Schede<TipoDocumento>) find(Schede.class).single()).getValue());
+        assertNull(filtro("Filtra per anno scolastico").getValue());
+        assertEquals("greco", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+        navigate("documenti?tipo=attestazione", DocumentiView.class);
+        String anno = this.<String>filtro("Filtra per anno scolastico").getValue();
+        assertTrue(anno == null || anno.matches("\\d{4}"), anno);
+
+        navigate("email-inviate?scheda=aperture&tipo=ricevuta&cerca=x", EmailInviateView.class);
+        assertEquals(1, find(TabSheet.class).single().getSelectedIndex());
+        assertEquals(TipoDocumento.RICEVUTA, find(Select.class).withAriaLabel("Filtra per tipo").single().getValue());
+    }
+
+    @Test
+    @WithUserDetails("insegnante1")
+    void mieiAllievi_ricercaDallIndirizzo() {
+        navigate("miei-allievi?cerca=canto", MieiAllieviView.class);
+        assertEquals("canto", find(TextField.class).withPlaceholder("Cerca").single().getValue());
+    }
+
+    @Test
     @WithUserDetails("insegnante1")
     void mieiRimborsi_annoDallIndirizzo() {
         navigate("miei-rimborsi?anno=2025/2026", MieiRimborsiView.class);

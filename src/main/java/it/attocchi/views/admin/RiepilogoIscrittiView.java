@@ -16,6 +16,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -28,6 +30,7 @@ import it.attocchi.service.PagamentoService.RigaPagamento;
 import it.attocchi.service.PagamentoService.Situazione;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
 import it.attocchi.views.Schede;
@@ -57,7 +60,7 @@ import java.util.function.Function;
 @PageTitle("Iscritti")
 @Menu(title = "Iscritti", order = 10.6, icon = "vaadin:table")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
-public class RiepilogoIscrittiView extends VerticalLayout {
+public class RiepilogoIscrittiView extends VerticalLayout implements BeforeEnterObserver {
 
     /** Gruppo del corso con i suoi iscritti mostrati; {@code gruppo} null = gli iscritti senza gruppo. */
     public record Gruppo(GruppoCorso gruppo, List<RigaPagamento> iscritti) {
@@ -97,6 +100,7 @@ public class RiepilogoIscrittiView extends VerticalLayout {
         List.of(FiltroStato.values()), FiltroStato::getEtichetta, f -> "Corsi: " + f.getEtichetta());
     private final ComboBox<String> filtroAnno;
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtriIndirizzo = new FiltriIndirizzo(RiepilogoIscrittiView.class);
     private final List<Voce> corsiMostrati = new ArrayList<>();
     /** Righe sotto ogni corso e gruppo: tutte, o con la ricerca solo quelle che corrispondono. */
     private final Map<Voce, List<Voce>> figli = new HashMap<>();
@@ -148,6 +152,9 @@ public class RiepilogoIscrittiView extends VerticalLayout {
 
         add(filtroCorsi, filtri, grid);
         grid.addClassNames("grow");
+        filtriIndirizzo.enumerato("corsi", filtroCorsi, FiltroStato.class)
+            .voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a)
+            .testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
         applicaFiltri();
     }
 
@@ -375,5 +382,11 @@ public class RiepilogoIscrittiView extends VerticalLayout {
 
     private static BigDecimal somma(List<IscrittiCorso> corsi, Function<IscrittiCorso, BigDecimal> importo) {
         return corsi.stream().map(importo).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Filtri dall'indirizzo ({@code ?corsi=…&anno=…&cerca=…}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtriIndirizzo.leggi(event.getLocation().getQueryParameters());
     }
 }

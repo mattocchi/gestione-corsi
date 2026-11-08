@@ -14,6 +14,8 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.function.SerializablePredicate;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -24,6 +26,7 @@ import it.attocchi.service.CorsoService;
 import it.attocchi.service.AnnoScolasticoService;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.RicercaRapida;
 import it.attocchi.views.Schede;
@@ -38,7 +41,7 @@ import java.util.Map;
 @PageTitle("Corsi")
 @Menu(title = "Corsi", order = 10, icon = "vaadin:music")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
-public class CorsiView extends VerticalLayout {
+public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
 
     /** Filtro della griglia per stato del corso. */
     public enum FiltroStato {
@@ -98,6 +101,7 @@ public class CorsiView extends VerticalLayout {
     private final ComboBox<String> filtroAnno = new ComboBox<>();
     private final Checkbox soloNonPubblicati = new Checkbox("Solo non pubblicati");
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(CorsiView.class);
     private GridListDataView<Corso> corsi;
     private List<Corso> tutti = List.of();
     private Map<Long, Long> gruppiPerCorso = Map.of();
@@ -136,6 +140,11 @@ public class CorsiView extends VerticalLayout {
         grid.addClassNames("grow");
 
         updateGrid();
+        filtri.enumerato(ViewSupport.PARAMETRO_STATO, filtroStato, FiltroStato.class)
+            .enumerato("tipo", filtroTipo, FiltroTipo.class)
+            .voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, a -> a)
+            .casella("non-pubblicati", soloNonPubblicati)
+            .testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
     }
 
     private void configureGrid() {
@@ -251,5 +260,11 @@ public class CorsiView extends VerticalLayout {
                 corso.getAnnoScolastico(), corso.getNomiInsegnanti(), corso.getDescrizione(), corso.getNomeLuogo())));
             ricerca.mostraConteggio(corsi.getItemCount(), (int) tutti.stream().filter(statoEAnno).count());
         }
+    }
+
+    /** Filtri dall'indirizzo ({@code ?stato=…&tipo=…&anno=…&non-pubblicati=si&cerca=…}); {@code &ultima=ID} evidenzia il corso. */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters(), grid, Corso::getId, true);
     }
 }

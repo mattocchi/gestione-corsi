@@ -13,6 +13,8 @@ import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -23,6 +25,7 @@ import it.attocchi.security.SecurityService;
 import it.attocchi.service.CronologiaDocumentiService;
 import it.attocchi.service.EmailService;
 import it.attocchi.views.Formati;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -39,7 +42,7 @@ import java.util.Optional;
 @PageTitle("Cronologia")
 @Menu(title = "Cronologia", order = 10.8, icon = "vaadin:envelopes")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
-public class EmailInviateView extends VerticalLayout {
+public class EmailInviateView extends VerticalLayout implements BeforeEnterObserver {
 
     private final GrigliaInvii grid = new GrigliaInvii(true);
     private final Select<TipoDocumento> filtroTipo = new Select<>();
@@ -49,6 +52,8 @@ public class EmailInviateView extends VerticalLayout {
     private final CronologiaDocumentiService cronologiaDocumentiService;
     private final String username;
     private GridListDataView<AperturaDocumento> aperture;
+
+    private final FiltriIndirizzo filtriIndirizzo = new FiltriIndirizzo(EmailInviateView.class);
 
     public EmailInviateView(EmailService emailService, CronologiaDocumentiService cronologiaDocumentiService,
                             SecurityService securityService) {
@@ -89,6 +94,11 @@ public class EmailInviateView extends VerticalLayout {
         grid.addClassNames("h-full");
         gridAperture.addClassNames("h-full");
         add(filtri, schede);
+        filtriIndirizzo.schede("scheda", schede, "email", "aperture")
+            .aggiungi("tipo", filtroTipo, t -> t.name().toLowerCase(Locale.ROOT).replace('_', '-'),
+                t -> java.util.Arrays.stream(TipoDocumento.values())
+                    .filter(v -> v.name().equalsIgnoreCase(t.replace('-', '_'))).findFirst())
+            .testo(ViewSupport.PARAMETRO_CERCA, cerca);
     }
 
     private void aggiornaAperture() {
@@ -129,5 +139,11 @@ public class EmailInviateView extends VerticalLayout {
 
     private static boolean contiene(String valore, String testo) {
         return valore != null && valore.toLowerCase(Locale.ITALIAN).contains(testo);
+    }
+
+    /** Scheda e filtri dall'indirizzo ({@code ?scheda=aperture&tipo=…&cerca=…}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtriIndirizzo.leggi(event.getLocation().getQueryParameters());
     }
 }

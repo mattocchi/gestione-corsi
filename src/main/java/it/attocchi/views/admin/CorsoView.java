@@ -27,6 +27,7 @@ import it.attocchi.service.CorsoService;
 import it.attocchi.service.InsegnanteService;
 import it.attocchi.service.LuogoService;
 import it.attocchi.service.PagamentoService;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.Schede;
 import it.attocchi.views.TipoCorsoUI;
@@ -98,7 +99,7 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
         this.puoEliminare = securityService.hasRole("ADMIN");
 
         Button indietro = new Button("Torna ai corsi", VaadinIcon.ARROW_LEFT.create(),
-            e -> UI.getCurrent().navigate(CorsiView.class));
+            e -> FiltriIndirizzo.torna(CorsiView.class, corso != null ? corso.getId() : null));
         indietro.addThemeVariants(ButtonVariant.TERTIARY);
         indietro.addClassNames("self-start");
         titolo.addClassNames("m-0 text-(length:--aura-font-size-xl)");
@@ -246,7 +247,7 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
                 corsoService.delete(corso);
                 Notification.show("Corso eliminato");
                 form = null;
-                UI.getCurrent().navigate(CorsiView.class);
+                FiltriIndirizzo.torna(CorsiView.class, null);
             } catch (RuntimeException ex) {
                 Notification.show("Impossibile eliminare il corso: " + ex.getMessage());
             }

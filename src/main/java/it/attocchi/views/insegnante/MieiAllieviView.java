@@ -8,6 +8,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.function.SerializablePredicate;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -19,6 +21,7 @@ import it.attocchi.service.MieiAllieviService;
 import it.attocchi.service.MieiAllieviService.AllievoDelCorso;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
+import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.PresenzeAllievoDialog;
 import it.attocchi.views.RicercaRapida;
@@ -40,7 +43,7 @@ import java.util.stream.Collectors;
 @PageTitle("I miei allievi")
 @Menu(title = "I miei allievi", order = 20.5, icon = "vaadin:academy-cap")
 @RolesAllowed("INSEGNANTE")
-public class MieiAllieviView extends VerticalLayout {
+public class MieiAllieviView extends VerticalLayout implements BeforeEnterObserver {
 
     private final MieiAllieviService mieiAllieviService;
     private final CorsoService corsoService;
@@ -48,6 +51,7 @@ public class MieiAllieviView extends VerticalLayout {
     private final Grid<AllievoDelCorso> grid = new Grid<>();
     private final ComboBox<Corso> filtroCorso = new ComboBox<>();
     private final RicercaRapida ricerca = new RicercaRapida();
+    private final FiltriIndirizzo filtri = new FiltriIndirizzo(MieiAllieviView.class);
     private List<AllievoDelCorso> tutti = List.of();
     private GridListDataView<AllievoDelCorso> righe;
     private PresenzeAllievoDialog aperto;
@@ -97,6 +101,8 @@ public class MieiAllieviView extends VerticalLayout {
         add(barra, grid);
         grid.addClassNames("grow");
         updateGrid();
+        filtri.voce("corso", filtroCorso, c -> c.getId().toString())
+            .testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
     }
 
     private static Iscrizione allievo(AllievoDelCorso riga) {
@@ -152,5 +158,11 @@ public class MieiAllieviView extends VerticalLayout {
         righe.setFilter(a -> delCorso.test(a) && ricerca.corrisponde(RicercaRapida.testo(
             a.iscrizione().getAllievo().getNomeCompleto(), a.iscrizione().getCorso().getNome(), giorniOGruppo(a))));
         ricerca.mostraConteggio(righe.getItemCount(), (int) tutti.stream().filter(delCorso).count());
+    }
+
+    /** Filtri dall'indirizzo ({@code ?corso=ID&cerca=…}). */
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        filtri.leggi(event.getLocation().getQueryParameters());
     }
 }

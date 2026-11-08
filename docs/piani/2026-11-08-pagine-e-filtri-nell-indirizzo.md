@@ -47,7 +47,7 @@ da cui si aprono tengono i filtri nell'indirizzo, così "Torna" e il refresh rit
 | 2.1 | Filtri nell'indirizzo: Rimborsi, I miei rimborsi | viste, test | test | F-2026-11-08/PAGINE.1 (parte) | [x] |
 | 2.2 | Filtri nell'indirizzo: Pagamenti (staff e genitore) | `ElencoPagamenti`, viste, test | test | parte | [x] anche Pagamenti dell'allievo adulto |
 | 2.3 | Filtri nell'indirizzo: Allievi, Genitori, Insegnanti, Utenti | viste, test | test | parte | [x] |
-| 2.4 | Filtri nell'indirizzo: Corsi, Iscritti, Documenti, Cronologia, I miei allievi | viste, test | test | parte | [ ] |
+| 2.4 | Filtri nell'indirizzo: Corsi, Iscritti, Documenti, Cronologia, I miei allievi | viste, test | test | parte | [x] anche "Torna ai corsi" della pagina del corso |
 | 3.1 | Pagina Rimborsi e Bilancio dell'insegnante (`rimborsi/<id>?anno=…&scheda=bilancio`), al posto dei due popup | `admin/RimborsiInsegnanteView`, `RimborsiView`, test | test | parte | [ ] |
 | 3.2 | Pagina Quota e pagamenti (`pagamenti/<corso>/<allievo>`, `?da=corso`) da Pagamenti e Iscritti del corso | `admin/QuotaPagamentiView`, `ElencoPagamenti`, `PartecipantiCorso`, test | test | parte | [ ] |
 | 3.3 | Pagina della scheda Allievo (`allievi/<id>`, `allievi/nuovo`), vecchio `allievi?id=` inoltrato | `admin/AllievoView`, `AllieviView`, `SchedaCollegata`, test | test | parte | [ ] |
