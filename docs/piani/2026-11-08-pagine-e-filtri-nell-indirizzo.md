@@ -54,11 +54,23 @@ da cui si aprono tengono i filtri nell'indirizzo, così "Torna" e il refresh rit
 | 3.4 | Pagina della scheda Genitore (`genitori/<id>`, `genitori/nuovo`) | `admin/GenitoreView`, `GenitoriView`, test | test | parte | [x] con 3.3 |
 | 3.5 | Pagina della scheda Insegnante (`insegnanti/<id>`, `insegnanti/nuovo`) | `admin/InsegnanteView`, `InsegnantiView`, test | test | parte | [x] |
 | 3.6 | Pagina della scheda Utente (`utenti/<id>`, `utenti/nuovo`) | `admin/UtenteView`, `UtentiView`, test | test | F-2026-11-08/PAGINE.1 | [x] |
-| 4 | Guide, CLAUDE.md, Registro | guida, `CLAUDE.md`, piano | test completi | — | [ ] |
+| 4 | Guide, CLAUDE.md, Registro | guida, `CLAUDE.md`, piano | test completi | — | [x] |
 
 ## Fuori ambito
 
 - Lettera di incarico, popup delle famiglie e degli insegnanti, moduli piccoli (vedi Decisioni).
 
 ## Registro
+
+- `views/FiltriIndirizzo` estratto da Lezioni (passo 1) e poi esteso durante l'esecuzione: default calcolato
+  (`predefinito`, per l'anno di Documenti che dipende dal tipo), schede di un `TabSheet` (Cronologia), un valore vero
+  vince su `tutti` (la scheda "Tutti" dei corsi), valore vuoto `null` gestito.
+- Passi 3.3 e 3.4 in un solo commit: le schede di Allievo e Genitore si collegano a vicenda. Base comune
+  `admin/PaginaScheda` per le quattro schede persone.
+- Correzione emersa: con un id inesistente Allievo e Utente aprivano una scheda nuova vuota; ora tornano all'elenco.
+- Test adeguati: i dialog diventati pagine si cercano con `find(XxxView.class)`, dopo Salva/Torna l'elenco è una vista
+  nuova; nuovi test per i filtri di ogni elenco e per i ritorni con la riga evidenziata.
+- `./mvnw test`: 399 test, nessun errore.
+- Verifica nel browser non eseguita (l'estensione Chrome non accedeva alla scheda nella sessione precedente): da
+  provare a mano, soprattutto da smartphone, le pagine Rimborsi, Quota e pagamenti e le schede persone.
 

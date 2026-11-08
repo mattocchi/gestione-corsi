@@ -1,5 +1,7 @@
 Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segnate *(solo admin)* la segreteria non le vede.
 
+Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando, o tornando da una scheda con *Torna …*, ritrovi gli stessi filtri e la riga su cui avevi lavorato evidenziata.
+
 ## Home e Calendario
 
 **[Home](.)** riassume corsi, persone ed economia dei corsi attivi. Ogni riquadro apre la pagina collegata: per esempio "Senza pagamenti" apre Pagamenti sulla scheda *Da pagare*.
@@ -30,20 +32,21 @@ Guida per **admin e segreteria**. Le voci seguono i gruppi del menu; quelle segn
 **[Allievi](allievi)**, **[Genitori](genitori)**, **[Insegnanti](insegnanti)**: le schede delle persone.
 - Dati anagrafici, contatti e, per i documenti fiscali, codice fiscale e intestatario. Il badge "Dati mancanti" segnala cosa serve per conferme e ricevute.
 - *Invita ad accedere*: manda il link per scegliere la password a chi non è mai entrato.
+- *Modifica* (matita) e *Nuovo* aprono la scheda della persona in una pagina; *Salva* torna all'elenco. Se esci con dati non salvati, l'app chiede conferma.
 - Dalla scheda di un allievo apri quella del genitore, e viceversa.
 
 **[Utenti](utenti)** *(solo admin)*: account e ruoli.
-- Attiva o disattiva gli accessi; con il filtro "Solo incongruenze" e *Crea schede mancanti* sistemi ruoli e schede.
+- Attiva o disattiva gli accessi (nella scheda dell'utente, una pagina come quelle delle persone); con il filtro "Solo incongruenze" e *Crea schede mancanti* sistemi ruoli e schede.
 - *Invita selezionati*, *Reimposta accesso*, *Allinea username*.
 
 ## Economia
 
 **[Pagamenti](pagamenti)**: quote e pagamenti di tutti i partecipanti, per stato del pagamento (schede) e per corso, allievo, genitore e anno.
 - *Cerca* (già pronto per scrivere all'apertura, da computer) trova le righe per nome dell'allievo o del genitore, corso, anno o gruppo, anche con più parole (es. "rossi piano"); si combina con le schede e i filtri.
-- *Aggiungi pagamento* (icona +) registra una rata; *Quota e pagamenti* (icona €) sceglie *Quota piena*, *Pre-iscrizione* (il prezzo del corso, se c'è) o *Personalizzata* con importo e motivo. Con la personalizzata spunta *Aveva diritto alla pre-iscrizione* per chi l'ha fatta (già spuntata se prima aveva la pre-iscrizione). Conferma e ricevuta riportano lo sconto con "pre-iscrizione" o il motivo (e "Pre-iscrizione effettuata entro i termini" se spuntata); con la quota piena nessuna riga in più.
+- *Aggiungi pagamento* (icona +) registra una rata; *Quota e pagamenti* (icona €, una pagina con quota, rate ed email inviate; *Torna* riporta all'elenco o agli *Iscritti* del corso da cui l'hai aperta) sceglie *Quota piena*, *Pre-iscrizione* (il prezzo del corso, se c'è) o *Personalizzata* con importo e motivo. Con la personalizzata spunta *Aveva diritto alla pre-iscrizione* per chi l'ha fatta (già spuntata se prima aveva la pre-iscrizione). Conferma e ricevuta riportano lo sconto con "pre-iscrizione" o il motivo (e "Pre-iscrizione effettuata entro i termini" se spuntata); con la quota piena nessuna riga in più.
 - La colonna *Pre-iscrizione* e il filtro *Solo pre-iscritti* mostrano chi ha fatto la pre-iscrizione, anche con una quota personalizzata; in *Iscritti* il numero per corso.
 
-**[Rimborsi](rimborsi)**: per ogni insegnante i rimborsi del mese, le lezioni svolte e il *Bilancio* dell'anno scolastico.
+**[Rimborsi](rimborsi)**: per ogni insegnante i rimborsi del mese, le lezioni svolte e il *Bilancio* dell'anno scolastico, in una pagina con le schede *Rimborsi* e *Bilancio* (icone € e grafico).
 
 ## Documenti
 
