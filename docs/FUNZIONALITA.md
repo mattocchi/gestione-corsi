@@ -614,3 +614,4 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### BILANCIO
 
 * [ ] il costo insegnanti può essere un costo orario o un una tantum forfettario. in entrambi i casi consideralo come un possibile rimborso e quindi impatta sia il bilancio del singolo corso sia il bilancio totale
+  _(sospesa 2026-11-10: annullata per il momento su richiesta dell'utente, nessuna modifica fatta; da riprendere chiarendo come ripartire il forfait sui corsi)_
