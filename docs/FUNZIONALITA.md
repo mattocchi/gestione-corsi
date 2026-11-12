@@ -621,7 +621,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### REGISTRO
 
 * [ ] per gli insegnanti metti come predefinita la visualizzazione "tocco sul nome", nascondi quella compatta (che non è chiara) e lascia come opzionale quella attuale
+  _Chiarimento 2026-11-12: vale per tutti i ruoli (insegnanti, admin, segreteria): nel registro le schede sono "Tocco sul nome" (predefinita) e "Attuale", "Compatta" non c'è più. Le scelte già ricordate sui dispositivi si azzerano una volta: tutti ripartono da "Tocco sul nome"._
 
 ### GENITORI
 
 * [ ] nella sezione Genitore aggiungi il riepilogo di quanti corsi, e totale spesa prevista, in modo da avere un prospetto li chiaro per ogni famglia (genitore) che importo totale e quanti corsi hanno iscritto gli allievi
+  _Chiarimento 2026-11-12: nell'elenco Genitori colonne "Corsi", "Spesa prevista", "Pagato" e "Residuo" (anche nella card da smartphone, con i totali in fondo) e nella pagina del genitore un riquadro con il riepilogo e il dettaglio per figlio. Contano le iscrizioni dei figli ai corsi attivi (anche non pubblicati): "Corsi" è il numero di iscrizioni (due figli nello stesso corso contano 2), la spesa prevista è la somma delle quote dovute, opzioni e varianti comprese._
