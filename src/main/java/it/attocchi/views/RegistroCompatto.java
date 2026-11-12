@@ -21,35 +21,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Elenco delle presenze di una lezione in forma compatta per lo smartphone (prototipo, {@link VistaRegistro}): una
- * riga per allievo, salvata subito come nel registro normale.
- * <ul>
- *   <li>{@link VistaRegistro#COMPATTA}: nome e i tre pulsanti dello stato ({@link StatoPresenzaToggle#compatto()});</li>
- *   <li>{@link VistaRegistro#TOCCO}: un tocco sul nome fa passare lo stato Presente → Giustificata → Ingiustificata,
- *   con il riepilogo "N presenti · N assenti" in alto.</li>
- * </ul>
- * In entrambe la nota dell'allievo si scrive dall'icona a destra (piena se c'è già una nota).
+ * Elenco delle presenze di una lezione nella vista {@link VistaRegistro#TOCCO}: una riga per allievo, un tocco sul
+ * nome fa passare lo stato Presente → Giustificata → Ingiustificata (salvato subito come nel registro normale), con il
+ * riepilogo "N presenti · N assenti" in alto. La nota dell'allievo si scrive dall'icona a destra (piena se c'è già una
+ * nota).
  */
 public class RegistroCompatto extends Div {
 
     private final PresenzaService presenzaService;
-    private final boolean tocco;
     private final Map<Presenza, Div> righe = new LinkedHashMap<>();
     private final Span riepilogo = new Span();
 
-    public RegistroCompatto(List<Presenza> presenze, VistaRegistro vista, PresenzaService presenzaService) {
+    public RegistroCompatto(List<Presenza> presenze, PresenzaService presenzaService) {
         this.presenzaService = presenzaService;
-        this.tocco = vista == VistaRegistro.TOCCO;
         addClassNames("flex flex-col w-full");
-        if (tocco) {
-            riepilogo.addClassNames(Stili.TESTO_SECONDARIO, "pb-1");
-            add(riepilogo);
-            Span aiuto = new Span("Tocca il nome per cambiare lo stato");
-            aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s) pb-1");
-            add(aiuto);
-        }
+        riepilogo.addClassNames(Stili.TESTO_SECONDARIO, "pb-1");
+        add(riepilogo);
+        Span aiuto = new Span("Tocca il nome per cambiare lo stato");
+        aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s) pb-1");
+        add(aiuto);
         for (Presenza presenza : presenze) {
-            Div riga = tocco ? rigaTocco(presenza) : rigaCompatta(presenza);
+            Div riga = rigaTocco(presenza);
             riga.addClassNames("flex items-center gap-2 py-1 min-h-11 border-b border-(--vaadin-border-color-secondary)");
             righe.put(presenza, riga);
             add(riga);
@@ -60,14 +52,6 @@ public class RegistroCompatto extends Div {
     /** Mostra solo le righe che soddisfano il filtro (schede dei gruppi). */
     public void filtra(SerializablePredicate<Presenza> filtro) {
         righe.forEach((presenza, riga) -> riga.setVisible(filtro.test(presenza)));
-    }
-
-    private Div rigaCompatta(Presenza presenza) {
-        Span nome = nome(presenza);
-        StatoPresenzaToggle stato = StatoPresenzaToggle.compatto();
-        stato.setValue(presenza.getStato());
-        stato.addValueChangeListener(e -> salva(presenza, p -> p.setStato(e.getValue())));
-        return new Div(nome, pulsanteNota(presenza), stato);
     }
 
     private Div rigaTocco(Presenza presenza) {

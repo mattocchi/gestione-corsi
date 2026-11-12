@@ -135,6 +135,7 @@ import it.attocchi.views.genitore.FigliView;
 import it.attocchi.views.genitore.PagamentiFigliView;
 import it.attocchi.views.allievo.MieiCorsiView;
 import it.attocchi.views.allievo.MieiPagamentiView;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -187,6 +188,20 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
     /** Colonna delle azioni in Gestione Corsi (desktop). */
     private static final int AZIONI_CORSO = 11;
+
+    /**
+     * I test del registro sono scritti sulla vista Attuale (sezioni e griglia in pagina): la si sceglie per la
+     * sessione, come la ricorderebbe il dispositivo; i test della vista Tocco sul nome (predefinita) la tolgono con
+     * {@link #vistaRegistroPredefinita()}.
+     */
+    @BeforeEach
+    void vistaRegistroAttuale() {
+        VaadinSession.getCurrent().setAttribute(VistaRegistro.CHIAVE, VistaRegistro.ATTUALE);
+    }
+
+    private static void vistaRegistroPredefinita() {
+        VaadinSession.getCurrent().setAttribute(VistaRegistro.CHIAVE, null);
+    }
 
     @Autowired
     private PresenzaService presenzaService;
@@ -5119,7 +5134,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("insegnante1")
     @SuppressWarnings("unchecked")
-    void insegnante_registroCompatto_statoNotaEMenuAltro() {
+    void insegnante_registroTocco_predefinitoConNotaEMenuAltro() {
+        vistaRegistroPredefinita();
         apriLezioni();
         var grid = test((Grid<Lezione>) find(Grid.class).single());
         Lezione lezione = grid.getRow(0);
@@ -5127,18 +5143,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
         Presenza prima = lezioneService.presenzeInOrdine(lezione.getId()).getFirst();
         String nome = prima.getAllievo().getNomeCompleto();
         test(pulsante(grid.getCellComponent(0, 6), "Gestisci Presenze")).click();
-        // La vista dalle schede in fondo alla pagina (di default Attuale)
-        assertEquals(VistaRegistro.ATTUALE, schedeVista().getValue());
-        schedeVista().setValue(VistaRegistro.COMPATTA);
+        // Di default "Tocco sul nome"; le schede sono solo Tocco sul nome e Attuale (la vista Compatta non c'è più)
+        assertEquals(VistaRegistro.TOCCO, schedeVista().getValue());
+        assertEquals(List.of(VistaRegistro.TOCCO, VistaRegistro.ATTUALE), List.of(VistaRegistro.values()));
         try {
             RegistroCompatto registro = find(RegistroCompatto.class).single();
-            // Nessuna card né campo note: una riga con i tre pulsanti dello stato
+            // Nessuna card né campo note: una riga per allievo
             assertTrue(find(Card.class).from(registro).all().isEmpty());
             assertTrue(find(TextField.class).from(registro).all().isEmpty());
-            Button giustificata = find(Button.class).from(registro).all().stream()
-                .filter(b -> "Assente giustificata".equals(b.getElement().getAttribute("aria-label"))).findFirst().orElseThrow();
-            test(giustificata).click();
-            assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
 
             test(find(Button.class).from(registro).all().stream()
                 .filter(b -> ("Nota per " + nome).equals(b.getElement().getAttribute("aria-label"))).findFirst().orElseThrow()).click();

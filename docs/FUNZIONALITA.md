@@ -620,7 +620,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### REGISTRO
 
-* [ ] per gli insegnanti metti come predefinita la visualizzazione "tocco sul nome", nascondi quella compatta (che non è chiara) e lascia come opzionale quella attuale
+* [x] per gli insegnanti metti come predefinita la visualizzazione "tocco sul nome", nascondi quella compatta (che non è chiara) e lascia come opzionale quella attuale _(completata 2026-11-12)_
   _Chiarimento 2026-11-12: vale per tutti i ruoli (insegnanti, admin, segreteria): nel registro le schede sono "Tocco sul nome" (predefinita) e "Attuale", "Compatta" non c'è più. Le scelte già ricordate sui dispositivi si azzerano una volta: tutti ripartono da "Tocco sul nome"._
 
 ### GENITORI

@@ -61,7 +61,7 @@ import java.util.stream.Collectors;
 /**
  * Registro di una lezione (Gestisci presenze) come pagina intera, per l'insegnante del corso, admin e segreteria
  * ({@link LezioneService#perRegistro}): intestazione con "Torna alle lezioni", il registro che scorre e in fondo una
- * barra sempre visibile con le schede della vista ({@link VistaRegistro}: Attuale | Compatta | Tocco sul nome,
+ * barra sempre visibile con le schede della vista ({@link VistaRegistro}: Tocco sul nome | Attuale,
  * ricordata sul dispositivo) e i pulsanti della lezione. Dopo Segna completata, Non effettuata, Cambia data o Elimina
  * si torna all'elenco delle lezioni. Indirizzo {@code presenze/<id>}, con {@code ?gruppo=<id>|senza|tutti} per aprire
  * la scheda di un gruppo.
@@ -291,13 +291,13 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
     }
 
     /**
-     * Viste Compatta e Tocco sul nome ({@link RegistroCompatto}): l'elenco degli allievi con le schede dei gruppi; in
+     * Vista Tocco sul nome ({@link RegistroCompatto}): l'elenco degli allievi con le schede dei gruppi; in
      * fondo "Altro" (insegnanti presenti, lezione di prova, luogo e note in dialog, azioni sulla lezione) e
      * "Segna completata".
      */
     private void costruisciCompatto(List<Insegnante> insegnanti, Map<Long, GruppoCorso> gruppi, List<Presenza> presenze,
                                     Div pulsanti) {
-        RegistroCompatto registro = new RegistroCompatto(presenze, schedeVista.getValue(), presenzaService);
+        RegistroCompatto registro = new RegistroCompatto(presenze, presenzaService);
         schedePerGruppo(presenze, gruppi, registro::filtra, schedaAperta, s -> schedaAperta = s).ifPresent(contenuto::add);
         contenuto.add(registro);
 

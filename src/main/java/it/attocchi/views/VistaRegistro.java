@@ -5,16 +5,17 @@ import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.server.VaadinSession;
 
 /**
- * Vista del registro delle presenze (pagina Gestisci presenze, schede in fondo): la scelta è ricordata sul dispositivo
- * ({@code localStorage}, chiave {@value #CHIAVE}) e copiata nella sessione, da cui il registro la legge all'apertura.
- * Prototipo per confrontare le varianti con gli insegnanti; di default {@link #ATTUALE}.
+ * Vista del registro delle presenze (pagina Gestisci presenze, schede in fondo, nell'ordine delle costanti): la scelta
+ * è ricordata sul dispositivo ({@code localStorage}, chiave {@value #CHIAVE}) e copiata nella sessione, da cui il
+ * registro la legge all'apertura. Di default {@link #TOCCO}, per tutti i ruoli. La vista "Compatta" del prototipo è
+ * stata tolta il 12-11-2026 ([F-2026-11-12/REGISTRO.1]); la chiave è cambiata allora, così le scelte salvate prima si
+ * ignorano e tutti ripartono da {@link #TOCCO}.
  */
 public enum VistaRegistro {
-    ATTUALE("Attuale"),
-    COMPATTA("Compatta"),
-    TOCCO("Tocco sul nome");
+    TOCCO("Tocco sul nome"),
+    ATTUALE("Attuale");
 
-    static final String CHIAVE = "vista-registro";
+    static final String CHIAVE = "vista-registro-2";
 
     private final String etichetta;
 
@@ -26,11 +27,11 @@ public enum VistaRegistro {
         return etichetta;
     }
 
-    /** Vista scelta in questa sessione; {@link #ATTUALE} se non ancora scelta (o non ancora letta dal dispositivo). */
+    /** Vista scelta in questa sessione; {@link #TOCCO} se non ancora scelta (o non ancora letta dal dispositivo). */
     public static VistaRegistro corrente() {
         VaadinSession sessione = VaadinSession.getCurrent();
         Object valore = sessione != null ? sessione.getAttribute(CHIAVE) : null;
-        return valore instanceof VistaRegistro vista ? vista : ATTUALE;
+        return valore instanceof VistaRegistro vista ? vista : TOCCO;
     }
 
     /**
