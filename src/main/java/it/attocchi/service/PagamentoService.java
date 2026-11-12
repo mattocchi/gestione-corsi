@@ -203,6 +203,27 @@ public class PagamentoService {
     }
 
     /**
+     * Spesa prevista di una famiglia (o di un suo figlio) sui corsi attivi: numero di iscrizioni (due figli nello
+     * stesso corso contano 2), somma delle quote dovute (opzioni e varianti comprese), del pagato e dei residui delle
+     * singole iscrizioni (un'iscrizione pagata in più non riduce il residuo di un'altra).
+     */
+    public record SpesaFamiglia(int corsi, BigDecimal quota, BigDecimal pagato, BigDecimal residuo) {
+
+        public static final SpesaFamiglia NESSUNA = new SpesaFamiglia(0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+
+        static SpesaFamiglia di(List<RigaPagamento> righe) {
+            return righe.stream().map(RigaPagamento::situazione)
+                .map(s -> new SpesaFamiglia(1, s.quota(), s.pagato(), s.residuo()))
+                .reduce(NESSUNA, SpesaFamiglia::piu);
+        }
+
+        public SpesaFamiglia piu(SpesaFamiglia altra) {
+            return new SpesaFamiglia(corsi + altra.corsi, quota.add(altra.quota), pagato.add(altra.pagato),
+                residuo.add(altra.residuo));
+        }
+    }
+
+    /**
      * Riepilogo della famiglia per un anno scolastico ({@code null} = corsi senza anno): le iscrizioni dei figli
      * del genitore, in ordine di figlio e corso, con i totali.
      */
@@ -394,6 +415,39 @@ public class PagamentoService {
     public Optional<Situazione> situazioneDeiFigli(String usernameGenitore) {
         return somma(righePagamentiDeiFigli(usernameGenitore).stream().filter(riga -> riga.corso().isAttivo())
             .map(RigaPagamento::situazione).toList());
+    }
+
+    /**
+     * Spesa prevista di ogni famiglia (id del genitore) sui corsi attivi, anche non pubblicati (elenco Genitori dello
+     * staff); i genitori senza figli iscritti a corsi attivi non ci sono.
+     */
+    public Map<Long, SpesaFamiglia> spesaFamiglie() {
+        Map<Long, List<RigaPagamento>> perGenitore = new HashMap<>();
+        for (RigaPagamento riga : righe(iscrizioneRepository.findAllWithCorsoAllievoGenitore())) {
+            if (riga.corso().isAttivo() && riga.genitore() != null) {
+                perGenitore.computeIfAbsent(riga.genitore().getId(), id -> new ArrayList<>()).add(riga);
+            }
+        }
+        Map<Long, SpesaFamiglia> spese = new HashMap<>();
+        perGenitore.forEach((id, righe) -> spese.put(id, SpesaFamiglia.di(righe)));
+        return spese;
+    }
+
+    /**
+     * Spesa prevista di ogni figlio del genitore sui corsi attivi, anche non pubblicati (scheda del genitore), in
+     * ordine di nome; i figli senza corsi attivi non ci sono.
+     */
+    public Map<Allievo, SpesaFamiglia> spesaPerFiglio(Long genitoreId) {
+        Map<Allievo, List<RigaPagamento>> perFiglio = new TreeMap<>(
+            Comparator.comparing(Allievo::getNomeCompleto, String.CASE_INSENSITIVE_ORDER).thenComparing(Allievo::getId));
+        for (RigaPagamento riga : righe(iscrizioneRepository.findAllWithCorsoAllievoGenitore())) {
+            if (riga.corso().isAttivo() && riga.genitore() != null && riga.genitore().getId().equals(genitoreId)) {
+                perFiglio.computeIfAbsent(riga.allievo(), a -> new ArrayList<>()).add(riga);
+            }
+        }
+        Map<Allievo, SpesaFamiglia> spese = new LinkedHashMap<>();
+        perFiglio.forEach((figlio, righe) -> spese.put(figlio, SpesaFamiglia.di(righe)));
+        return spese;
     }
 
     /**

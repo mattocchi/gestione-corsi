@@ -88,6 +88,40 @@ class PagamentoServiceTest {
     }
 
     @Test
+    void spesaFamiglie_iscrizioniDeiFigliAiCorsiAttivi() {
+        var righe = pagamentoService.righePagamenti();
+        var spese = pagamentoService.spesaFamiglie();
+        assertFalse(spese.isEmpty());
+        // Un genitore con figli anche in un corso archiviato (Pianoforte 2025/2026, dati demo): non conta
+        assertTrue(righe.stream().anyMatch(r -> !r.corso().isAttivo() && r.genitore() != null));
+        for (var voce : spese.entrySet()) {
+            var attive = righe.stream().filter(r -> r.corso().isAttivo() && r.genitore() != null
+                && r.genitore().getId().equals(voce.getKey())).toList();
+            var spesa = voce.getValue();
+            assertEquals(attive.size(), spesa.corsi());
+            assertEquals(0, attive.stream().map(r -> r.situazione().quota()).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .compareTo(spesa.quota()));
+            assertEquals(0, attive.stream().map(r -> r.situazione().pagato()).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .compareTo(spesa.pagato()));
+            assertEquals(0, attive.stream().map(r -> r.situazione().residuo()).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .compareTo(spesa.residuo()));
+
+            // Per figlio: la somma è la spesa della famiglia, i figli in ordine di nome
+            var perFiglio = pagamentoService.spesaPerFiglio(voce.getKey());
+            assertEquals(spesa, perFiglio.values().stream().reduce(PagamentoService.SpesaFamiglia.NESSUNA,
+                PagamentoService.SpesaFamiglia::piu));
+            var nomi = perFiglio.keySet().stream().map(a -> a.getNomeCompleto()).toList();
+            assertEquals(nomi.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList(), nomi);
+        }
+        // Un genitore senza figli in corsi attivi non c'è
+        assertTrue(righe.stream().filter(r -> r.genitore() != null && !r.corso().isAttivo())
+            .map(r -> r.genitore().getId())
+            .filter(id -> righe.stream().noneMatch(r -> r.corso().isAttivo() && r.genitore() != null
+                && r.genitore().getId().equals(id)))
+            .noneMatch(spese::containsKey));
+    }
+
+    @Test
     void conPagamentiNonSiRimuoveNeSiEliminaNulla() {
         Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
         var allievo = allievoService.findByUsername("allievo_canto4").orElseThrow();
