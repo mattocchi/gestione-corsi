@@ -2,6 +2,8 @@ package it.attocchi.views.admin;
 
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -12,23 +14,28 @@ import it.attocchi.entity.Genitore;
 import it.attocchi.entity.User;
 import it.attocchi.service.AllievoService;
 import it.attocchi.service.GenitoreService;
+import it.attocchi.service.PagamentoService;
+import it.attocchi.service.PagamentoService.SpesaFamiglia;
 import it.attocchi.service.UserService;
 import it.attocchi.views.AnagraficaFields;
+import it.attocchi.views.Formati;
 import it.attocchi.views.IntestazioneFields;
 import it.attocchi.views.MainLayout;
+import it.attocchi.views.Stili;
 import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Scheda di un genitore (admin e segreteria), pagina {@code genitori/<id>} o {@code genitori/nuovo} al posto del
- * vecchio dialog di Genitori: utente e contatti, figli (con i collegamenti alle loro schede), dati anagrafici e
- * intestazione dei documenti fiscali.
+ * vecchio dialog di Genitori: utente e contatti, figli (con i collegamenti alle loro schede e la spesa prevista sui
+ * corsi attivi), dati anagrafici e intestazione dei documenti fiscali.
  */
 @Route(value = "genitori" + PaginaScheda.MODELLO_ID, layout = MainLayout.class)
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
@@ -37,11 +44,14 @@ public class GenitoreView extends PaginaScheda {
     private final GenitoreService genitoreService;
     private final UserService userService;
     private final AllievoService allievoService;
+    private final PagamentoService pagamentoService;
     private Genitore genitore;
 
-    public GenitoreView(GenitoreService genitoreService, UserService userService, AllievoService allievoService) {
+    public GenitoreView(GenitoreService genitoreService, UserService userService, AllievoService allievoService,
+                        PagamentoService pagamentoService) {
         super(GenitoriView.class, "Torna ai genitori");
         this.genitoreService = genitoreService;
+        this.pagamentoService = pagamentoService;
         this.userService = userService;
         this.allievoService = allievoService;
     }
@@ -94,8 +104,11 @@ public class GenitoreView extends PaginaScheda {
 
         VerticalLayout scheda = new VerticalLayout(
             ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),
-            ViewSupport.sezione("Figli"), figli, collegamenti,
-            ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()));
+            ViewSupport.sezione("Figli"), figli, collegamenti);
+        if (!nuovo) {
+            scheda.add(ViewSupport.sezione("Corsi attivi dei figli"), spesaFamiglia(genitore.getId()));
+        }
+        scheda.add(ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()));
         scheda.add(intestazione.getSezione());
         scheda.addClassNames("p-0");
 
@@ -117,5 +130,41 @@ public class GenitoreView extends PaginaScheda {
                 }
             });
         return true;
+    }
+
+    /**
+     * Spesa prevista della famiglia sui corsi attivi dei figli (anche non pubblicati): totali in alto, poi una riga
+     * per figlio.
+     */
+    private Div spesaFamiglia(Long genitoreId) {
+        Map<Allievo, SpesaFamiglia> perFiglio = pagamentoService.spesaPerFiglio(genitoreId);
+        Div riquadro = new Div();
+        riquadro.addClassNames("flex flex-col gap-1 w-full");
+        if (perFiglio.isEmpty()) {
+            Span nessuno = new Span("Nessun figlio iscritto a corsi attivi");
+            nessuno.addClassNames(Stili.TESTO_SECONDARIO);
+            riquadro.add(nessuno);
+            return riquadro;
+        }
+        SpesaFamiglia totale = perFiglio.values().stream().reduce(SpesaFamiglia.NESSUNA, SpesaFamiglia::piu);
+        Div riepilogo = new Div(new Span(corsi(totale.corsi())),
+            new Span("Spesa prevista " + Formati.euro(totale.quota())),
+            new Span("Pagato " + Formati.euro(totale.pagato())),
+            new Span("Residuo " + Formati.euro(totale.residuo())));
+        riepilogo.addClassNames(Stili.RIEPILOGO_PAGAMENTI);
+        riepilogo.getElement().setAttribute("aria-label", "Spesa prevista della famiglia");
+        riquadro.add(riepilogo);
+        perFiglio.forEach((figlio, spesa) -> {
+            Span riga = new Span(figlio.getNomeCompleto() + ": " + corsi(spesa.corsi()) + " · spesa prevista "
+                + Formati.euro(spesa.quota()) + " · pagato " + Formati.euro(spesa.pagato())
+                + " · residuo " + Formati.euro(spesa.residuo()));
+            riga.addClassNames(Stili.TESTO_SECONDARIO);
+            riquadro.add(riga);
+        });
+        return riquadro;
+    }
+
+    private static String corsi(int corsi) {
+        return corsi + (corsi == 1 ? " corso" : " corsi");
     }
 }

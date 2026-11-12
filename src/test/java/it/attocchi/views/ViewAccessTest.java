@@ -188,6 +188,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
 
     /** Colonna delle azioni in Gestione Corsi (desktop). */
     private static final int AZIONI_CORSO = 11;
+    /** Colonna delle azioni in Genitori (desktop), dopo Corsi, Spesa prevista, Pagato e Residuo. */
+    private static final int AZIONI_GENITORE = 9;
 
     /**
      * I test del registro sono scritti sulla vista Attuale (sezioni e griglia in pagina): la si sceglie per la
@@ -3900,6 +3902,26 @@ class ViewAccessTest extends SpringBrowserlessTest {
         }
         assertEquals("Allievo Canto3, Allievo Chitarra1", grid.getCellText(genitore3, 3));
         assertEquals("2", grid.getCellText(genitore3, 4));
+
+        // Spesa prevista della famiglia sui corsi attivi: corsi, spesa prevista, pagato, residuo; totali in fondo
+        var spese = pagamentoService.spesaFamiglie();
+        var spesa3 = spese.get(grid.getRow(genitore3).getId());
+        assertEquals(2, spesa3.corsi());
+        assertEquals("2", grid.getCellText(genitore3, 5));
+        assertEquals(Formati.euro(spesa3.quota()), grid.getCellText(genitore3, 6));
+        assertEquals(Formati.euro(spesa3.pagato()), grid.getCellText(genitore3, 7));
+        assertEquals(Formati.euro(spesa3.residuo()), grid.getCellText(genitore3, 8));
+        var tutte = spese.values().stream().reduce(PagamentoService.SpesaFamiglia.NESSUNA, PagamentoService.SpesaFamiglia::piu);
+        var colonne = grid.getComponent().getColumns();
+        var piede = grid.getComponent().getFooterRows().getFirst();
+        assertEquals("Totale (14 famiglie)", piede.getCell(colonne.getFirst()).getText());
+        assertEquals(String.valueOf(tutte.corsi()), piede.getCell(colonne.get(5)).getText());
+        assertEquals(Formati.euro(tutte.quota()), piede.getCell(colonne.get(6)).getText());
+
+        // Con la ricerca i totali sono delle sole famiglie trovate
+        test(find(RicercaRapida.class).single().getCampo()).setValue("Genitore3");
+        assertEquals("Totale (1 famiglia)", piede.getCell(colonne.getFirst()).getText());
+        assertEquals(Formati.euro(spesa3.quota()), piede.getCell(colonne.get(6)).getText());
     }
 
     @Test
@@ -3920,6 +3942,14 @@ class ViewAccessTest extends SpringBrowserlessTest {
         // Un link per figlio, in ordine di nome
         assertEquals(List.of("Apri la scheda di Allievo Canto3", "Apri la scheda di Allievo Chitarra1"),
             find(Button.class).from(genitore).all().stream().map(Button::getText).filter(t -> t.startsWith("Apri la scheda")).toList());
+        // Spesa prevista sui corsi attivi dei figli: totali e una riga per figlio
+        var spesa = pagamentoService.spesaFamiglie().get(genitore3.getId());
+        var riepilogo = find(com.vaadin.flow.component.html.Div.class).from(genitore).all().stream()
+            .filter(d -> "Spesa prevista della famiglia".equals(d.getElement().getAttribute("aria-label"))).findFirst().orElseThrow();
+        assertEquals(List.of("2 corsi", "Spesa prevista " + Formati.euro(spesa.quota()), "Pagato " + Formati.euro(spesa.pagato()),
+            "Residuo " + Formati.euro(spesa.residuo())), find(Span.class).from(riepilogo).all().stream().map(Span::getText).toList());
+        assertEquals(2, find(Span.class).from(genitore).all().stream()
+            .filter(sp -> sp.getText().matches("Allievo (Canto3|Chitarra1): 1 corso · spesa prevista .*")).count());
 
         // Con modifiche non salvate chiede conferma; "Resta" rimane sulla scheda
         test(find(TextField.class).from(genitore).withLabel("Telefono").single()).setValue("333 0000000");
@@ -4002,7 +4032,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             navigate(GenitoriView.class);
             var grid = test((Grid<Genitore>) find(Grid.class).single());
             int riga = IntStream.range(0, grid.size()).filter(r -> grid.getRow(r).equals(genitore3)).findFirst().orElseThrow();
-            test(pulsante(grid.getCellComponent(riga, 5), "Modifica")).click();
+            test(pulsante(grid.getCellComponent(riga, AZIONI_GENITORE), "Modifica")).click();
             GenitoreView dialog = find(GenitoreView.class).single();
             MultiSelectComboBox<Allievo> figli = find(MultiSelectComboBox.class).from(dialog).withLabel("Figli").single();
             assertEquals(Set.copyOf(figliPrima), figli.getValue());
@@ -4046,7 +4076,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             var grid = test((Grid<Genitore>) find(Grid.class).single());
             cerca("dora doppia");
             assertEquals(1, grid.size());
-            test(pulsante(grid.getCellComponent(0, 5), "Elimina")).click();
+            test(pulsante(grid.getCellComponent(0, AZIONI_GENITORE), "Elimina")).click();
             Dialog conferma = find(Dialog.class).all().stream()
                 .filter(d -> "Eliminare la scheda genitore?".equals(d.getHeaderTitle())).findFirst().orElseThrow();
             assertTrue(find(Span.class).from(conferma).all().stream().anyMatch(sp -> sp.getText().contains("1 figlio resta senza genitore")));
@@ -4081,9 +4111,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
         int genitore3 = IntStream.range(0, grid.size())
             .filter(r -> grid.getRow(r).getUser().getUsername().equals("genitore3")).findFirst().orElseThrow();
         // La segreteria non elimina le schede genitore
-        assertFalse(grid.getCellComponent(genitore3, 5).getChildren()
+        assertFalse(grid.getCellComponent(genitore3, AZIONI_GENITORE).getChildren()
             .anyMatch(c -> "Elimina".equals(c.getElement().getAttribute("aria-label"))));
-        test(pulsante(grid.getCellComponent(genitore3, 5), "Modifica")).click();
+        test(pulsante(grid.getCellComponent(genitore3, AZIONI_GENITORE), "Modifica")).click();
 
         GenitoreView dialog = find(GenitoreView.class).single();
         assertTrue(find(TextField.class).from(dialog).withLabel("Username").single().isReadOnly());
@@ -4106,7 +4136,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         // In Genitori non c'è più il riepilogo: è in Documenti
         navigate(GenitoriView.class);
         var genitori = test((Grid<Genitore>) find(Grid.class).single());
-        assertThrows(AssertionError.class, () -> pulsante(genitori.getCellComponent(0, 5), "Riepilogo famiglia"));
+        assertThrows(AssertionError.class, () -> pulsante(genitori.getCellComponent(0, AZIONI_GENITORE), "Riepilogo famiglia"));
 
         navigate(DocumentiView.class);
         scegliTipo(TipoDocumento.RIEPILOGO);

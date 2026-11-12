@@ -24,7 +24,7 @@
 |---|---|---|---|---|
 | 1 | Registro: schede Tocco sul nome (predefinita) e Attuale, Compatta tolta (con `StatoPresenzaToggle.compatto`), nuova chiave di `localStorage` | `VistaRegistro`, `RegistroCompatto`, `RegistroLezioneView`, `StatoPresenzaToggle`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 2 | `PagamentoService.spesaFamiglie()` / `spesaPerFiglio(genitoreId)` (record `SpesaFamiglia`): corsi, quota, pagato, residuo dei corsi attivi dei figli, con test | `PagamentoService`, `PagamentoServiceTest` | `./mvnw test` | [x] |
-| 3 | Genitori: colonne e card, totali in fondo; pagina del genitore: riquadro "Corsi attivi dei figli" con dettaglio per figlio | `GenitoriView`, `GenitoreView`, `ViewAccessTest` | `./mvnw test` | [ ] |
+| 3 | Genitori: colonne Corsi, Spesa prevista, Pagato, Residuo e card, totali in fondo (delle famiglie trovate con Cerca); pagina del genitore: sezione "Corsi attivi dei figli" con totali e una riga per figlio | `GenitoriView`, `GenitoreView`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] |
 
 ## Fuori ambito
