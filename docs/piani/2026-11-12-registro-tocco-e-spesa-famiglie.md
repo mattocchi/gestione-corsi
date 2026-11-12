@@ -25,7 +25,7 @@
 | 1 | Registro: schede Tocco sul nome (predefinita) e Attuale, Compatta tolta (con `StatoPresenzaToggle.compatto`), nuova chiave di `localStorage` | `VistaRegistro`, `RegistroCompatto`, `RegistroLezioneView`, `StatoPresenzaToggle`, `ViewAccessTest` | `./mvnw test` | [x] |
 | 2 | `PagamentoService.spesaFamiglie()` / `spesaPerFiglio(genitoreId)` (record `SpesaFamiglia`): corsi, quota, pagato, residuo dei corsi attivi dei figli, con test | `PagamentoService`, `PagamentoServiceTest` | `./mvnw test` | [x] |
 | 3 | Genitori: colonne Corsi, Spesa prevista, Pagato, Residuo e card, totali in fondo (delle famiglie trovate con Cerca); pagina del genitore: sezione "Corsi attivi dei figli" con totali e una riga per figlio | `GenitoriView`, `GenitoreView`, `ViewAccessTest` | `./mvnw test` | [x] |
-| 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] |
+| 4 | Guida, CLAUDE.md, Registro | `guida/staff.md`, `guida/insegnante.md`, `CLAUDE.md`, piano | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -33,4 +33,9 @@
 - La dashboard del genitore resta com'è (Pagato / Da pagare).
 
 ## Registro
+
+- Passo 1: tolta la vista Compatta (costante dell'enum, riga compatta di `RegistroCompatto`, `StatoPresenzaToggle.compatto()`); schede Tocco sul nome | Attuale, predefinita Tocco; nuova chiave `vista-registro-2`. I test del registro scritti sulla vista Attuale la scelgono per la sessione in un `@BeforeEach` di `ViewAccessTest`.
+- Passo 2: `PagamentoService.spesaFamiglie()` e `spesaPerFiglio(genitoreId)` (record `SpesaFamiglia`), test in `PagamentoServiceTest`: il residuo è la somma dei residui delle iscrizioni.
+- Passo 3: colonne e card in Genitori con i totali in fondo che seguono Cerca; sezione "Corsi attivi dei figli" nella pagina del genitore. Nei test la colonna Azioni dei Genitori è `AZIONI_GENITORE` (era l'indice 5).
+- Verifica finale: `./mvnw test` 400 test, 0 errori. Non provato nel browser (nessun avvio dell'app): da controllare a vista la larghezza delle colonne di Genitori da computer e la card a 390px.
 

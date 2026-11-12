@@ -20,7 +20,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 
 **[Lezioni](lezioni)**: lezioni di tutti i corsi attivi, divise per stato (Da fare, Completate, Non effettuate).
 - *Gestisci presenze*: segna presenti e assenti, chi era presente tra gli insegnanti, il luogo e le note. Poi completa la lezione.
-- *Gestisci presenze* apre la pagina del registro, uguale a quella degli insegnanti (dallo smartphone basta toccare la lezione); in fondo si sceglie la vista (Attuale, Compatta, Tocco sul nome), ricordata sul dispositivo; nelle viste Compatta e Tocco sul nome il resto è nel menu *Altro*. Dopo *Segna completata*, *Non effettuata* o *Cambia data*, o con *Torna alle lezioni*, si torna all'elenco con la scheda e il corso scelti prima, sulla lezione appena gestita; i filtri restano nell'indirizzo, quindi anche ricaricando la pagina. La selezione di più lezioni (*Segna effettuate / non effettuate*) si fa da computer.
+- *Gestisci presenze* apre la pagina del registro, uguale a quella degli insegnanti (dallo smartphone basta toccare la lezione); in fondo si sceglie la vista (Tocco sul nome, quella di partenza, o Attuale), ricordata sul dispositivo; in Tocco sul nome il resto è nel menu *Altro*. Dopo *Segna completata*, *Non effettuata* o *Cambia data*, o con *Torna alle lezioni*, si torna all'elenco con la scheda e il corso scelti prima, sulla lezione appena gestita; i filtri restano nell'indirizzo, quindi anche ricaricando la pagina. La selezione di più lezioni (*Segna effettuate / non effettuate*) si fa da computer.
 - Segna una lezione come non effettuata e aggiungi il recupero. *Cambia data* sposta una lezione da fare.
 - *Lezione di prova* (in Gestisci presenze): nome e cognome di chi prova la lezione senza essere iscritto; non diventa iscritto e conta nel costo dell'insegnante. Badge "N in prova" nell'elenco.
 - Nella scheda *Da fare* seleziona più lezioni con le caselle e usa *Segna effettuate* o *Segna non effettuate* (un motivo facoltativo uguale per tutte; le lezioni aggiunte a mano si saltano).
@@ -34,6 +34,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 - *Invita ad accedere*: manda il link per scegliere la password a chi non è mai entrato.
 - *Modifica* (matita) e *Nuovo* aprono la scheda della persona in una pagina; *Salva* torna all'elenco. Se esci con dati non salvati, l'app chiede conferma.
 - Dalla scheda di un allievo apri quella del genitore, e viceversa.
+- In Genitori, per ogni famiglia, quante iscrizioni hanno i figli ai corsi attivi, la spesa prevista (quote dovute con opzioni e varianti), il pagato e il residuo, con i totali in fondo; nella scheda del genitore gli stessi conti per figlio.
 
 **[Utenti](utenti)** *(solo admin)*: account e ruoli.
 - Attiva o disattiva gli accessi (nella scheda dell'utente, una pagina come quelle delle persone); con il filtro "Solo incongruenze" e *Crea schede mancanti* sistemi ruoli e schede.

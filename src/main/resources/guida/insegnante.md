@@ -14,7 +14,7 @@ Guida per gli **insegnanti** (e gli incaricati dei servizi).
 - Se una lezione salta, segnala *Non effettuata*; poi puoi aggiungere il recupero.
 - *Lezione di prova*: con *Aggiungi in prova* scrivi nome e cognome di chi prova la lezione senza essere iscritto; conta nelle tue ore come un allievo presente. Nell'elenco la lezione ha il badge "N in prova".
 - *Gestisci presenze* apre la pagina del registro (dallo smartphone basta toccare la lezione); *Torna alle lezioni* o il tasto Indietro riportano all'elenco con la stessa scheda di prima e sulla lezione appena gestita, e dopo *Segna completata* o *Non effettuata* ci si torna da soli.
-- In fondo alla pagina scegli la vista: *Attuale*, *Compatta* (una riga per allievo con ✓, G e ✗) o *Tocco sul nome* (ogni tocco cambia lo stato: presente, giustificata, ingiustificata). La scelta resta su quel dispositivo. Nelle viste Compatta e Tocco sul nome la nota di un allievo si scrive dall'icona del fumetto, e insegnanti, prove, luogo, note e *Non effettuata* sono nel menu *Altro*.
+- In fondo alla pagina scegli la vista: *Tocco sul nome* (quella di partenza: ogni tocco sul nome cambia lo stato, presente, giustificata, ingiustificata) o *Attuale* (tutto in pagina, con i tre pulsanti per allievo). La scelta resta su quel dispositivo. In Tocco sul nome la nota di un allievo si scrive dall'icona del fumetto, e insegnanti, prove, luogo, note e *Non effettuata* sono nel menu *Altro*.
 
 ## I miei allievi
 
