@@ -615,3 +615,13 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [ ] il costo insegnanti può essere un costo orario o un una tantum forfettario. in entrambi i casi consideralo come un possibile rimborso e quindi impatta sia il bilancio del singolo corso sia il bilancio totale
   _(sospesa 2026-11-10: annullata per il momento su richiesta dell'utente, nessuna modifica fatta; da riprendere chiarendo come ripartire il forfait sui corsi)_
+
+## FUNZIONALITA del 12-11-2026
+
+### REGISTRO
+
+* [ ] per gli insegnanti metti come predefinita la visualizzazione "tocco sul nome", nascondi quella compatta (che non è chiara) e lascia come opzionale quella attuale
+
+### GENITORI
+
+* [ ] nella sezione Genitore aggiungi il riepilogo di quanti corsi, e totale spesa prevista, in modo da avere un prospetto li chiaro per ogni famglia (genitore) che importo totale e quanti corsi hanno iscritto gli allievi
