@@ -13,6 +13,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 **[Corsi](corsi)**: crea e modifica corsi e servizi. Ogni corso ha la sua pagina con due schede: *Modifica* (matita) apre *Dati del corso*, *Partecipanti* (icona persone) apre *Iscritti*. Se esci con dati non salvati, l'app chiede conferma.
 - *Nuovo corso*: giorni, orario, durata, numero di lezioni o data di fine, insegnanti, luogo. Un corso nuovo nasce **non pubblicato**: le famiglie lo vedono solo quando spunti "Pubblicato". La scheda *Iscritti* si attiva dopo il primo salvataggio.
 - *Varianti di prezzo* (nei dati del corso): prezzi diversi per alcuni iscritti, per esempio in base allo strumento scelto. Ogni variante ha la differenza dal prezzo del corso (di solito negativa, es. -20 €) e, se diversa, quella con la pre-iscrizione (es. -15 €); ogni iscritto ne ha al massimo una, scelta in *Iscritti* o in *Quota e pagamenti*. Con la quota personalizzata la variante si sceglie ancora ma non si somma: è il listino dell'allievo, e conferma e ricevuta riportano il prezzo di listino con la variante, il prezzo con la pre-iscrizione (se aveva diritto) e poi la quota personalizzata. Conferma e ricevuta la riportano.
+- *Scadenze di pagamento* (nei dati del corso): *Saldo o prima rata entro* e *Seconda rata entro*, scritte nella conferma di iscrizione. Si compilano insieme; lasciale vuote per usare quelle dell'anno scolastico (Impostazioni) o le predefinite, 30 novembre e 31 gennaio. *Duplica* le sposta di un anno.
 - *Opzioni aggiuntive* (nei dati del corso): importi una tantum come il kit (+30 €), con descrizione e, se diverso, l'importo con la pre-iscrizione; si sommano alla quota solo di chi li attiva. Una quota dovuta non può andare sotto zero. Togliere una variante o un'opzione già salvata è solo per l'admin, e solo se nessuno l'ha attiva.
 - *Iscritti*: iscrivi gli allievi, imposta orari, gruppi e variante di prezzo e spunta le opzioni aggiuntive di ognuno. La colonna *Quota* mostra quanto paga ciascuno e se è il prezzo di listino, la pre-iscrizione o una quota personalizzata (con il motivo); la cambi con il pulsante € *Quota e pagamenti*. Scrivi un nome nuovo per creare un allievo al volo. *Invia conferme di iscrizione a tutti* manda la conferma a ogni iscritto (solo per i corsi pubblicati).
 - *Aggiorna lezioni*: crea o aggiorna il calendario delle lezioni, saltando le festività.
@@ -55,6 +56,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 - *PDF*: anteprima in una nuova scheda o scarica.
 - *Invia per email*: mostra l'anteprima dell'email e la manda alla famiglia (o all'insegnante).
 - Scelto un corso: *Invia conferme di iscrizione a tutti* (anche dalla scheda *Iscritti* del corso).
+- Se una scadenza di pagamento della conferma è già passata, il dialog di invio lo segnala: cambiala nel corso o nell'anno scolastico prima di inviare.
 - Se chi riceve la conferma non è mai entrato nell'app, in fondo all'email trova il nome utente e il link *Imposta la password ed entra* (valido 30 giorni, come un invito): non serve mandargli anche l'invito.
 - *Riepilogo corsi*: stampa dei corsi attivi con gli iscritti, da inviare alla tua email.
 
@@ -63,6 +65,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 ## Impostazioni e profilo
 
 **[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività e documenti, in quattro schede.
+- *Anni scolastici*: con *Modifica* (matita) imposti le scadenze di pagamento dell'anno, usate dalle conferme dei corsi che non hanno scadenze proprie.
 - Dopo aver cambiato le festività, l'app propone di aggiornare le lezioni dei corsi.
 - *Documenti*: scegli quali documenti vedono genitori e allievi adulti (conferme, ricevute, riepiloghi, attestazioni). Pubblica le attestazioni di un anno dal 1° gennaio successivo, dopo aver controllato i pagamenti. Tu vedi e invii sempre tutto; se invii un documento non pubblico, l'app te lo segnala.
 

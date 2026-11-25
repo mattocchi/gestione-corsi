@@ -632,5 +632,5 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### CONFERMA
 
-* [ ] sto inviando delle conferme ora, quindi è necessario poter configurare nel documento di conferma le date di scadenza previste per il corso, altrimenti mantenendo quelle standard hanno pochi giorni per pagare a saldo o prima rata
+* [x] sto inviando delle conferme ora, quindi è necessario poter configurare nel documento di conferma le date di scadenza previste per il corso, altrimenti mantenendo quelle standard hanno pochi giorni per pagare a saldo o prima rata _(completata 2026-11-25)_
   _Chiarimento 2026-11-25: due date (saldo o prima rata, seconda rata) impostabili da admin e segreteria sull'anno scolastico (Impostazioni › Anni scolastici, pulsante Modifica) e sul singolo corso (pagina del corso); vale quella del corso, poi quella dell'anno, poi le standard 30 novembre / 31 gennaio. Si impostano in coppia, la seconda dopo la prima. "Duplica" le copia spostate di un anno. Nell'invio della conferma un avviso (non un blocco) se una scadenza è già passata._

@@ -29,7 +29,7 @@
 | 2 | Pagina del corso: due date "Saldo o prima rata entro" / "Seconda rata entro" con aiuto che mostra le date ereditate | `DatiCorsoForm` | `./mvnw test` | [x] |
 | 3 | Impostazioni › Anni scolastici: colonna scadenze e pulsante Modifica (dialog con le due date, anche in Nuovo) | `AnniScolasticiScheda` | `./mvnw test` | [x] |
 | 4 | Avviso scadenza già passata nell'invio della conferma (singolo e a tutti) | `InvioEmailDialog` | `./mvnw test` | [x] |
-| 5 | Guida staff, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw test` | [ ] |
+| 5 | Guida staff, CLAUDE.md, Registro | `guida/staff.md`, `CLAUDE.md`, piano | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -38,3 +38,6 @@
 
 ## Registro
 
+- Passi 1-5 completati il 2026-11-25. `./mvnw test` completo dopo il passo 4: 404 test, 0 errori; dopo il passo 5 il test della Guida.
+- Produzione: le quattro colonne nuove (`corsi.scadenza_prima_rata`, `corsi.scadenza_seconda_rata`, `anni_scolastici.scadenza_prima_rata`, `anni_scolastici.scadenza_seconda_rata`) sono date nullable, aggiunte da `ddl-auto=update`: nessuno script di migrazione. Senza date impostate la conferma resta identica a prima.
+- Non verificato nel browser (solo test browserless).
