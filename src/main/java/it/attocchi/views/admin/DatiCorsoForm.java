@@ -29,6 +29,7 @@ import it.attocchi.service.AnnoScolasticoService;
 import it.attocchi.service.CorsoService;
 import it.attocchi.service.InsegnanteService;
 import it.attocchi.service.LuogoService;
+import it.attocchi.service.ScadenzePagamento;
 import it.attocchi.views.Formati;
 import it.attocchi.views.SegmentedControl;
 import it.attocchi.views.Stili;
@@ -90,6 +91,10 @@ class DatiCorsoForm extends Div {
         prezzoPreiscrizione.setLocale(Locale.ITALY);
         prezzoPreiscrizione.setPrefixComponent(new Span("€"));
         prezzoPreiscrizione.setClearButtonVisible(true);
+        DatePicker scadenzaPrimaRata = ViewSupport.datePicker("Saldo o prima rata entro");
+        scadenzaPrimaRata.setClearButtonVisible(true);
+        DatePicker scadenzaSecondaRata = ViewSupport.datePicker("Seconda rata entro");
+        scadenzaSecondaRata.setClearButtonVisible(true);
 
         CheckboxGroup<DayOfWeek> giorniSettimana = new CheckboxGroup<>();
         giorniSettimana.setLabel("Giorni Settimana");
@@ -197,6 +202,18 @@ class DatiCorsoForm extends Div {
                 bindingPreiscrizione.validate();
             }
         });
+        // Scadenze della conferma: entrambe o nessuna (vuote = quelle dell'anno scolastico o le standard)
+        var bindingPrimaRata = binder.forField(scadenzaPrimaRata)
+            .withValidator(d -> d != null || scadenzaSecondaRata.getValue() == null, "Indica anche questa scadenza, o svuota entrambe")
+            .bind(Corso::getScadenzaPrimaRata, Corso::setScadenzaPrimaRata);
+        var bindingSecondaRata = binder.forField(scadenzaSecondaRata)
+            .withValidator(d -> d != null || scadenzaPrimaRata.getValue() == null, "Indica anche questa scadenza, o svuota entrambe")
+            .withValidator(d -> d == null || scadenzaPrimaRata.getValue() == null || d.isAfter(scadenzaPrimaRata.getValue()),
+                "Deve essere dopo la scadenza della prima rata")
+            .bind(Corso::getScadenzaSecondaRata, Corso::setScadenzaSecondaRata);
+        scadenzaPrimaRata.addValueChangeListener(e -> bindingSecondaRata.validate());
+        scadenzaSecondaRata.addValueChangeListener(e -> bindingPrimaRata.validate());
+        annoScolastico.addValueChangeListener(e -> aiutoScadenze(annoScolasticoService, e.getValue(), scadenzaPrimaRata, scadenzaSecondaRata));
         binder.forField(giorniSettimana).bind(Corso::getGiorniSettimana, Corso::setGiorniSettimana);
         binder.forField(cadenza).asRequired("Scegli la cadenza").bind(Corso::getCadenzaSettimane, Corso::setCadenzaSettimane);
         binder.forField(insegnante).asRequired("Scegli l'insegnante del corso").bind(Corso::getInsegnante, Corso::setInsegnante);
@@ -211,11 +228,12 @@ class DatiCorsoForm extends Div {
         binder.forField(pubblicato).bind(Corso::isPubblicato, Corso::setPubblicato);
 
         binder.readBean(corso);
+        aiutoScadenze(annoScolasticoService, corso.getAnnoScolastico(), scadenzaPrimaRata, scadenzaSecondaRata);
         List<OpzioneCorso> salvate = corso.getId() != null ? corsoService.opzioni(corso.getId()) : List.of();
         varianti = new OpzioniCorsoFields(TipoOpzione.VARIANTE, salvate, puoEliminare);
         opzioni = new OpzioniCorsoFields(TipoOpzione.AGGIUNTIVA, salvate, puoEliminare);
 
-        formLayout.add(bloccoTipo, nome, insegnante, altriInsegnanti, dataInizio, annoScolastico, numeroLezioni, dataFine, durataLezioni, orarioInizio, costoTotale, prezzoPreiscrizione, attivo, pubblicato, giorniSettimana, bloccoCadenza, luogo, luoghiAbilitati, descrizione);
+        formLayout.add(bloccoTipo, nome, insegnante, altriInsegnanti, dataInizio, annoScolastico, numeroLezioni, dataFine, durataLezioni, orarioInizio, costoTotale, prezzoPreiscrizione, scadenzaPrimaRata, scadenzaSecondaRata, attivo, pubblicato, giorniSettimana, bloccoCadenza, luogo, luoghiAbilitati, descrizione);
 
         Button saveButton = new Button("Salva", e -> salva(corsoService, salvato));
         saveButton.addThemeVariants(ButtonVariant.PRIMARY);
@@ -228,6 +246,16 @@ class DatiCorsoForm extends Div {
 
         add(formLayout, varianti, opzioni, saveButton);
         addClassNames("flex flex-col gap-4 w-full max-w-4xl");
+    }
+
+    /** Aiuto delle scadenze di pagamento: quelle che valgono lasciandole vuote (dell'anno scolastico o standard). */
+    private static void aiutoScadenze(AnnoScolasticoService annoScolasticoService, String anno, DatePicker prima, DatePicker seconda) {
+        ScadenzePagamento ereditate = annoScolasticoService.scadenzeAnno(anno);
+        String origine = ereditate.origine() == ScadenzePagamento.Origine.ANNO ? " (dell'anno scolastico)" : " (predefinita)";
+        prima.setHelperText("Nella conferma di iscrizione. Vuota: "
+            + (ereditate.primaRata() != null ? Formati.dataNumerica(ereditate.primaRata()) : "30 novembre") + origine);
+        seconda.setHelperText("Vuota: "
+            + (ereditate.secondaRata() != null ? Formati.dataNumerica(ereditate.secondaRata()) : "31 gennaio") + origine);
     }
 
     /** Modifiche non ancora salvate, nei dati, nelle varianti di prezzo o nelle opzioni. */

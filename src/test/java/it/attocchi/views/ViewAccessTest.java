@@ -1913,6 +1913,36 @@ class ViewAccessTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("segreteria")
     @SuppressWarnings("unchecked")
+    void segreteria_impostaScadenzeDiPagamentoDelCorso() {
+        navigate(CorsiView.class);
+        var corsi = test((Grid<Corso>) find(Grid.class).single());
+        int canto = riga(corsi, "Corso di Canto");
+        Long corsoId = corsi.getRow(canto).getId();
+
+        test(pulsante(corsi.getCellComponent(canto, AZIONI_CORSO), "Modifica")).click();
+        DatePicker prima = find(DatePicker.class).withLabel("Saldo o prima rata entro").single();
+        DatePicker seconda = find(DatePicker.class).withLabel("Seconda rata entro").single();
+        assertEquals("Vuota: 31/01/2025 (predefinita)", seconda.getHelperText());
+        test(prima).setValue(LocalDate.of(2024, 12, 20));
+        test(find(Button.class).withText("Salva").single()).click();
+        assertTrue(seconda.isInvalid());
+        assertNull(corsoService.findById(corsoId).getScadenzaPrimaRata());
+
+        test(seconda).setValue(LocalDate.of(2025, 2, 28));
+        test(find(Button.class).withText("Salva").single()).click();
+        try {
+            assertEquals(LocalDate.of(2025, 2, 28), corsoService.findById(corsoId).getScadenzaSecondaRata());
+        } finally {
+            Corso corso = corsoService.findById(corsoId);
+            corso.setScadenzaPrimaRata(null);
+            corso.setScadenzaSecondaRata(null);
+            corsoService.save(corso);
+        }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
     void segreteria_impostaCadenzaDelCorso() {
         navigate(CorsiView.class);
         var corsi = test((Grid<Corso>) find(Grid.class).single());
