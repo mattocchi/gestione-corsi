@@ -627,3 +627,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] nella sezione Genitore aggiungi il riepilogo di quanti corsi, e totale spesa prevista, in modo da avere un prospetto li chiaro per ogni famglia (genitore) che importo totale e quanti corsi hanno iscritto gli allievi _(completata 2026-11-12)_
   _Chiarimento 2026-11-12: nell'elenco Genitori colonne "Corsi", "Spesa prevista", "Pagato" e "Residuo" (anche nella card da smartphone, con i totali in fondo) e nella pagina del genitore un riquadro con il riepilogo e il dettaglio per figlio. Contano le iscrizioni dei figli ai corsi attivi (anche non pubblicati): "Corsi" è il numero di iscrizioni (due figli nello stesso corso contano 2), la spesa prevista è la somma delle quote dovute, opzioni e varianti comprese._
+
+## FUNZIONALITA del 25-11-2026
+
+### CONFERMA
+
+* [ ] sto inviando delle conferme ora, quindi è necessario poter configurare nel documento di conferma le date di scadenza previste per il corso, altrimenti mantenendo quelle standard hanno pochi giorni per pagare a saldo o prima rata
