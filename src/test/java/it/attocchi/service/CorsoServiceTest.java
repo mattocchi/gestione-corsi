@@ -113,6 +113,28 @@ class CorsoServiceTest {
     }
 
     @Test
+    void scadenzePagamento_inCoppiaEDuplicateDiUnAnno() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        canto.setScadenzaPrimaRata(LocalDate.of(2024, 12, 15));
+        assertThrows(IllegalArgumentException.class, () -> corsoService.save(canto));
+        canto.setScadenzaSecondaRata(LocalDate.of(2024, 12, 1));
+        assertThrows(IllegalArgumentException.class, () -> corsoService.save(canto));
+        canto.setScadenzaSecondaRata(LocalDate.of(2025, 2, 28));
+        corsoService.save(canto);
+        Corso copia = corsoService.duplica(canto.getId());
+        try {
+            assertEquals(LocalDate.of(2025, 12, 15), copia.getScadenzaPrimaRata());
+            assertEquals(LocalDate.of(2026, 2, 28), copia.getScadenzaSecondaRata());
+        } finally {
+            corsoService.delete(corsoService.findById(copia.getId()));
+            Corso ripristino = corsoService.findById(canto.getId());
+            ripristino.setScadenzaPrimaRata(null);
+            ripristino.setScadenzaSecondaRata(null);
+            corsoService.save(ripristino);
+        }
+    }
+
+    @Test
     void dataFine_lezioniFinoAllaFineOAlPrimoLimite() {
         Corso pulizia = new Corso();
         pulizia.setNome("Pulizia");

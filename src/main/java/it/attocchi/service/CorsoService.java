@@ -468,6 +468,7 @@ public class CorsoService {
         if (corso.getDataFine() != null && corso.getDataInizio() != null && corso.getDataFine().isBefore(corso.getDataInizio())) {
             throw new IllegalArgumentException("La data di fine non può essere prima della data di inizio");
         }
+        ScadenzePagamento.verifica(corso.getScadenzaPrimaRata(), corso.getScadenzaSecondaRata());
         if (corso.getCadenzaSettimane() != 1 && corso.getCadenzaSettimane() != 2) {
             throw new IllegalArgumentException("La cadenza è ogni settimana o ogni 2 settimane");
         }
@@ -506,7 +507,7 @@ public class CorsoService {
     /**
      * Copia del corso per l'anno successivo: tipo, nome, descrizione, insegnanti, giorni, cadenza, orario, durata,
      * numero di lezioni, costi, luoghi, gruppi e opzioni aggiuntive; anno scolastico successivo, date di inizio e fine spostate di 52
-     * settimane (stesso giorno della settimana); attivo e non pubblicato; nessun partecipante, lezione o pagamento.
+     * settimane, scadenze di pagamento di un anno (stesso giorno della settimana); attivo e non pubblicato; nessun partecipante, lezione o pagamento.
      */
     @Transactional
     public Corso duplica(Long corsoId) {
@@ -528,6 +529,8 @@ public class CorsoService {
         copia.setAnnoScolastico(annoSuccessivo(origine.getAnnoScolastico(), copia.getDataInizio()));
         copia.setCostoTotale(origine.getCostoTotale());
         copia.setPrezzoPreiscrizione(origine.getPrezzoPreiscrizione());
+        copia.setScadenzaPrimaRata(origine.getScadenzaPrimaRata() != null ? origine.getScadenzaPrimaRata().plusYears(1) : null);
+        copia.setScadenzaSecondaRata(origine.getScadenzaSecondaRata() != null ? origine.getScadenzaSecondaRata().plusYears(1) : null);
         copia.setCostoPerLezione(origine.getCostoPerLezione());
         copia.setLuogo(origine.getLuogo());
         copia.setLuoghiAbilitati(origine.getLuoghiAbilitati());

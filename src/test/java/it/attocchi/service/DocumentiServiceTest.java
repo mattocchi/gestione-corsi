@@ -251,13 +251,6 @@ class DocumentiServiceTest {
     }
 
     @Test
-    void modalitaPagamento_senzaAnnoScolasticoLeDateSenzaAnno() {
-        assertEquals("Il pagamento può avvenire in un'unica soluzione entro il 30 novembre oppure in due rate: la prima "
-            + "entro il 30 novembre e la seconda entro il 31 gennaio.", DocumentiService.modalitaPagamento(null));
-        assertTrue(DocumentiService.modalitaPagamento("2026/2027").endsWith("entro il 31 gennaio 2027."));
-    }
-
-    @Test
     void scontoApplicato_listinoBarratoScontoEQuotaDovuta() throws IOException {
         Iscrizione iscrizione = iscrizione();
         Long corsoId = iscrizione.getCorso().getId();

@@ -1,6 +1,7 @@
 package it.attocchi.service;
 
 import it.attocchi.entity.AnnoScolastico;
+import it.attocchi.entity.Corso;
 import it.attocchi.repository.AnnoScolasticoRepository;
 import it.attocchi.repository.CorsoRepository;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import java.util.Collection;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -77,6 +79,34 @@ public class AnnoScolasticoService {
             throw new IllegalArgumentException("L'anno scolastico " + valore + " è già presente");
         }
         return annoScolasticoRepository.save(new AnnoScolastico(valore));
+    }
+
+    /**
+     * Scadenze di pagamento della conferma del corso: quelle del corso, altrimenti quelle del suo anno scolastico,
+     * altrimenti le standard.
+     */
+    public ScadenzePagamento scadenzePagamento(Corso corso) {
+        if (corso.getScadenzaPrimaRata() != null && corso.getScadenzaSecondaRata() != null) {
+            return new ScadenzePagamento(corso.getScadenzaPrimaRata(), corso.getScadenzaSecondaRata(), ScadenzePagamento.Origine.CORSO);
+        }
+        return scadenzeAnno(corso.getAnnoScolastico());
+    }
+
+    /** Scadenze che un corso dell'anno scolastico eredita: quelle dell'anno se impostate, altrimenti le standard. */
+    public ScadenzePagamento scadenzeAnno(String annoScolastico) {
+        return (annoScolastico == null ? Optional.<AnnoScolastico>empty() : annoScolasticoRepository.findByNome(annoScolastico))
+            .filter(anno -> anno.getScadenzaPrimaRata() != null && anno.getScadenzaSecondaRata() != null)
+            .map(anno -> new ScadenzePagamento(anno.getScadenzaPrimaRata(), anno.getScadenzaSecondaRata(), ScadenzePagamento.Origine.ANNO))
+            .orElseGet(() -> ScadenzePagamento.standard(annoScolastico));
+    }
+
+    /** Scadenze di pagamento dell'anno scolastico (entrambe o nessuna, la seconda dopo la prima; nessuna = standard). */
+    @Transactional
+    public void impostaScadenze(Long id, LocalDate primaRata, LocalDate secondaRata) {
+        ScadenzePagamento.verifica(primaRata, secondaRata);
+        AnnoScolastico anno = annoScolasticoRepository.findById(id).orElseThrow();
+        anno.setScadenzaPrimaRata(primaRata);
+        anno.setScadenzaSecondaRata(secondaRata);
     }
 
     /** Un anno non attivo non si può più scegliere per i corsi, ma resta su quelli che lo hanno già. */

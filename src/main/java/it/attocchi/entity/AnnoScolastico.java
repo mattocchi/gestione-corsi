@@ -29,6 +29,14 @@ public class AnnoScolastico {
     @Column(nullable = false)
     private boolean attivo = true;
 
+    /** Scadenza del saldo o della prima rata scritta nella conferma; null = la standard (30 novembre). */
+    @Column(name = "scadenza_prima_rata")
+    private LocalDate scadenzaPrimaRata;
+
+    /** Scadenza della seconda rata (impostata insieme alla prima, dopo di essa); null = la standard (31 gennaio). */
+    @Column(name = "scadenza_seconda_rata")
+    private LocalDate scadenzaSecondaRata;
+
     public AnnoScolastico() {
     }
 
@@ -73,6 +81,22 @@ public class AnnoScolastico {
 
     public void setAttivo(boolean attivo) {
         this.attivo = attivo;
+    }
+
+    public LocalDate getScadenzaPrimaRata() {
+        return scadenzaPrimaRata;
+    }
+
+    public void setScadenzaPrimaRata(LocalDate scadenzaPrimaRata) {
+        this.scadenzaPrimaRata = scadenzaPrimaRata;
+    }
+
+    public LocalDate getScadenzaSecondaRata() {
+        return scadenzaSecondaRata;
+    }
+
+    public void setScadenzaSecondaRata(LocalDate scadenzaSecondaRata) {
+        this.scadenzaSecondaRata = scadenzaSecondaRata;
     }
 
     /**

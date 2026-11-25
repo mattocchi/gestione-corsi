@@ -87,6 +87,14 @@ public class Corso {
     @Column(precision = 10, scale = 2)
     private BigDecimal prezzoPreiscrizione;
 
+    /** Scadenza del saldo o della prima rata scritta nella conferma; null = quella dell'anno scolastico o la standard. */
+    @Column(name = "scadenza_prima_rata")
+    private LocalDate scadenzaPrimaRata;
+
+    /** Scadenza della seconda rata (impostata insieme alla prima, dopo di essa); null = ereditata. */
+    @Column(name = "scadenza_seconda_rata")
+    private LocalDate scadenzaSecondaRata;
+
     private BigDecimal costoPerLezione;
 
     @ManyToOne
@@ -283,6 +291,22 @@ public class Corso {
 
     public void setPrezzoPreiscrizione(BigDecimal prezzoPreiscrizione) {
         this.prezzoPreiscrizione = prezzoPreiscrizione;
+    }
+
+    public LocalDate getScadenzaPrimaRata() {
+        return scadenzaPrimaRata;
+    }
+
+    public void setScadenzaPrimaRata(LocalDate scadenzaPrimaRata) {
+        this.scadenzaPrimaRata = scadenzaPrimaRata;
+    }
+
+    public LocalDate getScadenzaSecondaRata() {
+        return scadenzaSecondaRata;
+    }
+
+    public void setScadenzaSecondaRata(LocalDate scadenzaSecondaRata) {
+        this.scadenzaSecondaRata = scadenzaSecondaRata;
     }
 
     /** Valore tipico del prezzo con pre-iscrizione: costo totale scontato del 15%. */
