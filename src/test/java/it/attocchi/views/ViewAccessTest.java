@@ -3219,6 +3219,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(pulsante(documenti.getCellComponent(0, 6), "Invia per email")).click();
             Dialog dialog = find(Dialog.class).single();
             assertEquals("Invia: Conferma di iscrizione – Allievo Canto3", dialog.getHeaderTitle());
+            // Le scadenze predefinite del 2024/2025 sono passate: avviso, l'invio resta possibile
+            assertTrue(find(Span.class).from(dialog).all().stream().anyMatch(span -> span.getText()
+                .startsWith("Le scadenze di pagamento del 30 novembre 2024 e del 31 gennaio 2025 sono già passate")));
             test(find(Button.class).withText("Anteprima").from(dialog).single()).click();
             Dialog anteprima = find(Dialog.class).all().stream()
                 .filter(d -> "Anteprima – Conferma di iscrizione".equals(d.getHeaderTitle())).findFirst().orElseThrow();
@@ -3235,6 +3238,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(7, documenti.size());
             test(find(Button.class).withText("Invia conferme di iscrizione a tutti").single()).click();
             assertTrue(find(Button.class).withText("Invia 7 conferme di iscrizione").exists());
+            assertTrue(find(Span.class).all().stream().anyMatch(span -> span.getText().startsWith("Le scadenze di pagamento del 30 novembre 2024")));
         } finally {
             invioEmailRepository.deleteAll();
         }

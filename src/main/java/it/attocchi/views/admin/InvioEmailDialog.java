@@ -19,6 +19,7 @@ import it.attocchi.entity.Corso;
 import it.attocchi.entity.Genitore;
 import it.attocchi.entity.InvioEmail;
 import it.attocchi.entity.TipoDocumento;
+import it.attocchi.service.AnnoScolasticoService;
 import it.attocchi.service.DocumentiService;
 import it.attocchi.service.EmailService;
 import it.attocchi.service.PubblicazioneDocumentiService;
@@ -57,7 +58,8 @@ public final class InvioEmailDialog {
         }
         apriInvio(emailService, tipo, tipo.getTitolo() + " – " + allievo.getNomeCompleto(),
             corso.getNome() + (corso.getAnnoScolastico() != null ? " " + corso.getAnnoScolastico() : ""),
-            emailService.destinatario(corso.getId(), allievo.getId()), impedimento, nonPubblico(tipo),
+            emailService.destinatario(corso.getId(), allievo.getId()), impedimento,
+            unisci(nonPubblico(tipo), tipo == TipoDocumento.CONFERMA_ISCRIZIONE ? scadenzePassate(corso) : null),
             () -> emailService.anteprima(tipo, corso.getId(), allievo.getId(), username),
             () -> emailService.invia(tipo, corso.getId(), allievo.getId(), username), dopoInvio);
     }
@@ -193,6 +195,10 @@ public final class InvioEmailDialog {
         if (nonPubblico != null) {
             content.addComponentAtIndex(1, avvisoNonPubblico(nonPubblico));
         }
+        String scadute = scadenzePassate(corso);
+        if (scadute != null) {
+            content.addComponentAtIndex(1, avvisoNonPubblico(scadute));
+        }
         dialog.add(content);
 
         Button anteprima = riceventi.isEmpty() ? new Button("Anteprima", VaadinIcon.EYE.create())
@@ -281,6 +287,26 @@ public final class InvioEmailDialog {
             : "attestazioni del " + anno + " non pubblicate in Impostazioni › Documenti";
         return "Non ancora pubblica per le famiglie: " + motivo
             + ". La famiglia riceverà l'email ma non la troverà nei suoi Documenti.";
+    }
+
+    /**
+     * Avviso per le scadenze di pagamento già passate che la conferma del corso riporterebbe (corso › anno scolastico ›
+     * predefinite): l'invio resta possibile. {@code null} se non ce ne sono.
+     */
+    static String scadenzePassate(Corso corso) {
+        List<String> passate = VaadinService.getCurrent().getInstantiator().getOrCreate(AnnoScolasticoService.class)
+            .scadenzePagamento(corso).passate(LocalDate.now());
+        if (passate.isEmpty()) {
+            return null;
+        }
+        return (passate.size() == 1 ? "La scadenza di pagamento del " + passate.getFirst() + " è già passata"
+            : "Le scadenze di pagamento del " + String.join(" e del ", passate) + " sono già passate")
+            + ": la conferma la riporta così. Puoi cambiarle nella pagina del corso o in Impostazioni › Anni scolastici.";
+    }
+
+    /** Due avvisi in uno (ognuno può mancare). */
+    private static String unisci(String primo, String secondo) {
+        return primo == null ? secondo : secondo == null ? primo : primo + " " + secondo;
     }
 
     private static Span avvisoNonPubblico(String testo) {
