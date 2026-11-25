@@ -86,6 +86,7 @@ import it.attocchi.service.PagamentoService.RigaPagamento;
 import it.attocchi.service.PresenzaService;
 import it.attocchi.service.AllievoService;
 import it.attocchi.service.AnnoScolasticoService;
+import it.attocchi.service.ScadenzePagamento;
 import it.attocchi.service.FestivitaService;
 import it.attocchi.service.RecuperoPasswordService;
 import it.attocchi.service.DocumentiService;
@@ -2606,11 +2607,25 @@ class ViewAccessTest extends SpringBrowserlessTest {
         try {
             assertEquals(quanti + 1, anni.size());
             assertEquals("2050/2051", anni.getRow(0).getNome());
-            test(pulsante(anni.getCellComponent(0, 3), "Disattiva")).click();
+            test(pulsante(anni.getCellComponent(0, 4), "Disattiva")).click();
             assertFalse(annoScolasticoService.scelteCorso(null).contains("2050/2051"));
             assertEquals("Non attivo", ((Badge) anni.getCellComponent(0, 1)).getText());
-            test(pulsante(anni.getCellComponent(0, 3), "Attiva")).click();
+            test(pulsante(anni.getCellComponent(0, 4), "Attiva")).click();
             assertTrue(annoScolasticoService.scelteCorso(null).contains("2050/2051"));
+
+            // Scadenze di pagamento dell'anno, ereditate dai corsi senza scadenze proprie
+            assertEquals("Predefinite", anni.getCellText(0, 3));
+            test(pulsante(anni.getCellComponent(0, 4), "Modifica")).click();
+            DatePicker prima = find(DatePicker.class).withLabel("Saldo o prima rata entro").single();
+            DatePicker seconda = find(DatePicker.class).withLabel("Seconda rata entro").single();
+            test(prima).setValue(LocalDate.of(2050, 12, 15));
+            test(seconda).setValue(LocalDate.of(2050, 12, 1));
+            test(find(Button.class).withText("Salva").single()).click();
+            assertTrue(seconda.isInvalid());
+            test(seconda).setValue(LocalDate.of(2051, 2, 28));
+            test(find(Button.class).withText("Salva").single()).click();
+            assertEquals("15/12/2050 · 28/02/2051", anni.getCellText(0, 3));
+            assertEquals(ScadenzePagamento.Origine.ANNO, annoScolasticoService.scadenzeAnno("2050/2051").origine());
         } finally {
             annoScolasticoService.elimina(nuovo.getId());
         }
@@ -2626,12 +2641,12 @@ class ViewAccessTest extends SpringBrowserlessTest {
         int quanti = anni.size();
         for (int row = 0; row < anni.size(); row++) {
             if (anni.getRow(row).getNome().equals("2024/2025")) {
-                assertFalse(pulsante(anni.getCellComponent(row, 3), "Elimina").isEnabled());
+                assertFalse(pulsante(anni.getCellComponent(row, 4), "Elimina").isEnabled());
                 assertEquals("Sì", anni.getCellText(row, 2));
             }
         }
         assertEquals("2051/2052", anni.getRow(0).getNome());
-        test(pulsante(anni.getCellComponent(0, 3), "Elimina")).click();
+        test(pulsante(anni.getCellComponent(0, 4), "Elimina")).click();
         assertEquals(quanti - 1, anni.size());
         assertFalse(annoScolasticoService.elenco().contains(nuovo));
     }
