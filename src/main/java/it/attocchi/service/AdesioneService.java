@@ -100,6 +100,14 @@ public class AdesioneService implements EventoService.DateEliminate {
             .flatMap(m -> adesioneRepository.findByEventoIdAndMusicistaId(eventoId, m.getId()));
     }
 
+    /** Adesioni del musicista collegato, per id dell'evento (vuoto se non è musicista). */
+    public Map<Long, Adesione> mieAdesioni(String username) {
+        Map<Long, Adesione> mie = new HashMap<>();
+        musicistaRepository.findByUserUsername(username).ifPresent(m ->
+            adesioneRepository.findByMusicistaId(m.getId()).forEach(a -> mie.put(a.getEvento().getId(), a)));
+        return mie;
+    }
+
     /** Perché il musicista non può rispondere all'evento (non musicista, non attivo, evento chiuso), o null. */
     public String motivoPerNonRispondere(Evento evento, Optional<Musicista> musicista, LocalDate oggi) {
         if (musicista.isEmpty()) {

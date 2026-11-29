@@ -12,6 +12,23 @@ import it.attocchi.repository.UserRepository;
 import it.attocchi.service.SezioneService;
 import it.attocchi.views.admin.MusicistaView;
 import it.attocchi.views.admin.MusicistiView;
+import it.attocchi.views.banda.EventiView;
+import it.attocchi.views.banda.EventoFormView;
+import it.attocchi.views.banda.EventoView;
+import it.attocchi.entity.Evento;
+import it.attocchi.entity.Risposta;
+import it.attocchi.service.AdesioneService;
+import it.attocchi.service.EventoService;
+import it.attocchi.service.EventoService.DataEvento;
+import it.attocchi.service.EventoService.DatiEvento;
+import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.html.H3;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +36,7 @@ import org.springframework.security.test.context.support.WithUserDetails;
 
 import java.time.Year;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,6 +53,89 @@ class BandaViewTest extends SpringBrowserlessTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private EventoService eventoService;
+
+    @Autowired
+    private AdesioneService adesioneService;
+
+    private Evento eventoDiProva() {
+        return eventoService.salva(null, new DatiEvento("Concerto di prova", "Teatro", null, null,
+            List.of(new DataEvento(LocalDate.now().plusDays(40), Set.of(LocalTime.of(21, 0)))), Map.of()), "admin");
+    }
+
+    @Test
+    @WithUserDetails("roberto.bassi")
+    void maestro_creaUnEventoConDateEOrari() {
+        navigate(EventiView.class);
+        test(find(Button.class).withText("Nuovo evento").single()).click();
+        EventoFormView form = find(EventoFormView.class).single();
+        Button salva = find(Button.class).from(form).withText("Salva").single();
+        // Nome e data obbligatori
+        test(salva).click();
+        assertInstanceOf(EventoFormView.class, getCurrentView());
+
+        test(find(TextField.class).from(form).withLabel("Nome dell'evento").single()).setValue("Raduno di prova");
+        find(DatePicker.class).from(form).withLabel("Data").single().setValue(LocalDate.now().plusDays(50));
+        test(find(TextField.class).from(form).withLabel("Orari (facoltativi)").single()).setValue("15, 9.30");
+        test(salva).click();
+        assertInstanceOf(EventoView.class, getCurrentView());
+        Evento creato = eventoService.elenco(LocalDate.now()).stream().filter(e -> e.getNome().equals("Raduno di prova"))
+            .findFirst().orElseThrow();
+        try {
+            assertEquals(List.of(LocalTime.of(9, 30), LocalTime.of(15, 0)), creato.getDate().getFirst().getOrari());
+            assertTrue(find(Button.class).withText("Modifica").exists());
+        } finally {
+            eventoService.elimina(creato.getId(), "admin");
+        }
+    }
+
+    @Test
+    @WithUserDetails("luigi.berti")
+    void musicista_rispondeConUnaNotaENonGestisce() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate(EventiView.class);
+            assertFalse(find(Button.class).withText("Nuovo evento").exists());
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            assertFalse(find(Button.class).withText("Modifica").exists());
+            assertFalse(find(H3.class).withText("Riepilogo per sezione").exists());
+            test(find(Button.class).withText("Assente").single()).click();
+            test(find(TextArea.class).withLabel("Nota").single()).setValue("Sono in ferie");
+            test(find(Button.class).withText("Salva la risposta").single()).click();
+            var adesione = adesioneService.mia(evento.getId(), "luigi.berti").orElseThrow();
+            assertEquals(Risposta.ASSENTE, adesione.getRisposte().values().iterator().next());
+            assertEquals("Sono in ferie", adesione.getNota());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
+    @WithUserDetails("marta.lodi")
+    @SuppressWarnings("unchecked")
+    void staff_vedeSoloLeSueSezioniELeCorregge() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            assertFalse(find(Button.class).withText("Modifica").exists());
+            List<Grid> griglie = find(Grid.class).all();
+            Grid<AdesioneService.RiepilogoSezione> riepilogo = griglie.get(0);
+            assertEquals(List.of("Clarinetti", "Flauti"), test(riepilogo).size() == 2
+                ? List.of(test(riepilogo).getRow(0).sezione().getNome(), test(riepilogo).getRow(1).sezione().getNome())
+                : List.of());
+            Grid<AdesioneService.RigaMusicista> righe = griglie.get(1);
+            for (int i = 0; i < test(righe).size(); i++) {
+                String sezione = test(righe).getRow(i).sezione().getNome();
+                assertTrue(sezione.equals("Clarinetti") || sezione.equals("Flauti"), sezione);
+            }
+            // Anche la propria risposta
+            assertTrue(find(Button.class).withText("Salva la risposta").exists());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
 
     @Test
     @WithUserDetails("segreteria")
