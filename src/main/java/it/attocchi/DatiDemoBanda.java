@@ -2,6 +2,7 @@ package it.attocchi;
 
 import it.attocchi.entity.Evento;
 import it.attocchi.entity.EventoData;
+import it.attocchi.entity.MezzoPagamentoQuota;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Risposta;
 import it.attocchi.entity.QuotaAssociativa;
@@ -141,7 +142,7 @@ class DatiDemoBanda {
 
     /**
      * Quote associative: anno scorso versata da tutti i musicisti indicati, quest'anno da alcuni (gli altri tesserati
-     * con la quota da versare); quota di 15 euro dall'anno scorso.
+     * con la quota da versare), con bonifico, contanti o PayPal; quota di 15 euro dall'anno scorso.
      */
     private void tesseramenti(LocalDate oggi, Musicista... annoScorso) {
         int anno = oggi.getYear();
@@ -149,9 +150,10 @@ class DatiDemoBanda {
         quotaService.salva(new QuotaAssociativa(anno, QuotaAssociativaService.IMPORTO_INIZIALE));
         for (int i = 0; i < annoScorso.length; i++) {
             Musicista musicista = musicistaService.trova(annoScorso[i].getId());
-            musicista.getTesseramenti().put(anno - 1, new Tesseramento(true, LocalDate.of(anno - 1, 2, 10 + i)));
+            MezzoPagamentoQuota mezzo = MezzoPagamentoQuota.values()[i % MezzoPagamentoQuota.values().length];
+            musicista.getTesseramenti().put(anno - 1, new Tesseramento(true, LocalDate.of(anno - 1, 2, 10 + i), mezzo));
             if (i % 2 == 0) {
-                musicista.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.of(anno, 1, 20 + i)));
+                musicista.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.of(anno, 1, 20 + i), mezzo));
             }
             musicista.setDataNascita(LocalDate.of(1970 + 5 * i, 3 + i, 8));
             musicista.setLuogoNascita("Treviso");

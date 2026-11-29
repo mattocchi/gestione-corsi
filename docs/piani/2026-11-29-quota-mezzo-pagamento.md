@@ -24,7 +24,7 @@ mezzo. Voce `[F-2026-11-29/MUSICISTI.4]` in `docs/FUNZIONALITA.md`, branch `feat
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `MezzoPagamentoQuota`, `Tesseramento.mezzo` (azzerato senza quota versata), scelta nella scheda e nel profilo (sola lettura) | entity, `MusicistaService`, `TesseramentiFields`, test | `./mvnw test` | [x] |
-| 2 | Elenco Musicisti: mezzo nella colonna Quota, filtro per mezzo, riepilogo per mezzo; dati demo, guida, CLAUDE.md, Registro | `MusicistiView`, `DatiDemoBanda`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 2 | Elenco Musicisti: mezzo nella colonna Quota, filtro per mezzo, riepilogo per mezzo; dati demo, guida, CLAUDE.md, Registro | `MusicistiView`, `DatiDemoBanda`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -32,3 +32,10 @@ mezzo. Voce `[F-2026-11-29/MUSICISTI.4]` in `docs/FUNZIONALITA.md`, branch `feat
 
 ## Registro
 
+- Tutti i passi completati. `./mvnw test`: 430 test, tutti verdi (`MusicistaServiceTest`: mezzo salvato con la quota
+  versata e azzerato senza; `BandaViewTest`: scelta di PayPal nella scheda, mezzo disattivato senza quota versata,
+  filtro per mezzo e riepilogo nell'elenco).
+- Produzione: solo la colonna nuova `mezzo` in `musicista_tesseramenti`, creata da `ddl-auto=update` (testo, non enum
+  MySQL).
+- Il mezzo scelto non si toglie se non togliendo la quota versata (il controllo a pulsanti non ha una scelta vuota).
+- Non verificato nel browser: resa su smartphone della riga dei tesseramenti con i tre pulsanti del mezzo.

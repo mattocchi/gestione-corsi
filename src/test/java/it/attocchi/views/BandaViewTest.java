@@ -332,7 +332,7 @@ class BandaViewTest extends SpringBrowserlessTest {
         int anno = Year.now().getValue();
         Musicista luigi = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
         Map<Integer, Tesseramento> prima = new java.util.HashMap<>(luigi.getTesseramenti());
-        luigi.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.now()));
+        luigi.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.now(), MezzoPagamentoQuota.PAYPAL));
         musicistaRepository.save(luigi);
         try {
             navigate(MusicistiView.class);
@@ -352,6 +352,14 @@ class BandaViewTest extends SpringBrowserlessTest {
             filtroQuota.setValue(MusicistiView.FiltroQuota.VERSATA);
             assertTrue(java.util.stream.IntStream.range(0, test(grid).size())
                 .anyMatch(r -> test(grid).getRow(r).getUser().getUsername().equals("luigi.berti")));
+            assertTrue(riepilogo.getText().contains("PayPal "), riepilogo.getText());
+            Select<MezzoPagamentoQuota> filtroMezzo = find(Select.class)
+                .withAriaLabel("Filtra per mezzo di pagamento").single();
+            filtroMezzo.setValue(MezzoPagamentoQuota.PAYPAL);
+            assertTrue(test(grid).size() >= 1);
+            for (int r = 0; r < test(grid).size(); r++) {
+                assertEquals(MezzoPagamentoQuota.PAYPAL, test(grid).getRow(r).tesseramento(anno).orElseThrow().getMezzo());
+            }
         } finally {
             Musicista riletto = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
             riletto.setTesseramenti(prima);
