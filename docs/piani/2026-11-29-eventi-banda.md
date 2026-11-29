@@ -54,7 +54,7 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 | 2 | Ruoli MUSICISTA/STAFF/MAESTRO: elenco ruoli, `MenuApp` gruppo Banda, `ProfiloView`, Home senza errori per i nuovi ruoli | `MainLayout`, `MenuApp`, `ProfiloView`, Utenti | `./mvnw test` |[x] |
 | 3 | `Musicista` (user, attivo, anni associato, principale, secondarie) + `MusicistaService` + `PermessiBanda` (chi vede/gestisce cosa) + scheda creata da `SchedeRuoliService` | entity, repository, service | test service | [x] |
 | 4 | Pagine "Musicisti" e scheda musicista (admin/segreteria modifica; maestro e staff in lettura) | `admin/MusicistiView`, `admin/MusicistaView` (in `admin` per riusare `PaginaScheda`) | test browserless | [x] |
-| 5 | `Evento` + `EventoData` (date, orari), termine adesioni, minimi per sezione, token pubblico + `EventoService` | entity, repository, service | test service | [ ] |
+| 5 | `Evento` + `EventoData` (date, orari), termine adesioni, minimi per sezione, token pubblico + `EventoService` | entity, repository, service | test service |[x] |
 | 6 | `Adesione` (evento, musicista, data, risposta) + nota e sezione per evento + `AdesioneService` (chiusura, correzioni per ruolo, riepilogo per sezione) | entity, repository, service | test service | [ ] |
 | 7 | Pagine "Eventi" (elenco per ruolo) e pagina evento (dati, riepilogo per sezione, risposte, correzioni, sezione) | `banda/EventiView`, `banda/EventoView` | test browserless | [ ] |
 | 8 | Pagina pubblica `evento/<token>` con meta Open Graph; risposta per l'utente collegato, "Accedi per rispondere" | `banda/EventoPubblicoView`, `Application` | test + curl og:title | [ ] |
