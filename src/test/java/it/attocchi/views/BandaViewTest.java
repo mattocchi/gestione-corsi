@@ -38,6 +38,9 @@ import com.vaadin.flow.component.textfield.BigDecimalField;
 import it.attocchi.entity.QuotaAssociativa;
 import it.attocchi.views.admin.ImpostazioniView;
 import it.attocchi.views.admin.QuoteAssociativeScheda;
+import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.html.Span;
+import it.attocchi.entity.Tesseramento;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -314,5 +317,47 @@ class BandaViewTest extends SpringBrowserlessTest {
         assertEquals(Year.now().getValue() + 1, anno.getValue(), "proposto l'anno dopo con lo stesso importo");
         assertEquals(0, new java.math.BigDecimal("15").compareTo(
             find(BigDecimalField.class).withLabel("Importo").single().getValue()));
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_musicistiConTesseramentoEQuotaDellAnno() {
+        int anno = Year.now().getValue();
+        Musicista luigi = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
+        Map<Integer, Tesseramento> prima = new java.util.HashMap<>(luigi.getTesseramenti());
+        luigi.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.now()));
+        musicistaRepository.save(luigi);
+        try {
+            navigate(MusicistiView.class);
+            Grid<Musicista> grid = find(Grid.class).single();
+            ComboBox<Integer> filtroAnno = find(ComboBox.class).withAriaLabel("Anno del tesseramento").single();
+            assertEquals(anno, filtroAnno.getValue());
+            Span riepilogo = find(Span.class).withCondition(t -> t.getText().startsWith("Quota " + anno + ": 15,00 €")).single();
+            assertTrue(riepilogo.getText().contains("Versata da "), riepilogo.getText());
+
+            Select<MusicistiView.FiltroQuota> filtroQuota = find(Select.class)
+                .withAriaLabel("Filtra per quota associativa").single();
+            filtroQuota.setValue(MusicistiView.FiltroQuota.DA_VERSARE);
+            for (int r = 0; r < test(grid).size(); r++) {
+                Musicista m = test(grid).getRow(r);
+                assertTrue(m.isTesserato(anno) && !m.isQuotaVersata(anno), m.getNomeCompleto());
+            }
+            filtroQuota.setValue(MusicistiView.FiltroQuota.VERSATA);
+            assertTrue(java.util.stream.IntStream.range(0, test(grid).size())
+                .anyMatch(r -> test(grid).getRow(r).getUser().getUsername().equals("luigi.berti")));
+        } finally {
+            Musicista riletto = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
+            riletto.setTesseramenti(prima);
+            musicistaRepository.save(riletto);
+        }
+    }
+
+    @Test
+    @WithUserDetails("marta.lodi")
+    void staff_musicistiSenzaTesseramentoNeQuote() {
+        navigate(MusicistiView.class);
+        assertFalse(find(Select.class).withAriaLabel("Filtra per quota associativa").exists());
+        assertFalse(find(Span.class).withCondition(t -> t.getText().startsWith("Quota ")).exists());
     }
 }
