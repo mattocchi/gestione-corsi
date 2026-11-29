@@ -42,7 +42,7 @@ import java.util.Optional;
 @Route(value = "profilo", layout = MainLayout.class)
 @PageTitle("Il mio profilo")
 @Menu(title = "Il mio profilo", order = 90, icon = "vaadin:user-card")
-@RolesAllowed({"ADMIN", "SEGRETERIA", "INSEGNANTE", "GENITORE", "ALLIEVO"})
+@RolesAllowed({"ADMIN", "SEGRETERIA", "INSEGNANTE", "GENITORE", "ALLIEVO", "MUSICISTA", "STAFF", "MAESTRO"})
 public class ProfiloView extends VerticalLayout {
 
     private final UserService userService;

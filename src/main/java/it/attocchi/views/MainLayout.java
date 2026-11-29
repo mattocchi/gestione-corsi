@@ -156,7 +156,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
                     && (conDocumenti || !percorso.equals(DocumentiView.PERCORSO));
             })
             .toList();
-        Set<String> ruoli = Stream.of("ADMIN", "SEGRETERIA", "INSEGNANTE", "GENITORE", "ALLIEVO")
+        Set<String> ruoli = Stream.of("ADMIN", "SEGRETERIA", "INSEGNANTE", "GENITORE", "ALLIEVO", "MUSICISTA", "STAFF", "MAESTRO")
             .filter(securityService::hasRole).collect(Collectors.toSet());
         Div menu = new Div();
         menu.addClassNames("flex flex-col gap-4 py-2");

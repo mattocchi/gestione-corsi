@@ -78,7 +78,7 @@ public class UtenteView extends PaginaScheda {
 
         CheckboxGroup<String> roles = new CheckboxGroup<>();
         roles.setLabel("Ruoli");
-        roles.setItems(Arrays.asList("ADMIN", "SEGRETERIA", "INSEGNANTE", "ALLIEVO", "GENITORE"));
+        roles.setItems(Arrays.asList("ADMIN", "SEGRETERIA", "INSEGNANTE", "ALLIEVO", "GENITORE", "MUSICISTA", "STAFF", "MAESTRO"));
 
         if (user.getId() != null) {
             password.setPlaceholder("Lascia vuoto per non modificare");

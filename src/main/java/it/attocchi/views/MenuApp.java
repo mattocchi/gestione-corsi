@@ -29,8 +29,8 @@ import java.util.Set;
 
 /**
  * Organizzazione del menu laterale per ruolo: ogni voce ({@code @Menu}, già filtrata per accesso) va in un gruppo.
- * Lo staff ha i gruppi con titolo (Corsi e lezioni, Persone, Economia, Documenti) e poi Impostazioni; chi ha
- * un solo ruolo tra insegnante, genitore e allievo ha una lista semplice; con più ruoli ogni ruolo ha il suo gruppo
+ * Lo staff ha i gruppi con titolo (Corsi e lezioni, Persone, Economia, Documenti, Banda) e poi Impostazioni; chi
+ * ha una sola area tra insegnante, genitore, allievo e banda (musicista, staff, maestro) ha una lista semplice; con più ruoli ogni ruolo ha il suo gruppo
  * con titolo. In alto Home e Calendario, in fondo profilo e guida.
  */
 public final class MenuApp {
@@ -42,6 +42,8 @@ public final class MenuApp {
         PERSONE("Persone"),
         ECONOMIA("Economia"),
         DOCUMENTI("Documenti"),
+        /** Banda: eventi e musicisti, per lo staff e per i ruoli della banda (musicista, staff, maestro). */
+        BANDA("Banda"),
         /** Impostazioni dello staff, senza titolo, in fondo ai suoi gruppi. */
         IMPOSTAZIONI(null),
         INSEGNANTE("Insegnante"),
@@ -66,7 +68,7 @@ public final class MenuApp {
 
     /** Area di lavoro dell'utente: lo staff (admin o segreteria) o uno dei ruoli personali. */
     private enum Area {
-        STAFF, INSEGNANTE, FAMIGLIA, ALLIEVO
+        STAFF, INSEGNANTE, FAMIGLIA, ALLIEVO, BANDA
     }
 
     private static final Map<Class<?>, Gruppo> GRUPPI = Map.ofEntries(
@@ -113,6 +115,9 @@ public final class MenuApp {
         }
         if (ruoli.contains("ALLIEVO")) {
             aree.add(Area.ALLIEVO);
+        }
+        if (ruoli.contains("MUSICISTA") || ruoli.contains("STAFF") || ruoli.contains("MAESTRO")) {
+            aree.add(Area.BANDA);
         }
         boolean staff = aree.contains(Area.STAFF);
         // Un solo ruolo personale: lista semplice, Documenti dopo le voci del ruolo
