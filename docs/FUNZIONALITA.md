@@ -651,7 +651,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-29: Fase 1: nessun invio automatico. Promemoria su due scadenze: termine adesioni (a chi non ha risposto) e vigilia dell'evento (a presenti e incerti); nella pagina dell'evento gli elenchi "Da sollecitare" e "Da ricordare" con un pulsante che apre WhatsApp col messaggio precompilato per quella persona. Si risponde/cambia fino al termine adesioni (facoltativo) o, senza termine, fino al giorno prima dell'ultima data; dopo correggono solo staff, maestro, admin e segreteria._
 * [ ] Per ogni evento vorrei avere un riepilogo per sezione: infatti ogni musicista ha una sua sezione principale di musica e/o altre secondarie nell'evento. Vorrei il riepilogo per le principali per sapere se ci sono i numeri minimi per poter fare un evento.
   _Chiarimento 2026-11-29: Sezioni gestite in Impostazioni › Sezioni con un numero minimo predefinito, modificabile nel singolo evento; il riepilogo per sezione segnala quelle sotto il minimo. Nell'evento il musicista conta nella sua sezione principale; staff e maestro possono assegnarlo a una sua sezione secondaria per quell'evento._
-* [ ] Sviluppo questa funzionalità su un branch a parte in modo che non intralciamo quello principale di sviluppo.
+* [x] Sviluppo questa funzionalità su un branch a parte in modo che non intralciamo quello principale di sviluppo. _(completata 2026-11-29)_
   _Chiarimento 2026-11-29: Sviluppo sul branch feature/eventi._
 
 ### RUOLI
