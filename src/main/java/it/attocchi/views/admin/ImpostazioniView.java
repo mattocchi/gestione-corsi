@@ -18,20 +18,22 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Impostazioni usate di rado (admin e segreteria): anni scolastici, luoghi, festività, sezioni della banda e pubblicazione dei documenti
- * per le famiglie in una pagina a schede. I
- * vecchi indirizzi delle tre pagine ({@code anni-scolastici}, {@code luoghi}, {@code festivita}) aprono la scheda giusta.
+ * Impostazioni usate di rado (admin e segreteria): anni scolastici, luoghi, festività, pubblicazione dei documenti
+ * per le famiglie, sezioni e quote associative della banda, in una pagina a schede. I vecchi indirizzi delle tre pagine ({@code anni-scolastici}, {@code luoghi}, {@code festivita}) aprono la scheda giusta.
  */
 @Route(value = ImpostazioniView.PERCORSO, layout = MainLayout.class)
 @RouteAlias(value = "anni-scolastici", layout = MainLayout.class)
 @RouteAlias(value = "luoghi", layout = MainLayout.class)
 @RouteAlias(value = "festivita", layout = MainLayout.class)
+@RouteAlias(value = ImpostazioniView.QUOTE_ASSOCIATIVE, layout = MainLayout.class)
 @PageTitle("Impostazioni")
 @Menu(title = "Impostazioni", order = 15, icon = "vaadin:cog")
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
 public class ImpostazioniView extends VerticalLayout implements BeforeEnterObserver {
 
     public static final String PERCORSO = "impostazioni";
+    /** Indirizzo che apre la scheda delle quote associative (dall'elenco dei musicisti). */
+    public static final String QUOTE_ASSOCIATIVE = "quote-associative";
 
     private final TabSheet schede = new TabSheet();
     /** Scheda per indirizzo (quello vecchio della pagina). */
@@ -44,6 +46,7 @@ public class ImpostazioniView extends VerticalLayout implements BeforeEnterObser
         aggiungi("festivita", "Festività", FestivitaScheda.class);
         aggiungi("pubblicazione-documenti", "Documenti", DocumentiScheda.class);
         aggiungi("sezioni", "Sezioni", SezioniScheda.class);
+        aggiungi(QUOTE_ASSOCIATIVE, "Quote associative", QuoteAssociativeScheda.class);
         schede.addClassNames("grow w-full");
         add(schede);
     }

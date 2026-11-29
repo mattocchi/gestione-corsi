@@ -32,6 +32,11 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.BigDecimalField;
+import it.attocchi.entity.QuotaAssociativa;
+import it.attocchi.views.admin.ImpostazioniView;
+import it.attocchi.views.admin.QuoteAssociativeScheda;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -282,5 +287,21 @@ class BandaViewTest extends SpringBrowserlessTest {
                 });
             sezioneService.elimina(oboi.getId());
         }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_quoteAssociativeInImpostazioni() {
+        navigate(ImpostazioniView.QUOTE_ASSOCIATIVE, ImpostazioniView.class);
+        QuoteAssociativeScheda scheda = find(QuoteAssociativeScheda.class).single();
+        Grid<QuotaAssociativa> grid = find(Grid.class).from(scheda).single();
+        assertEquals(Year.now().getValue(), test(grid).getRow(0).getAnno());
+        assertEquals("15,00 €", test(grid).getCellText(0, 1));
+        test(find(Button.class).from(scheda).withText("Nuova quota").single()).click();
+        IntegerField anno = find(IntegerField.class).withLabel("Anno").single();
+        assertEquals(Year.now().getValue() + 1, anno.getValue(), "proposto l'anno dopo con lo stesso importo");
+        assertEquals(0, new java.math.BigDecimal("15").compareTo(
+            find(BigDecimalField.class).withLabel("Importo").single().getValue()));
     }
 }
