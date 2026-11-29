@@ -673,3 +673,4 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 * [x] La quota associativa è impostabile anno per anno per tutti. Attualmente è di 15 euro da diversi anni. _(completata 2026-11-29)_
   _Chiarimento 2026-11-29: Impostazioni › Quote associative, una riga per anno con l'importo; si parte con 15 € per l'anno corrente; un anno senza importo usa quello dell'anno precedente._
 * [ ] Aggiungi che il musicista può pagare il tesseramento in diversi modi quindi bonifico, contanti o PayPal, anche il mezzo è da tracciare.
+  _Chiarimento 2026-11-29: Mezzo facoltativo (Bonifico / Contanti / PayPal), solo per la quota associativa (i pagamenti dei corsi restano Bonifico / Cassa); nell'elenco Musicisti nella colonna Quota, nel riepilogo e in un filtro per mezzo._
