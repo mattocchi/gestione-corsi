@@ -115,7 +115,7 @@ class MusicistaServiceTest {
         User salvato = schedeRuoliService.salvaUtente(user, "password1");
         try {
             assertTrue(musicistaRepository.findByUserId(salvato.getId()).isPresent());
-            assertEquals(java.util.List.of("scheda musicista"),
+            assertEquals(java.util.List.of("scheda musicista con le sue adesioni agli eventi"),
                 schedeRuoliService.verificaEliminazione(salvato.getId(), "admin").schede());
         } finally {
             schedeRuoliService.eliminaUtente(salvato.getId(), "admin");

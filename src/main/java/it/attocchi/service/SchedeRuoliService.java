@@ -6,6 +6,7 @@ import it.attocchi.entity.Genitore;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.User;
+import it.attocchi.repository.AdesioneRepository;
 import it.attocchi.repository.AllievoRepository;
 import it.attocchi.repository.GenitoreRepository;
 import it.attocchi.repository.IscrizioneRepository;
@@ -14,6 +15,7 @@ import it.attocchi.repository.InsegnanteRepository;
 import it.attocchi.repository.PagamentoRepository;
 import it.attocchi.repository.PresenzaRepository;
 import it.attocchi.repository.RecuperoPasswordRepository;
+import it.attocchi.repository.SezioneRepository;
 import it.attocchi.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,13 +51,16 @@ public class SchedeRuoliService {
     private final PresenzaRepository presenzaRepository;
     private final RecuperoPasswordRepository recuperoPasswordRepository;
     private final MusicistaRepository musicistaRepository;
+    private final AdesioneRepository adesioneRepository;
+    private final SezioneRepository sezioneRepository;
 
     public SchedeRuoliService(UserService userService, UserRepository userRepository,
                               InsegnanteRepository insegnanteRepository, GenitoreRepository genitoreRepository,
                               AllievoRepository allievoRepository, InsegnanteService insegnanteService,
                               PagamentoRepository pagamentoRepository, IscrizioneRepository iscrizioneRepository,
                               PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository,
-                              MusicistaRepository musicistaRepository) {
+                              MusicistaRepository musicistaRepository, AdesioneRepository adesioneRepository,
+                              SezioneRepository sezioneRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.insegnanteRepository = insegnanteRepository;
@@ -67,6 +72,8 @@ public class SchedeRuoliService {
         this.presenzaRepository = presenzaRepository;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
         this.musicistaRepository = musicistaRepository;
+        this.adesioneRepository = adesioneRepository;
+        this.sezioneRepository = sezioneRepository;
     }
 
     /**
@@ -115,7 +122,7 @@ public class SchedeRuoliService {
                 : " (" + figli + " figli restano senza genitore)"));
         }
         if (musicistaRepository.findByUserId(userId).isPresent()) {
-            schede.add("scheda musicista");
+            schede.add("scheda musicista con le sue adesioni agli eventi");
         }
         return new EliminazioneUtente(schede, null);
     }
@@ -132,11 +139,17 @@ public class SchedeRuoliService {
         }
         allievoRepository.findByUserId(userId).ifPresent(allievoRepository::delete);
         insegnanteRepository.findByUserId(userId).ifPresent(insegnanteRepository::delete);
-        musicistaRepository.findByUserId(userId).ifPresent(musicistaRepository::delete);
+        musicistaRepository.findByUserId(userId).ifPresent(musicista -> {
+            adesioneRepository.deleteByMusicistaId(musicista.getId());
+            musicistaRepository.delete(musicista);
+        });
         genitoreRepository.findByUserId(userId).ifPresent(genitore -> {
             figli(genitore).forEach(figlio -> figlio.setGenitore(null));
             genitoreRepository.delete(genitore);
         });
+        // Staff di qualche sezione: lo si toglie
+        sezioneRepository.findAll().forEach(sezione -> sezione.getStaff().removeIf(u -> u.getId().equals(userId)));
+        sezioneRepository.flush();
         recuperoPasswordRepository.deleteByUserId(userId);
         userRepository.deleteById(userId);
     }
