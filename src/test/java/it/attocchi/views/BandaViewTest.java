@@ -15,6 +15,9 @@ import it.attocchi.views.admin.MusicistiView;
 import it.attocchi.views.banda.EventiView;
 import it.attocchi.views.banda.EventoFormView;
 import it.attocchi.views.banda.EventoView;
+import it.attocchi.views.banda.EventoPubblicoView;
+import it.attocchi.views.banda.AnteprimaEvento;
+import com.vaadin.flow.component.html.Anchor;
 import it.attocchi.entity.Evento;
 import it.attocchi.entity.Risposta;
 import it.attocchi.service.AdesioneService;
@@ -63,6 +66,50 @@ class BandaViewTest extends SpringBrowserlessTest {
     private Evento eventoDiProva() {
         return eventoService.salva(null, new DatiEvento("Concerto di prova", "Teatro", null, null,
             List.of(new DataEvento(LocalDate.now().plusDays(40), Set.of(LocalTime.of(21, 0)))), Map.of()), "admin");
+    }
+
+    @Autowired
+    private AnteprimaEvento anteprimaEvento;
+
+    @Test
+    void anteprima_metaOpenGraphConIlNomeDellEvento() {
+        Evento evento = eventoService.salva(null, new DatiEvento("Concerto \"Estate\" & amici", "Teatro", null, null,
+            List.of(new DataEvento(LocalDate.now().plusDays(40), Set.of())), Map.of()), "admin");
+        try {
+            String meta = anteprimaEvento.meta("/evento/" + evento.getCodice()).orElseThrow();
+            assertTrue(meta.contains("<meta property=\"og:title\" content=\"Concerto &quot;Estate&quot; &amp; amici\">"), meta);
+            assertTrue(meta.contains("og:description"));
+            assertTrue(anteprimaEvento.meta("/evento/inesistente").isEmpty());
+            assertTrue(anteprimaEvento.meta("/eventi").isEmpty());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
+    void anonimo_linkPubblicoMostraLEventoEInvitaAdAccedere() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("evento/" + evento.getCodice(), EventoPubblicoView.class);
+            Anchor accedi = find(Anchor.class).withText("Accedi per rispondere").single();
+            assertEquals("eventi/" + evento.getId(), accedi.getHref());
+            navigate("evento/sbagliato", EventoPubblicoView.class);
+            assertFalse(find(Anchor.class).withText("Accedi per rispondere").exists());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
+    @WithUserDetails("luigi.berti")
+    void musicistaCollegato_linkPubblicoApreLaPaginaDellEvento() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("evento/" + evento.getCodice(), EventoView.class);
+            assertTrue(find(Button.class).withText("Salva la risposta").exists());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
     }
 
     @Test

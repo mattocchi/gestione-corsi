@@ -5,6 +5,8 @@ import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.Inline;
 import com.vaadin.flow.server.AppShellSettings;
 import com.vaadin.flow.server.PWA;
+import com.vaadin.flow.server.VaadinRequest;
+import it.attocchi.views.banda.AnteprimaEvento;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.PaginaPubblica;
 import com.vaadin.flow.theme.aura.Aura;
@@ -34,10 +36,19 @@ public class Application implements AppShellConfigurator {
         SpringApplication.run(Application.class, args);
     }
 
-    /** The home-screen shortcut script must be in the head: the browser's install prompt can come before the views. */
+    /**
+     * The home-screen shortcut script must be in the head: the browser's install prompt can come before the views.
+     * The Open Graph tags of an event link too: link previews don't run JavaScript.
+     */
     @Override
     public void configurePage(AppShellSettings settings) {
         settings.addInlineFromFile("scorciatoia-home.js", Inline.Wrapping.JAVASCRIPT);
+        // Link di un evento condiviso su WhatsApp: l'anteprima mostra il nome dell'evento
+        VaadinRequest request = settings.getRequest();
+        if (request != null) {
+            request.getService().getInstantiator().getOrCreate(AnteprimaEvento.class).meta(request.getPathInfo())
+                .ifPresent(meta -> settings.addInlineWithContents(meta, Inline.Wrapping.NONE));
+        }
     }
 
 }
