@@ -61,7 +61,7 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 | 9 | Link personali di riserva (token hash per evento×musicista) e risposta senza login | entity `LinkAdesione`, service, view | test service | [ ] |
 | 10 | "Condividi su WhatsApp", elenchi Da sollecitare / Da ricordare con wa.me | `EventoView` | test browserless | [ ] |
 | 11 | "Le mie presenze" del musicista e sezione Home con i prossimi eventi | `banda/MiePresenzeView`, `HomeView` | test browserless | [ ] |
-| 12 | Dati demo: sezioni, musicisti, staff, maestro, eventi | `DatiDemo` | avvio dev | [ ] |
+| 12 | Dati demo: sezioni, musicisti, staff, maestro, eventi (anticipato prima del 7: servono utenti della banda nei test delle pagine) | `DatiDemoBanda`, `DataInitializer` | `./mvnw test` | [x] |
 | 13 | Guida (musicista, banda), CLAUDE.md, Registro | `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito

@@ -1,0 +1,144 @@
+package it.attocchi;
+
+import it.attocchi.entity.Evento;
+import it.attocchi.entity.EventoData;
+import it.attocchi.entity.Musicista;
+import it.attocchi.entity.Risposta;
+import it.attocchi.entity.Sezione;
+import it.attocchi.entity.User;
+import it.attocchi.service.AdesioneService;
+import it.attocchi.service.EventoService;
+import it.attocchi.service.EventoService.DataEvento;
+import it.attocchi.service.EventoService.DatiEvento;
+import it.attocchi.service.MusicistaService;
+import it.attocchi.service.SezioneService;
+import it.attocchi.service.UserService;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.Year;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Dati demo della banda: sezioni con minimi, il maestro, una musicista dello staff di Clarinetti e Flauti, musicisti
+ * (uno non attivo, uno con una sezione secondaria), eventi prossimi (uno su due giorni) e uno passato, con risposte.
+ * Password = username.
+ */
+@Component
+@Profile("dev")
+class DatiDemoBanda {
+
+    private static final String ADMIN = "admin";
+
+    private final UserService userService;
+    private final SezioneService sezioneService;
+    private final MusicistaService musicistaService;
+    private final EventoService eventoService;
+    private final AdesioneService adesioneService;
+
+    DatiDemoBanda(UserService userService, SezioneService sezioneService, MusicistaService musicistaService,
+                  EventoService eventoService, AdesioneService adesioneService) {
+        this.userService = userService;
+        this.sezioneService = sezioneService;
+        this.musicistaService = musicistaService;
+        this.eventoService = eventoService;
+        this.adesioneService = adesioneService;
+    }
+
+    void crea(LocalDate oggi) {
+        Sezione clarinetti = sezioneService.salva(new Sezione("Clarinetti", 3));
+        Sezione flauti = sezioneService.salva(new Sezione("Flauti", 2));
+        Sezione sassofoni = sezioneService.salva(new Sezione("Sassofoni", 2));
+        Sezione trombe = sezioneService.salva(new Sezione("Trombe", 2));
+        Sezione tromboni = sezioneService.salva(new Sezione("Tromboni", 1));
+        Sezione percussioni = sezioneService.salva(new Sezione("Percussioni", 1));
+
+        utente("Roberto", "Bassi", Set.of("MAESTRO"));
+        Musicista marta = musicista("Marta", "Lodi", clarinetti, null, true, Set.of("STAFF"));
+        clarinetti.setStaff(new HashSet<>(Set.of(marta.getUser())));
+        sezioneService.salva(clarinetti);
+        flauti.setStaff(new HashSet<>(Set.of(marta.getUser())));
+        sezioneService.salva(flauti);
+
+        Musicista luigi = musicista("Luigi", "Berti", clarinetti, null, true, Set.of());
+        Musicista nadia = musicista("Nadia", "Sala", clarinetti, null, true, Set.of());
+        Musicista irene = musicista("Irene", "Pace", flauti, null, true, Set.of());
+        musicista("Ugo", "Villa", flauti, null, false, Set.of());
+        Musicista sofia = musicista("Sofia", "Gatti", sassofoni, clarinetti, true, Set.of());
+        Musicista piero = musicista("Piero", "Riva", trombe, tromboni, true, Set.of());
+        Musicista aldo = musicista("Aldo", "Monti", trombe, null, true, Set.of());
+        Musicista enzo = musicista("Enzo", "Longo", percussioni, null, true, Set.of());
+        musicista("Dario", "Sacchi", tromboni, null, true, Set.of());
+
+        Evento festa = eventoService.salva(null, new DatiEvento("Festa patronale", "Piazza del Comune",
+            "Servizio con sfilata e concerto in piazza: divisa completa.", oggi.plusDays(7),
+            List.of(new DataEvento(oggi.plusDays(10), Set.of(LocalTime.of(10, 0), LocalTime.of(17, 30)))),
+            Map.of(clarinetti.getId(), 4)), ADMIN);
+        Evento processione = eventoService.salva(null, new DatiEvento("Processione della Madonna", "Chiesa parrocchiale",
+            null, null, List.of(new DataEvento(oggi.plusDays(20), Set.of(LocalTime.of(20, 30))),
+                new DataEvento(oggi.plusDays(21), Set.of(LocalTime.of(10, 0)))), Map.of()), ADMIN);
+        Evento carnevale = eventoService.salva(null, new DatiEvento("Sfilata di Carnevale", "Centro storico", null, null,
+            List.of(new DataEvento(oggi.minusDays(30), Set.of(LocalTime.of(14, 30)))), Map.of()), ADMIN);
+
+        rispondi(festa, marta, oggi, Risposta.PRESENTE);
+        rispondi(festa, luigi, oggi, Risposta.PRESENTE);
+        adesioneService.rispondi(festa.getId(), "nadia.sala", risposte(festa, Risposta.INCERTO),
+            "Non ce la faccio alle 10:00, ci sono alle 17:30", oggi);
+        rispondi(festa, irene, oggi, Risposta.ASSENTE);
+        rispondi(festa, piero, oggi, Risposta.PRESENTE);
+        rispondi(festa, enzo, oggi, Risposta.PRESENTE);
+        rispondi(processione, marta, oggi, Risposta.PRESENTE, Risposta.ASSENTE);
+        rispondi(processione, sofia, oggi, Risposta.PRESENTE, Risposta.PRESENTE);
+        // Evento passato: risposte registrate dalla segreteria
+        for (Musicista m : List.of(marta, luigi, nadia, irene, sofia, piero, aldo, enzo)) {
+            adesioneService.correggi(carnevale.getId(), m.getId(),
+                risposte(carnevale, m == aldo ? Risposta.ASSENTE : Risposta.PRESENTE), null, ADMIN);
+        }
+        // Per il Carnevale Sofia ha suonato con i clarinetti
+        adesioneService.impostaSezione(carnevale.getId(), sofia.getId(), clarinetti.getId(), ADMIN);
+    }
+
+    private void rispondi(Evento evento, Musicista musicista, LocalDate oggi, Risposta... perData) {
+        adesioneService.rispondi(evento.getId(), musicista.getUser().getUsername(), risposte(evento, perData), null, oggi);
+    }
+
+    private Map<Long, Risposta> risposte(Evento evento, Risposta... perData) {
+        List<EventoData> date = eventoService.trova(evento.getId()).getDate();
+        Map<Long, Risposta> risposte = new HashMap<>();
+        for (int i = 0; i < date.size(); i++) {
+            risposte.put(date.get(i).getId(), perData[Math.min(i, perData.length - 1)]);
+        }
+        return risposte;
+    }
+
+    private User utente(String nome, String cognome, Set<String> ruoli) {
+        String username = (nome + "." + cognome).toLowerCase();
+        User user = new User();
+        user.setUsername(username);
+        user.setNome(nome);
+        user.setCognome(cognome);
+        user.setEmail(username + "@example.com");
+        user.setTelefono("+39 333 000 " + String.format("%04d", Math.abs(username.hashCode()) % 10000));
+        user.setRoles(new HashSet<>(ruoli));
+        return userService.save(user, username);
+    }
+
+    private Musicista musicista(String nome, String cognome, Sezione principale, Sezione secondaria, boolean attivo,
+                                Set<String> altriRuoli) {
+        User user = utente(nome, cognome, altriRuoli);
+        Musicista musicista = new Musicista();
+        musicista.setSezionePrincipale(principale);
+        if (secondaria != null) {
+            musicista.getSezioniSecondarie().add(secondaria);
+        }
+        musicista.setAttivo(attivo);
+        musicista.getAnniAssociato().add(Year.now().getValue());
+        return musicistaService.salva(musicista, user, null);
+    }
+}

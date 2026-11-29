@@ -37,13 +37,15 @@ public class DataInitializer implements CommandLineRunner {
     private final IscrizioneRepository iscrizioneRepository;
     private final LuogoRepository luogoRepository;
     private final DatiDemo datiDemo;
+    private final DatiDemoBanda datiDemoBanda;
 
     public DataInitializer(UserService userService, InsegnanteRepository insegnanteRepository,
                           AllievoRepository allievoRepository, GenitoreRepository genitoreRepository,
                           CorsoService corsoService, CorsoRepository corsoRepository,
                           IscrizioneRepository iscrizioneRepository, LuogoRepository luogoRepository,
-                          DatiDemo datiDemo) {
+                          DatiDemo datiDemo, DatiDemoBanda datiDemoBanda) {
         this.datiDemo = datiDemo;
+        this.datiDemoBanda = datiDemoBanda;
         this.luogoRepository = luogoRepository;
         this.userService = userService;
         this.insegnanteRepository = insegnanteRepository;
@@ -237,6 +239,7 @@ public class DataInitializer implements CommandLineRunner {
 
             log.info("Dati demo dell'anno scolastico in corso...");
             datiDemo.crea(aula1, aula2, palestra, LocalDate.now());
+            datiDemoBanda.crea(LocalDate.now());
 
             log.info("""
                 Dati di test inizializzati:
@@ -251,7 +254,12 @@ public class DataInitializer implements CommandLineRunner {
                   GENITORI: laura.ferri, davide.russo, chiara.colombo, simone.greco, anna.fontana
                   ALLIEVI ADULTI: francesca.moretti, stefano.rizzi
                   CORSI:    Pianoforte e Propedeutica con gruppi, Batteria, Pulizia sede (servizio),
-                            Ukulele (non pubblicato), Pianoforte 2025/2026 (archiviato)""");
+                            Ukulele (non pubblicato), Pianoforte 2025/2026 (archiviato)
+                BANDA (password = username):
+                  MAESTRO: roberto.bassi; STAFF di Clarinetti e Flauti: marta.lodi (anche musicista)
+                  MUSICISTI: luigi.berti, nadia.sala, irene.pace, sofia.gatti, piero.riva, aldo.monti,
+                             enzo.longo, dario.sacchi (ugo.villa non attivo)
+                  EVENTI:   Festa patronale, Processione (due date), Sfilata di Carnevale (passata)""");
         }
     }
 
