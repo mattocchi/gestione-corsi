@@ -58,6 +58,10 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         return musicistaRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Musicista non trovato: " + id));
     }
 
+    public Optional<Musicista> findById(Long id) {
+        return musicistaRepository.findById(id);
+    }
+
     public Optional<Musicista> perUsername(String username) {
         return username == null ? Optional.empty() : musicistaRepository.findByUserUsername(username);
     }

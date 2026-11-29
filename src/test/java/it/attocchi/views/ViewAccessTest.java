@@ -3367,7 +3367,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void admin_menuAGruppiEImpostazioniASchede() {
         navigate(HomeView.class);
         List<SideNav> gruppi = find(SideNav.class).all();
-        assertEquals(List.of("Corsi e lezioni", "Persone", "Economia", "Documenti"),
+        assertEquals(List.of("Corsi e lezioni", "Persone", "Economia", "Documenti", "Banda"),
             gruppi.stream().map(SideNav::getLabel).filter(java.util.Objects::nonNull).toList());
         assertTrue(voceDiMenu("Impostazioni"));
         assertFalse(voceDiMenu("Festività"));

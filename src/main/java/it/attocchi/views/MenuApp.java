@@ -9,6 +9,7 @@ import it.attocchi.views.admin.GestionePagamentiView;
 import it.attocchi.views.admin.ImpostazioniView;
 import it.attocchi.views.admin.InsegnantiView;
 import it.attocchi.views.admin.LezioniView;
+import it.attocchi.views.admin.MusicistiView;
 import it.attocchi.views.admin.RiepilogoIscrittiView;
 import it.attocchi.views.admin.RimborsiView;
 import it.attocchi.views.admin.UtentiView;
@@ -84,6 +85,7 @@ public final class MenuApp {
         Map.entry(GestionePagamentiView.class, Gruppo.ECONOMIA),
         Map.entry(RimborsiView.class, Gruppo.ECONOMIA),
         Map.entry(EmailInviateView.class, Gruppo.DOCUMENTI),
+        Map.entry(MusicistiView.class, Gruppo.BANDA),
         Map.entry(ImpostazioniView.class, Gruppo.IMPOSTAZIONI),
         Map.entry(LezioniInsegnanteView.class, Gruppo.INSEGNANTE),
         Map.entry(MieiAllieviView.class, Gruppo.INSEGNANTE),
