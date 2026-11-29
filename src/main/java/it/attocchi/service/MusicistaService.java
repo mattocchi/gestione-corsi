@@ -76,7 +76,8 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     /**
      * Salva insieme utente e scheda (admin e segreteria). Un musicista nuovo riceve il ruolo MUSICISTA; senza
      * username ha un accesso generato e disattivato ({@link UserService#accessoGeneratoSeManca}). La sezione
-     * principale è obbligatoria e non può essere anche secondaria.
+     * principale è obbligatoria e non può essere anche secondaria; la data del versamento della quota resta solo
+     * negli anni con la quota versata.
      */
     @Transactional
     public Musicista salva(Musicista musicista, User user, String rawPassword) {
@@ -86,9 +87,13 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         if (musicista.getNote() != null && musicista.getNote().length() > Musicista.LUNGHEZZA_NOTE) {
             throw new IllegalArgumentException("Le note possono avere al massimo " + Musicista.LUNGHEZZA_NOTE + " caratteri");
         }
-        musicista.getAnniAssociato().stream().filter(a -> a < 1900 || a > 2200).findFirst().ifPresent(a -> {
-            throw new IllegalArgumentException("Anno di associazione non valido: " + a);
-        });
+        musicista.getTesseramenti().keySet().stream().filter(a -> a == null || a < 1900 || a > 2200).findFirst()
+            .ifPresent(a -> {
+                throw new IllegalArgumentException("Anno di tesseramento non valido: " + a);
+            });
+        // La data del versamento solo con la quota versata
+        musicista.getTesseramenti().values().stream().filter(t -> !t.isQuotaVersata())
+            .forEach(t -> t.setDataVersamento(null));
         Set<Sezione> secondarie = new HashSet<>(musicista.getSezioniSecondarie());
         secondarie.remove(musicista.getSezionePrincipale());
         musicista.setSezioniSecondarie(secondarie);

@@ -61,7 +61,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         grid.addColumn(MusicistiView::principale).setHeader("Sezione").setSortable(true);
         grid.addColumn(MusicistiView::secondarie).setHeader("Altre sezioni");
         grid.addColumn(m -> m.getUser().getTelefono()).setHeader("Telefono");
-        grid.addColumn(m -> m.isAssociato(anno) ? "Sì" : "No").setHeader("Associato " + anno)
+        grid.addColumn(m -> m.isTesserato(anno) ? "Sì" : "No").setHeader("Tesserato " + anno)
             .setWidth("9rem").setFlexGrow(0);
         grid.addComponentColumn(MusicistiView::stato).setHeader("Stato").setWidth("8.5rem").setFlexGrow(0);
         if (puoModificare) {
@@ -74,7 +74,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             .stato(MusicistiView::stato)
             .campo("Altre sezioni", MusicistiView::secondarie)
             .campo("Telefono", m -> m.getUser().getTelefono())
-            .campo("Associato " + anno, m -> m.isAssociato(anno) ? "Sì" : "No")
+            .campo("Tesserato " + anno, m -> m.isTesserato(anno) ? "Sì" : "No")
             .azioni(puoModificare ? this::createAzioni : m -> null)
             .applica();
 

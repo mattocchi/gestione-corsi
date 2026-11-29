@@ -5,6 +5,7 @@ import it.attocchi.entity.EventoData;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Risposta;
 import it.attocchi.entity.Sezione;
+import it.attocchi.entity.Tesseramento;
 import it.attocchi.entity.User;
 import it.attocchi.service.AdesioneService;
 import it.attocchi.service.EventoService;
@@ -141,7 +142,7 @@ class DatiDemoBanda {
             musicista.getSezioniSecondarie().add(secondaria);
         }
         musicista.setAttivo(attivo);
-        musicista.getAnniAssociato().add(Year.now().getValue());
+        musicista.getTesseramenti().put(Year.now().getValue(), new Tesseramento());
         return musicistaService.salva(musicista, user, null);
     }
 }

@@ -24,6 +24,7 @@ import it.attocchi.service.AdesioneService;
 import it.attocchi.service.EventoService;
 import it.attocchi.service.EventoService.DataEvento;
 import it.attocchi.service.EventoService.DatiEvento;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.html.H3;
@@ -266,6 +267,14 @@ class BandaViewTest extends SpringBrowserlessTest {
 
             ComboBox<Sezione> principale = find(ComboBox.class).from(scheda).withLabel("Sezione principale").single();
             principale.setValue(oboi);
+            // L'anno corrente è già tesserato; l'anno scorso con la quota versata (che segna anche il tesseramento)
+            int anno = Year.now().getValue();
+            find(ComboBox.class).from(scheda).withLabel("Aggiungi un anno").single().setValue(anno - 1);
+            Checkbox versata = find(Checkbox.class).from(scheda).withAriaLabel("Quota versata " + (anno - 1)).single();
+            test(versata).click();
+            assertTrue(find(Checkbox.class).from(scheda).withAriaLabel("Tesserato " + (anno - 1)).single().getValue());
+            assertEquals(java.time.LocalDate.now(),
+                find(DatePicker.class).from(scheda).withAriaLabel("Data del versamento " + (anno - 1)).single().getValue());
             test(salva).click();
             assertInstanceOf(MusicistiView.class, getCurrentView());
 
@@ -275,7 +284,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertEquals("oboeprova", salvato.getUser().getUsername().substring(5), "utente creato: olga.oboeprova");
             assertEquals("Treviso", salvato.getLuogoNascita());
             assertEquals(java.time.LocalDate.of(1985, 6, 1), salvato.getDataNascita());
-            assertTrue(salvato.isAssociato(Year.now().getValue()));
+            assertTrue(salvato.isTesserato(Year.now().getValue()));
+            assertFalse(salvato.isQuotaVersata(Year.now().getValue()));
+            assertTrue(salvato.isQuotaVersata(Year.now().getValue() - 1));
             assertFalse(salvato.getUser().isEnabled());
             Grid<Musicista> grid = find(Grid.class).single();
             assertTrue(test(grid).size() >= 1);

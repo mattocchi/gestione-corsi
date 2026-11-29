@@ -70,7 +70,8 @@ class MusicistaServiceTest {
             corno = new Musicista();
             corno.setSezionePrincipale(corni);
             corno.getSezioniSecondarie().add(corni);
-            corno.getAnniAssociato().add(2026);
+            corno.getTesseramenti().put(2026, new it.attocchi.entity.Tesseramento(false, java.time.LocalDate.of(2026, 3, 1)));
+            corno.getTesseramenti().put(2025, new it.attocchi.entity.Tesseramento(true, java.time.LocalDate.of(2025, 2, 10)));
             corno.setDataNascita(java.time.LocalDate.of(1990, 4, 12));
             corno.setLuogoNascita("Treviso");
             corno.getIndirizzo().setComune("Mosson");
@@ -83,7 +84,12 @@ class MusicistaServiceTest {
             assertTrue(corno.getUser().getRoles().contains("MUSICISTA"));
             assertFalse(corno.getUser().isEnabled(), "accesso generato e disattivato");
             assertTrue(corno.getSezioniSecondarie().isEmpty(), "la principale non è anche secondaria");
-            assertTrue(corno.isAssociato(2026));
+            assertTrue(corno.isTesserato(2026));
+            assertFalse(corno.isQuotaVersata(2026));
+            assertTrue(corno.isQuotaVersata(2025));
+            assertFalse(corno.isTesserato(2024));
+            assertEquals(null, riletto.tesseramento(2026).orElseThrow().getDataVersamento(), "data solo con quota versata");
+            assertEquals(java.time.LocalDate.of(2025, 2, 10), riletto.tesseramento(2025).orElseThrow().getDataVersamento());
             assertTrue(sezioneService.usata(corni.getId()));
             assertThrows(IllegalStateException.class, () -> sezioneService.elimina(corni.getId()));
 

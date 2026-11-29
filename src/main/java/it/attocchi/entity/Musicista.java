@@ -3,13 +3,16 @@ package it.attocchi.entity;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Scheda di un musicista della banda (ruolo MUSICISTA): nome, cognome e contatti sono quelli del suo utente. Solo i
- * musicisti attivi rispondono agli eventi; i dati anagrafici (facoltativi) sono come quelli degli allievi; l'associazione si registra per anno ({@code anniAssociato}), così resta lo
+ * musicisti attivi rispondono agli eventi. I dati anagrafici (facoltativi) sono come quelli degli allievi. Il
+ * tesseramento si registra per anno ({@link #getTesseramenti()}, con la quota associativa versata), così resta lo
  * storico. Nell'evento conta la sezione principale, salvo che staff o maestro lo spostino in una secondaria.
  */
 @Entity
@@ -38,11 +41,11 @@ public class Musicista implements Anagrafica {
         inverseJoinColumns = @JoinColumn(name = "sezione_id"))
     private Set<Sezione> sezioniSecondarie = new HashSet<>();
 
-    /** Anni (solari) in cui è associato. */
+    /** Anni (solari) in cui è tesserato, con la quota associativa versata o no. */
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "musicista_anni_associato", joinColumns = @JoinColumn(name = "musicista_id"))
-    @Column(name = "anno")
-    private Set<Integer> anniAssociato = new TreeSet<>();
+    @CollectionTable(name = "musicista_tesseramenti", joinColumns = @JoinColumn(name = "musicista_id"))
+    @MapKeyColumn(name = "anno")
+    private Map<Integer, Tesseramento> tesseramenti = new HashMap<>();
 
     @Column(length = LUNGHEZZA_NOTE)
     private String note;
@@ -92,12 +95,12 @@ public class Musicista implements Anagrafica {
         this.sezioniSecondarie = sezioniSecondarie;
     }
 
-    public Set<Integer> getAnniAssociato() {
-        return anniAssociato;
+    public Map<Integer, Tesseramento> getTesseramenti() {
+        return tesseramenti;
     }
 
-    public void setAnniAssociato(Set<Integer> anniAssociato) {
-        this.anniAssociato = anniAssociato;
+    public void setTesseramenti(Map<Integer, Tesseramento> tesseramenti) {
+        this.tesseramenti = tesseramenti;
     }
 
     public String getNote() {
@@ -150,8 +153,17 @@ public class Musicista implements Anagrafica {
         this.indirizzo = indirizzo;
     }
 
-    public boolean isAssociato(int anno) {
-        return anniAssociato.contains(anno);
+    public Optional<Tesseramento> tesseramento(int anno) {
+        return Optional.ofNullable(tesseramenti.get(anno));
+    }
+
+    public boolean isTesserato(int anno) {
+        return tesseramenti.containsKey(anno);
+    }
+
+    /** Tesserato nell'anno con la quota associativa versata. */
+    public boolean isQuotaVersata(int anno) {
+        return tesseramento(anno).map(Tesseramento::isQuotaVersata).orElse(false);
     }
 
     /** Sezione principale e secondarie. */

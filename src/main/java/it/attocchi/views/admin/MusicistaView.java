@@ -11,8 +11,10 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.Route;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Sezione;
+import it.attocchi.entity.Tesseramento;
 import it.attocchi.entity.User;
 import it.attocchi.service.MusicistaService;
+import it.attocchi.service.QuotaAssociativaService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.service.UserService;
 import it.attocchi.views.AnagraficaFields;
@@ -26,12 +28,10 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
-import java.util.stream.IntStream;
 
 /**
  * Scheda di un musicista (admin e segreteria), pagina {@code musicisti/<id>} o {@code musicisti/nuovo}: utente e
- * contatti, dati anagrafici, sezioni (principale obbligatoria e altre), attivo, anni di associazione e note.
+ * contatti, dati anagrafici, sezioni (principale obbligatoria e altre), attivo, note e tesseramento con la quota associativa anno per anno.
  */
 @Route(value = "musicisti" + PaginaScheda.MODELLO_ID, layout = MainLayout.class)
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
@@ -40,10 +40,13 @@ public class MusicistaView extends PaginaScheda {
     private final MusicistaService musicistaService;
     private final SezioneService sezioneService;
     private final UserService userService;
+    private final QuotaAssociativaService quotaService;
     private Musicista musicista;
 
-    public MusicistaView(MusicistaService musicistaService, SezioneService sezioneService, UserService userService) {
+    public MusicistaView(MusicistaService musicistaService, SezioneService sezioneService, UserService userService,
+                         QuotaAssociativaService quotaService) {
         super(MusicistiView.class, "Torna ai musicisti");
+        this.quotaService = quotaService;
         this.musicistaService = musicistaService;
         this.sezioneService = sezioneService;
         this.userService = userService;
@@ -68,7 +71,7 @@ public class MusicistaView extends PaginaScheda {
         boolean nuovo = musicista.getId() == null;
         int anno = Year.now().getValue();
         if (nuovo) {
-            musicista.getAnniAssociato().add(anno);
+            musicista.getTesseramenti().put(anno, new Tesseramento());
         }
 
         User user = nuovo ? new User() : musicista.getUser();
@@ -87,11 +90,8 @@ public class MusicistaView extends PaginaScheda {
 
         Checkbox attivo = new Checkbox("Attivo");
         attivo.setTooltipText("Solo i musicisti attivi rispondono agli eventi");
-        Set<Integer> anni = new TreeSet<>(musicista.getAnniAssociato());
-        IntStream.rangeClosed(anno - 5, anno + 1).forEach(anni::add);
-        MultiSelectComboBox<Integer> associato = new MultiSelectComboBox<>("Associato negli anni");
-        associato.setItems(anni.stream().sorted((a, b) -> b - a).toList());
-        associato.setItemLabelGenerator(String::valueOf);
+        TesseramentiFields tesseramenti = new TesseramentiFields(quotaService);
+        tesseramenti.leggi(musicista.getTesseramenti());
         TextArea note = new TextArea("Note");
         note.setMaxLength(Musicista.LUNGHEZZA_NOTE);
 
@@ -101,26 +101,27 @@ public class MusicistaView extends PaginaScheda {
         binder.forField(secondarie).bind(m -> new HashSet<>(m.getSezioniSecondarie()),
             (m, v) -> m.setSezioniSecondarie(new HashSet<>(v)));
         binder.forField(attivo).bind(Musicista::isAttivo, Musicista::setAttivo);
-        binder.forField(associato).bind(m -> new HashSet<>(m.getAnniAssociato()),
-            (m, v) -> m.setAnniAssociato(new TreeSet<>(v)));
         binder.forField(note).withNullRepresentation("").bind(Musicista::getNote, Musicista::setNote);
         AnagraficaFields<Musicista> anagrafica = new AnagraficaFields<>(binder, false);
         binder.readBean(musicista);
 
-        FormLayout banda = new FormLayout(principale, secondarie, attivo, associato, note);
+        FormLayout banda = new FormLayout(principale, secondarie, attivo, note);
         banda.setColspan(note, 2);
         VerticalLayout scheda = new VerticalLayout(
             ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),
             ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()),
-            ViewSupport.sezione("Banda"), banda);
+            ViewSupport.sezione("Banda"), banda,
+            ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
         scheda.addClassNames("p-0");
 
         mostra(nuovo ? "Nuovo musicista" : musicista.getNomeCompleto(), scheda,
-            () -> binder.hasChanges() || utente.hasChanges(), () -> {
+            () -> binder.hasChanges() || utente.hasChanges() || tesseramenti.hasChanges(), () -> {
                 boolean valido = binder.validate().isOk() & utente.validate();
                 if (!valido || !binder.writeBeanIfValid(musicista) || !utente.writeBeanIfValid(user)) {
                     return null;
                 }
+                musicista.getTesseramenti().clear();
+                musicista.getTesseramenti().putAll(tesseramenti.getValore());
                 try {
                     return new Salvato(musicistaService.salva(musicista, user, utente.getPassword()).getId(),
                         "Musicista salvato");
