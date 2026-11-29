@@ -4,10 +4,12 @@ import it.attocchi.entity.Allievo;
 import it.attocchi.entity.Anagrafica;
 import it.attocchi.entity.Genitore;
 import it.attocchi.entity.Insegnante;
+import it.attocchi.entity.Musicista;
 import it.attocchi.entity.User;
 import it.attocchi.repository.AllievoRepository;
 import it.attocchi.repository.GenitoreRepository;
 import it.attocchi.repository.IscrizioneRepository;
+import it.attocchi.repository.MusicistaRepository;
 import it.attocchi.repository.InsegnanteRepository;
 import it.attocchi.repository.PagamentoRepository;
 import it.attocchi.repository.PresenzaRepository;
@@ -28,7 +30,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Schede di insegnante, genitore e allievo degli utenti con quei ruoli: gli elenchi mostrano le schede, non gli
+ * Schede di insegnante, genitore, allievo e musicista degli utenti con quei ruoli: gli elenchi mostrano le schede, non gli
  * utenti, quindi un ruolo assegnato da Gestione Utenti crea la scheda che manca (con l'anagrafica copiata da
  * un'altra scheda dello stesso utente). Togliere il ruolo non cancella la scheda, che resta come incongruenza.
  */
@@ -46,12 +48,14 @@ public class SchedeRuoliService {
     private final IscrizioneRepository iscrizioneRepository;
     private final PresenzaRepository presenzaRepository;
     private final RecuperoPasswordRepository recuperoPasswordRepository;
+    private final MusicistaRepository musicistaRepository;
 
     public SchedeRuoliService(UserService userService, UserRepository userRepository,
                               InsegnanteRepository insegnanteRepository, GenitoreRepository genitoreRepository,
                               AllievoRepository allievoRepository, InsegnanteService insegnanteService,
                               PagamentoRepository pagamentoRepository, IscrizioneRepository iscrizioneRepository,
-                              PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository) {
+                              PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository,
+                              MusicistaRepository musicistaRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.insegnanteRepository = insegnanteRepository;
@@ -62,6 +66,7 @@ public class SchedeRuoliService {
         this.iscrizioneRepository = iscrizioneRepository;
         this.presenzaRepository = presenzaRepository;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
+        this.musicistaRepository = musicistaRepository;
     }
 
     /**
@@ -109,6 +114,9 @@ public class SchedeRuoliService {
             schede.add("scheda genitore" + (figli == 0 ? "" : figli == 1 ? " (1 figlio resta senza genitore)"
                 : " (" + figli + " figli restano senza genitore)"));
         }
+        if (musicistaRepository.findByUserId(userId).isPresent()) {
+            schede.add("scheda musicista");
+        }
         return new EliminazioneUtente(schede, null);
     }
 
@@ -124,6 +132,7 @@ public class SchedeRuoliService {
         }
         allievoRepository.findByUserId(userId).ifPresent(allievoRepository::delete);
         insegnanteRepository.findByUserId(userId).ifPresent(insegnanteRepository::delete);
+        musicistaRepository.findByUserId(userId).ifPresent(musicistaRepository::delete);
         genitoreRepository.findByUserId(userId).ifPresent(genitore -> {
             figli(genitore).forEach(figlio -> figlio.setGenitore(null));
             genitoreRepository.delete(genitore);
@@ -153,6 +162,7 @@ public class SchedeRuoliService {
         schede.put("INSEGNANTE", insegnanteRepository.findAll().stream().map(i -> i.getUser().getId()).collect(Collectors.toSet()));
         schede.put("GENITORE", genitoreRepository.findAll().stream().map(g -> g.getUser().getId()).collect(Collectors.toSet()));
         schede.put("ALLIEVO", allievoRepository.findAll().stream().map(a -> a.getUser().getId()).collect(Collectors.toSet()));
+        schede.put("MUSICISTA", musicistaRepository.findAll().stream().map(m -> m.getUser().getId()).collect(Collectors.toSet()));
         Map<Long, List<String>> incongruenze = new HashMap<>();
         for (User user : userRepository.findAll()) {
             schede.forEach((ruolo, utentiConScheda) -> {
@@ -197,6 +207,12 @@ public class SchedeRuoliService {
             allievo.setUser(user);
             anagraficaEsistente(user).ifPresent(da -> Anagrafica.copia(da, allievo));
             allievoRepository.save(allievo);
+            create++;
+        }
+        if (user.getRoles().contains("MUSICISTA") && musicistaRepository.findByUserId(user.getId()).isEmpty()) {
+            Musicista musicista = new Musicista();
+            musicista.setUser(user);
+            musicistaRepository.save(musicista);
             create++;
         }
         return create;

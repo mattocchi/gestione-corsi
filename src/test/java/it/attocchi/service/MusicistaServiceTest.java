@@ -1,0 +1,125 @@
+package it.attocchi.service;
+
+import it.attocchi.entity.Musicista;
+import it.attocchi.entity.Sezione;
+import it.attocchi.entity.User;
+import it.attocchi.repository.MusicistaRepository;
+import it.attocchi.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@SpringBootTest
+class MusicistaServiceTest {
+
+    @Autowired
+    private MusicistaService musicistaService;
+
+    @Autowired
+    private SezioneService sezioneService;
+
+    @Autowired
+    private SchedeRuoliService schedeRuoliService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private MusicistaRepository musicistaRepository;
+
+    private static User utente(String nome, String cognome) {
+        User user = new User();
+        user.setNome(nome);
+        user.setCognome(cognome);
+        return user;
+    }
+
+    @Test
+    void salva_principaleObbligatoriaEVisibilitaPerStaffEMaestro() {
+        Sezione corni = sezioneService.salva(new Sezione("Corni di prova", 2));
+        Sezione tube = sezioneService.salva(new Sezione("Tube di prova", 1));
+        User staff = utente("Sara", "Staffprova");
+        staff.setUsername("staff.prova");
+        staff.getRoles().add("STAFF");
+        staff = userService.save(staff, "password1");
+        User maestro = utente("Marco", "Maestroprova");
+        maestro.setUsername("maestro.prova");
+        maestro.getRoles().add("MAESTRO");
+        maestro = userService.save(maestro, "password1");
+        Musicista corno = null;
+        Musicista tuba = null;
+        try {
+            corni.setStaff(new HashSet<>(Set.of(staff)));
+            sezioneService.salva(corni);
+
+            Musicista senzaSezione = new Musicista();
+            assertThrows(IllegalArgumentException.class,
+                () -> musicistaService.salva(senzaSezione, utente("Nessuna", "Sezione"), null));
+
+            corno = new Musicista();
+            corno.setSezionePrincipale(corni);
+            corno.getSezioniSecondarie().add(corni);
+            corno.getAnniAssociato().add(2026);
+            corno = musicistaService.salva(corno, utente("Carla", "Cornoprova"), null);
+            assertTrue(corno.getUser().getRoles().contains("MUSICISTA"));
+            assertFalse(corno.getUser().isEnabled(), "accesso generato e disattivato");
+            assertTrue(corno.getSezioniSecondarie().isEmpty(), "la principale non è anche secondaria");
+            assertTrue(corno.isAssociato(2026));
+            assertTrue(sezioneService.usata(corni.getId()));
+            assertThrows(IllegalStateException.class, () -> sezioneService.elimina(corni.getId()));
+
+            tuba = new Musicista();
+            tuba.setSezionePrincipale(tube);
+            tuba = musicistaService.salva(tuba, utente("Tullio", "Tubaprova"), null);
+
+            Long cornoId = corno.getId();
+            Long tubaId = tuba.getId();
+            assertTrue(musicistaService.visibiliA("staff.prova").stream().anyMatch(m -> m.getId().equals(cornoId)));
+            assertFalse(musicistaService.visibiliA("staff.prova").stream().anyMatch(m -> m.getId().equals(tubaId)));
+            assertTrue(musicistaService.visibiliA("maestro.prova").stream().anyMatch(m -> m.getId().equals(tubaId)));
+            assertTrue(musicistaService.visibiliA(corno.getUser().getUsername()).isEmpty());
+        } finally {
+            if (corno != null) {
+                musicistaService.elimina(corno.getId());
+                userRepository.deleteById(corno.getUser().getId());
+            }
+            if (tuba != null) {
+                musicistaService.elimina(tuba.getId());
+                userRepository.deleteById(tuba.getUser().getId());
+            }
+            corni.setStaff(new HashSet<>());
+            sezioneService.salva(corni);
+            sezioneService.elimina(corni.getId());
+            sezioneService.elimina(tube.getId());
+            userRepository.deleteById(staff.getId());
+            userRepository.deleteById(maestro.getId());
+        }
+    }
+
+    @Test
+    void ruoloMusicista_creaLaSchedaMancante() {
+        User user = utente("Rita", "Ruoloprova");
+        user.setUsername("rita.ruoloprova");
+        user.getRoles().add("MUSICISTA");
+        User salvato = schedeRuoliService.salvaUtente(user, "password1");
+        try {
+            assertTrue(musicistaRepository.findByUserId(salvato.getId()).isPresent());
+            assertEquals(java.util.List.of("scheda musicista"),
+                schedeRuoliService.verificaEliminazione(salvato.getId(), "admin").schede());
+        } finally {
+            schedeRuoliService.eliminaUtente(salvato.getId(), "admin");
+        }
+        assertTrue(userRepository.findByUsername("rita.ruoloprova").isEmpty());
+    }
+}

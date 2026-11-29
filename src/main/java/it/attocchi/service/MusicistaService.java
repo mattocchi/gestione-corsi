@@ -1,0 +1,104 @@
+package it.attocchi.service;
+
+import it.attocchi.entity.Musicista;
+import it.attocchi.entity.Sezione;
+import it.attocchi.entity.User;
+import it.attocchi.repository.MusicistaRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Schede dei musicisti: admin e segreteria le gestiscono (elimina solo l'admin), maestro e staff le vedono (lo staff
+ * solo quelle delle sue sezioni).
+ */
+@Service
+@Transactional(readOnly = true)
+public class MusicistaService implements SezioneService.SezioneUsata {
+
+    /** Per sezione principale (senza sezione in fondo), poi cognome e nome. */
+    public static final Comparator<Musicista> PER_SEZIONE = Comparator
+        .comparing((Musicista m) -> m.getSezionePrincipale() == null ? null : m.getSezionePrincipale().getNome(),
+            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+        .thenComparing(m -> m.getUser().getCognome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+        .thenComparing(m -> m.getUser().getNome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+
+    private final MusicistaRepository musicistaRepository;
+    private final UserService userService;
+    private final PermessiBanda permessi;
+
+    public MusicistaService(MusicistaRepository musicistaRepository, UserService userService, PermessiBanda permessi) {
+        this.musicistaRepository = musicistaRepository;
+        this.userService = userService;
+        this.permessi = permessi;
+    }
+
+    /** Musicisti che l'utente può vedere: tutti per admin, segreteria e maestro, quelli delle sue sezioni per lo staff. */
+    public List<Musicista> visibiliA(String username) {
+        if (permessi.gestisceEventi(username)) {
+            return musicistaRepository.findAll().stream().sorted(PER_SEZIONE).toList();
+        }
+        List<Sezione> sezioni = permessi.sezioniStaff(username);
+        return musicistaRepository.findAll().stream()
+            .filter(m -> m.getSezioni().stream().anyMatch(sezioni::contains))
+            .sorted(PER_SEZIONE).toList();
+    }
+
+    /** Musicisti attivi: possono rispondere agli eventi. */
+    public List<Musicista> attivi() {
+        return musicistaRepository.findByAttivoTrue().stream().sorted(PER_SEZIONE).toList();
+    }
+
+    public Musicista trova(Long id) {
+        return musicistaRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Musicista non trovato: " + id));
+    }
+
+    public Optional<Musicista> perUsername(String username) {
+        return username == null ? Optional.empty() : musicistaRepository.findByUserUsername(username);
+    }
+
+    /**
+     * Salva insieme utente e scheda (admin e segreteria). Un musicista nuovo riceve il ruolo MUSICISTA; senza
+     * username ha un accesso generato e disattivato ({@link UserService#accessoGeneratoSeManca}). La sezione
+     * principale è obbligatoria e non può essere anche secondaria.
+     */
+    @Transactional
+    public Musicista salva(Musicista musicista, User user, String rawPassword) {
+        if (musicista.getSezionePrincipale() == null) {
+            throw new IllegalArgumentException("Scegli la sezione principale");
+        }
+        if (musicista.getNote() != null && musicista.getNote().length() > Musicista.LUNGHEZZA_NOTE) {
+            throw new IllegalArgumentException("Le note possono avere al massimo " + Musicista.LUNGHEZZA_NOTE + " caratteri");
+        }
+        musicista.getAnniAssociato().stream().filter(a -> a < 1900 || a > 2200).findFirst().ifPresent(a -> {
+            throw new IllegalArgumentException("Anno di associazione non valido: " + a);
+        });
+        Set<Sezione> secondarie = new HashSet<>(musicista.getSezioniSecondarie());
+        secondarie.remove(musicista.getSezionePrincipale());
+        musicista.setSezioniSecondarie(secondarie);
+        if (musicista.getId() == null) {
+            user.getRoles().add(PermessiBanda.MUSICISTA);
+            rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
+        }
+        musicista.setUser(userService.save(user, rawPassword));
+        return musicistaRepository.save(musicista);
+    }
+
+    /** Elimina la scheda ma non l'utente, a cui si toglie il ruolo MUSICISTA. */
+    @Transactional
+    public void elimina(Long musicistaId) {
+        Musicista musicista = trova(musicistaId);
+        musicista.getUser().getRoles().remove(PermessiBanda.MUSICISTA);
+        musicistaRepository.delete(musicista);
+    }
+
+    @Override
+    public boolean usa(Long sezioneId) {
+        return musicistaRepository.usaSezione(sezioneId);
+    }
+}
