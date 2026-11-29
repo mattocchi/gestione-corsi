@@ -205,6 +205,10 @@ class BandaViewTest extends SpringBrowserlessTest {
             }
             // Anche la propria risposta
             assertTrue(find(Button.class).withText("Salva la risposta").exists());
+            // Link per il gruppo e promemoria
+            Anchor condividi = find(Anchor.class).withText("Condividi su WhatsApp").single();
+            assertTrue(condividi.getHref().startsWith("https://wa.me/?text="));
+            assertTrue(condividi.getHref().contains(evento.getCodice()));
         } finally {
             eventoService.elimina(evento.getId(), "admin");
         }

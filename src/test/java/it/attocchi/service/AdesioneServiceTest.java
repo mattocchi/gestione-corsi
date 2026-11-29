@@ -181,6 +181,15 @@ class AdesioneServiceTest {
         assertEquals(List.of(clarinetti), delloStaff.sezioni().stream().map(RiepilogoSezione::sezione).toList());
         assertTrue(delloStaff.righe().stream().allMatch(r -> clarinetti.equals(r.sezione())));
         assertThrows(IllegalStateException.class, () -> adesioneService.prospetto(evento.getId(), "carlo.adesioni"));
+
+        // Promemoria: Carlo (presente il primo giorno) e Sara da ricordare; da sollecitare solo chi non ha risposto
+        List<Long> daRicordare = AdesioneService.daRicordare(tutto, OGGI).stream().map(r -> r.musicista().getId()).toList();
+        assertTrue(daRicordare.containsAll(List.of(carlo.getId(), sara.getId())));
+        List<Long> daSollecitare = AdesioneService.daSollecitare(tutto, OGGI).stream().map(r -> r.musicista().getId()).toList();
+        assertFalse(daSollecitare.contains(carlo.getId()));
+        assertFalse(daSollecitare.contains(inattivo.getId()));
+        assertTrue(AdesioneService.daSollecitare(tutto, SECONDA).isEmpty(), "adesioni chiuse");
+        assertTrue(AdesioneService.daRicordare(tutto, SECONDA.plusDays(1)).isEmpty(), "evento passato");
     }
 
     @Test

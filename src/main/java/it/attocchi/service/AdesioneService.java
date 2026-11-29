@@ -229,6 +229,21 @@ public class AdesioneService implements EventoService.DateEliminate {
         return new Prospetto(evento, riepilogo, righe);
     }
 
+    /** Musicisti attivi del prospetto che non hanno ancora risposto, se le adesioni sono aperte (da sollecitare). */
+    public static List<RigaMusicista> daSollecitare(Prospetto prospetto, LocalDate oggi) {
+        if (prospetto.evento().isChiuso(oggi)) {
+            return List.of();
+        }
+        return prospetto.righe().stream().filter(r -> r.musicista().isAttivo() && !r.haRisposto()).toList();
+    }
+
+    /** Musicisti presenti o incerti in almeno una data non ancora passata (da ricordare alla vigilia). */
+    public static List<RigaMusicista> daRicordare(Prospetto prospetto, LocalDate oggi) {
+        return prospetto.righe().stream().filter(r -> prospetto.evento().getDate().stream()
+            .anyMatch(d -> !d.getData().isBefore(oggi)
+                && (r.risposta(d) == Risposta.PRESENTE || r.risposta(d) == Risposta.INCERTO))).toList();
+    }
+
     /** Toglie le risposte delle date eliminate da un evento (o di tutto l'evento, che viene eliminato). */
     @Override
     @Transactional

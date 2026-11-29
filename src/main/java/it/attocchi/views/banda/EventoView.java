@@ -137,6 +137,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
             add(ViewSupport.sezione("Riepilogo per sezione"), riepilogo(prospetto));
             add(ViewSupport.sezione("Risposte dei musicisti"), risposte(prospetto));
+            add(ViewSupport.sezione("Condividi e promemoria"), condividi(prospetto, oggi));
         }
     }
 
@@ -225,6 +226,81 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         return grid;
     }
 
+    private String linkPubblico() {
+        return appUrl + "/" + EventoPubblicoView.percorso(evento);
+    }
+
+    /**
+     * Link dell'evento da postare nel gruppo WhatsApp, chi sollecitare (nessuna risposta, adesioni aperte) e a chi
+     * ricordare l'evento il giorno prima (presenti e incerti): un messaggio già scritto per ognuno.
+     */
+    private Component condividi(Prospetto prospetto, LocalDate oggi) {
+        Div contenitore = new Div();
+        contenitore.addClassNames("flex flex-col gap-3 w-full");
+        String link = linkPubblico();
+        TextField campo = new TextField("Link per il gruppo");
+        campo.setValue(link);
+        campo.setReadOnly(true);
+        campo.addClassNames("w-full sm:max-w-xl");
+        String invito = evento.getNome() + " – " + BandaUI.date(evento)
+            + (evento.getLuogo() == null ? "" : " – " + evento.getLuogo())
+            + (evento.isChiuso(oggi) ? "" : ". Rispondi entro " + it.attocchi.views.Formati.data(evento.getChiusura()))
+            + ": " + link;
+        contenitore.add(campo, whatsapp("Condividi su WhatsApp", null, invito));
+
+        List<RigaMusicista> sollecitare = AdesioneService.daSollecitare(prospetto, oggi);
+        contenitore.add(titoletto("Da sollecitare (" + sollecitare.size() + ")",
+            "Non hanno ancora risposto: da mandare il giorno prima del termine adesioni"));
+        for (RigaMusicista riga : sollecitare) {
+            String testo = "Ciao " + riga.musicista().getUser().getNome() + ", non hai ancora risposto per \""
+                + evento.getNome() + "\" (" + BandaUI.date(evento) + "). Rispondi entro "
+                + it.attocchi.views.Formati.data(evento.getChiusura()) + " qui: " + link;
+            contenitore.add(rigaPromemoria(riga, testo));
+        }
+        List<RigaMusicista> ricordare = AdesioneService.daRicordare(prospetto, oggi);
+        contenitore.add(titoletto("Da ricordare (" + ricordare.size() + ")",
+            "Presenti e incerti: da mandare il giorno prima dell'evento"));
+        for (RigaMusicista riga : ricordare) {
+            String date = evento.getDate().stream()
+                .filter(d -> !d.getData().isBefore(oggi) && riga.risposta(d) != null && riga.risposta(d) != Risposta.ASSENTE)
+                .map(BandaUI::data).collect(java.util.stream.Collectors.joining("; "));
+            String testo = "Ciao " + riga.musicista().getUser().getNome() + ", ti ricordiamo \"" + evento.getNome()
+                + "\": " + date + (evento.getLuogo() == null ? "" : ", " + evento.getLuogo()) + ". A presto!";
+            contenitore.add(rigaPromemoria(riga, testo));
+        }
+        return contenitore;
+    }
+
+    private static Component titoletto(String titolo, String aiuto) {
+        Span testo = new Span(titolo);
+        testo.addClassNames("font-(--aura-font-weight-semibold)");
+        Span spiegazione = new Span(aiuto);
+        spiegazione.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
+        Div div = new Div(testo, spiegazione);
+        div.addClassNames("flex flex-col mt-2");
+        return div;
+    }
+
+    private static Component rigaPromemoria(RigaMusicista riga, String testo) {
+        Span nome = new Span(riga.musicista().getNomeCompleto()
+            + (riga.sezione() == null ? "" : " · " + riga.sezione().getNome()));
+        nome.addClassNames("grow min-w-0");
+        Div div = new Div(nome, whatsapp("WhatsApp", riga.musicista().getUser().getTelefono(), testo));
+        div.addClassNames("flex flex-wrap items-center gap-2 sm:max-w-xl");
+        return div;
+    }
+
+    /** Link che apre WhatsApp con il messaggio già scritto (in una nuova scheda o nell'app). */
+    private static Anchor whatsapp(String etichetta, String telefono, String testo) {
+        Anchor anchor = new Anchor(WhatsApp.link(telefono, testo), etichetta);
+        anchor.setTarget("_blank");
+        anchor.setRouterIgnore(true);
+        anchor.setAriaLabel(etichetta + (telefono == null ? "" : " " + telefono));
+        anchor.addClassNames("self-start px-3 py-1 rounded-(--vaadin-radius-m) border border-(--aura-accent-color)"
+            + " text-(--aura-accent-text-color) no-underline");
+        return anchor;
+    }
+
     private static Component sezione(RigaMusicista riga) {
         Span nome = new Span(riga.sezione() == null ? "Senza sezione" : riga.sezione().getNome());
         Div div = new Div(nome);
@@ -259,7 +335,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             Notification.show(ex.getMessage());
             return;
         }
-        String link = appUrl + "/" + EventoPubblicoView.percorso(evento) + "?" + LinkAdesioneService.PARAMETRO + "=" + token;
+        String link = linkPubblico() + "?" + LinkAdesioneService.PARAMETRO + "=" + token;
         String messaggio = "Ciao " + musicista.getUser().getNome() + ", ci sei per \"" + evento.getNome() + "\" ("
             + BandaUI.date(evento) + ")? Rispondi qui, senza password: " + link;
         Dialog dialog = ViewSupport.dialog("Link personale di " + musicista.getNomeCompleto(), "480px");
@@ -270,9 +346,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         campo.setValue(link);
         campo.setReadOnly(true);
         campo.addClassNames("w-full");
-        Anchor whatsapp = new Anchor(WhatsApp.link(musicista.getUser().getTelefono(), messaggio), "Manda con WhatsApp");
-        whatsapp.setTarget("_blank");
-        whatsapp.setRouterIgnore(true);
+        Anchor whatsapp = whatsapp("Manda con WhatsApp", musicista.getUser().getTelefono(), messaggio);
         Span senzaNumero = new Span(musicista.getUser().getTelefono() == null || musicista.getUser().getTelefono().isBlank()
             ? "Nessun telefono nella scheda: WhatsApp chiederà a chi mandarlo." : "");
         senzaNumero.addClassNames(Stili.TESTO_SECONDARIO);
