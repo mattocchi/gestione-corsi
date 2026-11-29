@@ -41,6 +41,7 @@ import it.attocchi.views.admin.QuoteAssociativeScheda;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.html.Span;
 import it.attocchi.entity.Tesseramento;
+import it.attocchi.entity.MezzoPagamentoQuota;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -278,6 +279,10 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertTrue(find(Checkbox.class).from(scheda).withAriaLabel("Tesserato " + (anno - 1)).single().getValue());
             assertEquals(java.time.LocalDate.now(),
                 find(DatePicker.class).from(scheda).withAriaLabel("Data del versamento " + (anno - 1)).single().getValue());
+            // Mezzo: si sceglie solo con la quota versata (riga dell'anno scorso, la seconda)
+            List<SegmentedControl> mezzi = find(SegmentedControl.class).from(scheda).all();
+            assertFalse(mezzi.get(0).isEnabled());
+            test(find(Button.class).from(mezzi.get(1)).withText("PayPal").single()).click();
             test(salva).click();
             assertInstanceOf(MusicistiView.class, getCurrentView());
 
@@ -290,6 +295,7 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertTrue(salvato.isTesserato(Year.now().getValue()));
             assertFalse(salvato.isQuotaVersata(Year.now().getValue()));
             assertTrue(salvato.isQuotaVersata(Year.now().getValue() - 1));
+            assertEquals(MezzoPagamentoQuota.PAYPAL, salvato.tesseramento(Year.now().getValue() - 1).orElseThrow().getMezzo());
             assertFalse(salvato.getUser().isEnabled());
             Grid<Musicista> grid = find(Grid.class).single();
             assertTrue(test(grid).size() >= 1);

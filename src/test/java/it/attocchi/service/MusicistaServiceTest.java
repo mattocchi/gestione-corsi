@@ -70,8 +70,10 @@ class MusicistaServiceTest {
             corno = new Musicista();
             corno.setSezionePrincipale(corni);
             corno.getSezioniSecondarie().add(corni);
-            corno.getTesseramenti().put(2026, new it.attocchi.entity.Tesseramento(false, java.time.LocalDate.of(2026, 3, 1)));
-            corno.getTesseramenti().put(2025, new it.attocchi.entity.Tesseramento(true, java.time.LocalDate.of(2025, 2, 10)));
+            corno.getTesseramenti().put(2026, new it.attocchi.entity.Tesseramento(false, java.time.LocalDate.of(2026, 3, 1),
+                it.attocchi.entity.MezzoPagamentoQuota.CONTANTI));
+            corno.getTesseramenti().put(2025, new it.attocchi.entity.Tesseramento(true, java.time.LocalDate.of(2025, 2, 10),
+                it.attocchi.entity.MezzoPagamentoQuota.PAYPAL));
             corno.setDataNascita(java.time.LocalDate.of(1990, 4, 12));
             corno.setLuogoNascita("Treviso");
             corno.getIndirizzo().setComune("Mosson");
@@ -90,6 +92,8 @@ class MusicistaServiceTest {
             assertFalse(corno.isTesserato(2024));
             assertEquals(null, riletto.tesseramento(2026).orElseThrow().getDataVersamento(), "data solo con quota versata");
             assertEquals(java.time.LocalDate.of(2025, 2, 10), riletto.tesseramento(2025).orElseThrow().getDataVersamento());
+            assertEquals(it.attocchi.entity.MezzoPagamentoQuota.PAYPAL, riletto.tesseramento(2025).orElseThrow().getMezzo());
+            assertEquals(null, riletto.tesseramento(2026).orElseThrow().getMezzo(), "mezzo solo con quota versata");
             assertTrue(sezioneService.usata(corni.getId()));
             assertThrows(IllegalStateException.class, () -> sezioneService.elimina(corni.getId()));
 

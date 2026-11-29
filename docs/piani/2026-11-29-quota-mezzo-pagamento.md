@@ -23,7 +23,7 @@ mezzo. Voce `[F-2026-11-29/MUSICISTI.4]` in `docs/FUNZIONALITA.md`, branch `feat
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `MezzoPagamentoQuota`, `Tesseramento.mezzo` (azzerato senza quota versata), scelta nella scheda e nel profilo (sola lettura) | entity, `MusicistaService`, `TesseramentiFields`, test | `./mvnw test` | [ ] |
+| 1 | `MezzoPagamentoQuota`, `Tesseramento.mezzo` (azzerato senza quota versata), scelta nella scheda e nel profilo (sola lettura) | entity, `MusicistaService`, `TesseramentiFields`, test | `./mvnw test` | [x] |
 | 2 | Elenco Musicisti: mezzo nella colonna Quota, filtro per mezzo, riepilogo per mezzo; dati demo, guida, CLAUDE.md, Registro | `MusicistiView`, `DatiDemoBanda`, `guida/staff.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito

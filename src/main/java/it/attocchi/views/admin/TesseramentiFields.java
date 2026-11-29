@@ -7,9 +7,11 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import it.attocchi.entity.MezzoPagamentoQuota;
 import it.attocchi.entity.Tesseramento;
 import it.attocchi.service.QuotaAssociativaService;
 import it.attocchi.views.Formati;
+import it.attocchi.views.SegmentedControl;
 import it.attocchi.views.Stili;
 import it.attocchi.views.ViewSupport;
 
@@ -17,13 +19,14 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 /**
  * Tesseramento del musicista anno per anno: una riga per anno con "Tesserato", "Quota versata" (con l'importo
- * dell'anno) e la data del versamento. Segnare la quota versata segna anche il tesseramento; togliere il tesseramento
+ * dell'anno), la data e il mezzo del versamento (Bonifico / Contanti / PayPal, facoltativi). Segnare la quota versata segna anche il tesseramento; togliere il tesseramento
  * toglie la quota. L'anno corrente c'è sempre; gli altri si aggiungono con "Aggiungi un anno".
  */
 public class TesseramentiFields extends VerticalLayout {
@@ -40,7 +43,7 @@ public class TesseramentiFields extends VerticalLayout {
     private Map<Integer, Tesseramento> letti = Map.of();
     private boolean solaLettura;
 
-    private record Riga(Checkbox tesserato, Checkbox versata, DatePicker data) {
+    private record Riga(Checkbox tesserato, Checkbox versata, DatePicker data, SegmentedControl<MezzoPagamentoQuota> mezzo) {
     }
 
     public TesseramentiFields(QuotaAssociativaService quote) {
@@ -75,7 +78,8 @@ public class TesseramentiFields extends VerticalLayout {
         righe.forEach((anno, riga) -> {
             if (riga.tesserato().getValue()) {
                 boolean versata = riga.versata().getValue();
-                valore.put(anno, new Tesseramento(versata, versata ? riga.data().getValue() : null));
+                valore.put(anno, new Tesseramento(versata, versata ? riga.data().getValue() : null,
+                    versata ? riga.mezzo().getValue() : null));
             }
         });
         return valore;
@@ -92,6 +96,7 @@ public class TesseramentiFields extends VerticalLayout {
             riga.tesserato().setReadOnly(solaLettura);
             riga.versata().setReadOnly(solaLettura);
             riga.data().setReadOnly(solaLettura);
+            impostaMezzo(riga.mezzo(), riga.versata().getValue());
         });
     }
 
@@ -101,11 +106,20 @@ public class TesseramentiFields extends VerticalLayout {
         DatePicker data = ViewSupport.datePicker("Data del versamento");
         data.setValue(tesseramento != null ? tesseramento.getDataVersamento() : null);
         data.setEnabled(versata.getValue());
+        SegmentedControl<MezzoPagamentoQuota> mezzo = new SegmentedControl<>("Mezzo di pagamento " + anno,
+            List.of(MezzoPagamentoQuota.values()), MezzoPagamentoQuota::getDescrizione,
+            MezzoPagamentoQuota::getDescrizione, null);
+        mezzo.setValue(tesseramento != null ? tesseramento.getMezzo() : null);
+        mezzo.addClassNames("w-72");
         data.setAriaLabel("Data del versamento " + anno);
         tesserato.setAriaLabel("Tesserato " + anno);
         versata.setAriaLabel("Quota versata " + anno);
         versata.addValueChangeListener(e -> {
             data.setEnabled(e.getValue());
+            impostaMezzo(mezzo, e.getValue());
+            if (!e.getValue()) {
+                mezzo.clear();
+            }
             if (e.getValue()) {
                 tesserato.setValue(true);
                 if (e.isFromClient() && data.isEmpty()) {
@@ -123,7 +137,14 @@ public class TesseramentiFields extends VerticalLayout {
         tesserato.setReadOnly(solaLettura);
         versata.setReadOnly(solaLettura);
         data.setReadOnly(solaLettura);
-        righe.put(anno, new Riga(tesserato, versata, data));
+        impostaMezzo(mezzo, versata.getValue());
+        righe.put(anno, new Riga(tesserato, versata, data, mezzo));
+    }
+
+    /** Il mezzo si sceglie solo con la quota versata e fuori dalla sola lettura (il pulsante scelto resta visibile). */
+    private void impostaMezzo(SegmentedControl<MezzoPagamentoQuota> mezzo, boolean versata) {
+        mezzo.setReadOnly(solaLettura);
+        mezzo.setEnabled(versata && !solaLettura);
     }
 
     private void disegna() {
@@ -135,7 +156,7 @@ public class TesseramentiFields extends VerticalLayout {
             importo.addClassNames(Stili.TESTO_SECONDARIO, "w-32");
             HorizontalLayout caselle = new HorizontalLayout(riga.tesserato(), riga.versata());
             caselle.addClassNames("items-center p-0");
-            HorizontalLayout linea = new HorizontalLayout(titolo, importo, caselle, riga.data());
+            HorizontalLayout linea = new HorizontalLayout(titolo, importo, caselle, riga.data(), riga.mezzo());
             linea.addClassNames("flex-wrap items-baseline p-0 w-full");
             elenco.add(linea);
         });
@@ -145,7 +166,8 @@ public class TesseramentiFields extends VerticalLayout {
 
     private static Map<Integer, Tesseramento> copia(Map<Integer, Tesseramento> tesseramenti) {
         Map<Integer, Tesseramento> copia = new HashMap<>();
-        tesseramenti.forEach((anno, t) -> copia.put(anno, new Tesseramento(t.isQuotaVersata(), t.getDataVersamento())));
+        tesseramenti.forEach((anno, t) -> copia.put(anno,
+            new Tesseramento(t.isQuotaVersata(), t.getDataVersamento(), t.getMezzo())));
         return copia;
     }
 }
