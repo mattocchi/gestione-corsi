@@ -1,0 +1,108 @@
+package it.attocchi.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Sezione della banda (Clarinetti, Trombe, Percussioni…): ogni musicista ha una sezione principale e, se serve, altre
+ * secondarie. {@code minimo} è il numero di musicisti sotto il quale un evento è a rischio (predefinito, modificabile
+ * nel singolo evento). Gli utenti con il ruolo STAFF associati alla sezione ne vedono e correggono le adesioni.
+ */
+@Entity
+@Table(name = "sezioni")
+public class Sezione {
+
+    public static final int LUNGHEZZA_NOME = 100;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank
+    @Column(nullable = false, unique = true, length = LUNGHEZZA_NOME)
+    private String nome;
+
+    @Column(nullable = false)
+    private int minimo;
+
+    @Column(nullable = false)
+    private boolean attiva = true;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "sezione_staff", joinColumns = @JoinColumn(name = "sezione_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private Set<User> staff = new HashSet<>();
+
+    public Sezione() {
+    }
+
+    public Sezione(String nome, int minimo) {
+        this.nome = nome;
+        this.minimo = minimo;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public int getMinimo() {
+        return minimo;
+    }
+
+    public void setMinimo(int minimo) {
+        this.minimo = minimo;
+    }
+
+    public boolean isAttiva() {
+        return attiva;
+    }
+
+    public void setAttiva(boolean attiva) {
+        this.attiva = attiva;
+    }
+
+    public Set<User> getStaff() {
+        return staff;
+    }
+
+    public void setStaff(Set<User> staff) {
+        this.staff = staff;
+    }
+
+    /** Se l'utente è staff di questa sezione. */
+    public boolean haStaff(String username) {
+        return staff.stream().anyMatch(u -> u.getUsername().equals(username));
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Sezione other)) {
+            return false;
+        }
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Sezione.class.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return nome;
+    }
+}

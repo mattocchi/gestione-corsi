@@ -50,7 +50,7 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 0 | Branch `feature/eventi` (registrazione richiesta) | — | `git branch` | [x] |
-| 1 | `Sezione` (nome, minimo, attiva, ordine, staff = utenti STAFF) + `SezioneService` + scheda Impostazioni › Sezioni | entity, repository, service, `admin/SezioniScheda`, `ImpostazioniView` | test service, `./mvnw test` | [ ] |
+| 1 | `Sezione` (nome, minimo, attiva, staff = utenti STAFF) + `SezioneService` + scheda Impostazioni › Sezioni | entity, repository, service, `admin/SezioniScheda`, `ImpostazioniView` | test service, `./mvnw test` | [x] |
 | 2 | Ruoli MUSICISTA/STAFF/MAESTRO: elenco ruoli, `MenuApp` gruppo Banda, `ProfiloView`, Home senza errori per i nuovi ruoli | `MainLayout`, `MenuApp`, `ProfiloView`, Utenti | `./mvnw test` | [ ] |
 | 3 | `Musicista` (user, attivo, anni associato, principale, secondarie) + `MusicistaService` (permessi per ruolo) + scheda creata da `SchedeRuoliService` | entity, repository, service | test service | [ ] |
 | 4 | Pagine "Musicisti" e scheda musicista (admin/segreteria modifica; maestro e staff in lettura) | `banda/MusicistiView`, `banda/MusicistaView` | test browserless | [ ] |

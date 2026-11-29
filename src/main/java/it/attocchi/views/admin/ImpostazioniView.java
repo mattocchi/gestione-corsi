@@ -18,7 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Impostazioni usate di rado (admin e segreteria): anni scolastici, luoghi, festività e pubblicazione dei documenti
+ * Impostazioni usate di rado (admin e segreteria): anni scolastici, luoghi, festività, sezioni della banda e pubblicazione dei documenti
  * per le famiglie in una pagina a schede. I
  * vecchi indirizzi delle tre pagine ({@code anni-scolastici}, {@code luoghi}, {@code festivita}) aprono la scheda giusta.
  */
@@ -43,6 +43,7 @@ public class ImpostazioniView extends VerticalLayout implements BeforeEnterObser
         aggiungi("luoghi", "Luoghi", LuoghiScheda.class);
         aggiungi("festivita", "Festività", FestivitaScheda.class);
         aggiungi("pubblicazione-documenti", "Documenti", DocumentiScheda.class);
+        aggiungi("sezioni", "Sezioni", SezioniScheda.class);
         schede.addClassNames("grow w-full");
         add(schede);
     }
