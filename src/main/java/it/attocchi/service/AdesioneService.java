@@ -104,6 +104,30 @@ public class AdesioneService implements EventoService.DateEliminate {
         return adesioneRepository.findByEventoIdAndMusicistaId(eventoId, musicistaId);
     }
 
+    /** Una data di un evento con la risposta del musicista (null = non ha risposto) e la sezione in cui contava. */
+    public record PresenzaEvento(Evento evento, EventoData data, Risposta risposta, String nota, Sezione sezione) {
+    }
+
+    /** Le date di tutti gli eventi con le risposte del musicista collegato, dalla più recente; vuoto se non è musicista. */
+    public List<PresenzaEvento> miePresenze(String username) {
+        Optional<Musicista> musicista = musicistaRepository.findByUserUsername(username);
+        if (musicista.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Adesione> mie = mieAdesioni(username);
+        List<PresenzaEvento> presenze = new ArrayList<>();
+        for (Evento evento : eventoRepository.findAll()) {
+            Adesione adesione = mie.get(evento.getId());
+            for (EventoData data : evento.getDate()) {
+                presenze.add(new PresenzaEvento(evento, data, adesione == null ? null : adesione.risposta(data),
+                    adesione == null ? null : adesione.getNota(),
+                    adesione == null ? musicista.get().getSezionePrincipale() : adesione.getSezioneEffettiva()));
+            }
+        }
+        presenze.sort(Comparator.comparing((PresenzaEvento p) -> p.data().getData()).reversed());
+        return presenze;
+    }
+
     /** Adesioni del musicista collegato, per id dell'evento (vuoto se non è musicista). */
     public Map<Long, Adesione> mieAdesioni(String username) {
         Map<Long, Adesione> mie = new HashMap<>();

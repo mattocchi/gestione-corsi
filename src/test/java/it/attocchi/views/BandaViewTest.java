@@ -139,6 +139,29 @@ class BandaViewTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("luigi.berti")
+    @SuppressWarnings("unchecked")
+    void musicista_homeConIProssimiEventiELeMiePresenze() {
+        navigate(HomeView.class);
+        assertTrue(find(com.vaadin.flow.component.card.Card.class).all().stream()
+            .anyMatch(c -> String.valueOf(c.getElement().getAttribute("aria-label")).startsWith("Festa patronale")));
+
+        navigate(it.attocchi.views.banda.MiePresenzeView.class);
+        com.vaadin.flow.component.select.Select<Integer> anno = find(com.vaadin.flow.component.select.Select.class).single();
+        anno.setValue(LocalDate.now().minusDays(30).getYear());
+        Grid<AdesioneService.PresenzaEvento> grid = find(Grid.class).single();
+        boolean carnevale = false;
+        for (int i = 0; i < test(grid).size(); i++) {
+            var p = test(grid).getRow(i);
+            if (p.evento().getNome().equals("Sfilata di Carnevale")) {
+                assertEquals(Risposta.PRESENTE, p.risposta());
+                carnevale = true;
+            }
+        }
+        assertTrue(carnevale);
+    }
+
+    @Test
     @WithUserDetails("roberto.bassi")
     void maestro_creaUnEventoConDateEOrari() {
         navigate(EventiView.class);

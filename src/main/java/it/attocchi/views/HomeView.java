@@ -42,6 +42,13 @@ import it.attocchi.entity.Lezione;
 import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
 import it.attocchi.service.BilancioService;
+import it.attocchi.service.AdesioneService;
+import it.attocchi.service.EventoService;
+import it.attocchi.service.MusicistaService;
+import it.attocchi.entity.Adesione;
+import it.attocchi.entity.Evento;
+import it.attocchi.views.banda.BandaUI;
+import it.attocchi.views.banda.EventoView;
 import it.attocchi.service.BilancioService.OreDonateTotali;
 import it.attocchi.service.DashboardService;
 import it.attocchi.service.CalendarioService.VoceCalendario;
@@ -73,7 +80,8 @@ import java.util.Optional;
 public class HomeView extends VerticalLayout {
 
     public HomeView(SecurityService securityService, UserService userService, DashboardService dashboardService,
-                    PagamentoService pagamentoService, BilancioService bilancioService, LezioneService lezioneService) {
+                    PagamentoService pagamentoService, BilancioService bilancioService, LezioneService lezioneService,
+                    EventoService eventoService, AdesioneService adesioneService, MusicistaService musicistaService) {
         // Riquadri che vanno a capo, uno per riga sugli smartphone
         addClassNames("gap-6");
 
@@ -103,6 +111,18 @@ public class HomeView extends VerticalLayout {
             Formati.numeroLezione(p.lezione(), gruppiPerCorso.get(p.lezione().getCorso().getId())), username, false))));
         if (!prossime.isEmpty()) {
             add(sezione(prossime.size() == 1 ? "Prossima lezione" : "Prossime lezioni", prossime.toArray(Card[]::new)));
+        }
+
+        // Banda: i prossimi eventi, con la propria risposta per il musicista
+        if (securityService.hasRole("MUSICISTA") || securityService.hasRole("STAFF") || securityService.hasRole("MAESTRO")) {
+            boolean musicista = musicistaService.perUsername(username).isPresent();
+            Map<Long, Adesione> mie = musicista ? adesioneService.mieAdesioni(username) : Map.of();
+            LocalDate oggi = LocalDate.now();
+            List<Card> eventi = eventoService.elenco(oggi).stream().filter(e -> !e.isConcluso(oggi)).limit(4)
+                .map(e -> prossimoEvento(e, musicista ? BandaUI.riassunto(mie.get(e.getId())) : null, oggi)).toList();
+            if (!eventi.isEmpty()) {
+                add(sezione(eventi.size() == 1 ? "Prossimo evento" : "Prossimi eventi", eventi.toArray(Card[]::new)));
+            }
         }
 
         if (securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")) {
@@ -271,6 +291,25 @@ public class HomeView extends VerticalLayout {
         }
         card.setAriaLabel(lezione.getCorso().getNome() + ": " + quando + ", " + numero);
         cliccabile(card, "button", apri);
+        return card;
+    }
+
+    /** Riquadro di un prossimo evento: prima data, stato delle adesioni e (per il musicista) la sua risposta. */
+    private static Card prossimoEvento(Evento evento, String miaRisposta, LocalDate oggi) {
+        Card card = new Card();
+        Icon icon = VaadinIcon.CALENDAR_USER.create();
+        icon.addClassNames("text-(--vaadin-text-color-secondary)");
+        card.setHeaderPrefix(icon);
+        card.setTitle(evento.getNome());
+        Span data = new Span(BandaUI.data(evento.getDate().getFirst())
+            + (evento.getDate().size() > 1 ? " (+" + (evento.getDate().size() - 1) + ")" : ""));
+        data.addClassNames("font-(--aura-font-weight-semibold) text-[1.25rem] leading-[1.2]");
+        String dettaglio = (miaRisposta != null ? "La tua risposta: " + miaRisposta + " · " : "") + BandaUI.chiusura(evento, oggi);
+        Span sotto = new Span(dettaglio);
+        sotto.addClassNames("block", Stili.TESTO_SECONDARIO);
+        card.add(data, sotto);
+        card.setAriaLabel(evento.getNome() + ": " + data.getText() + ", " + dettaglio);
+        cliccabile(card, "link", () -> EventoView.apri(evento.getId()));
         return card;
     }
 

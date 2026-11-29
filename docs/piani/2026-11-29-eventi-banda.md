@@ -60,7 +60,7 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 | 8 | Pagina pubblica `evento/<codice>` con meta Open Graph (`AnteprimaEvento`); chi è collegato va alla pagina dell'evento, gli altri "Accedi per rispondere" | `banda/EventoPubblicoView`, `banda/AnteprimaEvento`, `Application` | test; curl og:title a fine piano | [x] |
 | 9 | Link personali di riserva (hash del token per evento×musicista, un nuovo link annulla il vecchio) creati da chi può correggere il musicista, mandati con wa.me; risposta senza login in `evento/<codice>?p=…` (`RispostaForm` condiviso) | `LinkAdesione`, `LinkAdesioneService`, `EventoView`, `EventoPubblicoView`, `WhatsApp` | test service e browserless | [x] |
 | 10 | "Condividi su WhatsApp", elenchi Da sollecitare / Da ricordare con wa.me | `EventoView` | test browserless |[x] |
-| 11 | "Le mie presenze" del musicista e sezione Home con i prossimi eventi | `banda/MiePresenzeView`, `HomeView` | test browserless | [ ] |
+| 11 | "Le mie presenze" del musicista e sezione Home con i prossimi eventi | `banda/MiePresenzeView`, `HomeView` | test browserless |[x] |
 | 12 | Dati demo: sezioni, musicisti, staff, maestro, eventi (anticipato prima del 7: servono utenti della banda nei test delle pagine) | `DatiDemoBanda`, `DataInitializer` | `./mvnw test` | [x] |
 | 13 | Guida (musicista, banda), CLAUDE.md, Registro | `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
 
