@@ -634,3 +634,21 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] sto inviando delle conferme ora, quindi è necessario poter configurare nel documento di conferma le date di scadenza previste per il corso, altrimenti mantenendo quelle standard hanno pochi giorni per pagare a saldo o prima rata _(completata 2026-11-25)_
   _Chiarimento 2026-11-25: due date (saldo o prima rata, seconda rata) impostabili da admin e segreteria sull'anno scolastico (Impostazioni › Anni scolastici, pulsante Modifica) e sul singolo corso (pagina del corso); vale quella del corso, poi quella dell'anno, poi le standard 30 novembre / 31 gennaio. Si impostano in coppia, la seconda dopo la prima. "Duplica" le copia spostate di un anno. Nell'invio della conferma un avviso (non un blocco) se una scadenza è già passata._
+
+## FUNZIONALITA del 29-11-2026
+
+### EVENTI
+
+* [ ] Dobbiamo pensare a nuove funzionalità per raccogliere adesioni dei membri che suonano; queste adesioni attraverso WhatsApp: devono cliccare un link, l'anteprima del link deve riportare il nome dell'evento.
+* [ ] Ogni evento è caratterizzato da una data o eventualmente una o più date; opzionali un orario di riferimento o uno o più orari, preferenziali; e le adesioni sono per ogni membro.
+* [ ] I membri non sono altro che i musicisti del gruppo, che devono avere anche una caratteristica oltre a essere associati (sì o no): devono essere attivi (sì o no), e non possono quindi aderire all'evento i musicisti non attivi, che però potrebbero essere associati nell'anno corrente.
+* [ ] Ogni musicista ha il suo utente per accedere, ma nel caso di eventi il link che condividiamo deve avere un token di accesso per cui può accedere anche senza essere loggato. Sarebbe ideale che desse almeno il numero di telefono, che usiamo come validazione.
+* [ ] Sarebbe ideale a quel punto mandare un messaggio WhatsApp nel momento in cui uno ha confermato la sua presenza, oppure se ha dato non disponibilità o disponibilità incerta. A quel punto sarebbe ideale inviare un messaggio di ricordo un giorno prima della scadenza dell'evento.
+* [ ] Per ogni evento vorrei avere un riepilogo per sezione: infatti ogni musicista ha una sua sezione principale di musica e/o altre secondarie nell'evento. Vorrei il riepilogo per le principali per sapere se ci sono i numeri minimi per poter fare un evento.
+* [ ] Sviluppo questa funzionalità su un branch a parte in modo che non intralciamo quello principale di sviluppo.
+
+### RUOLI
+
+* [ ] Nasce quindi un nuovo ruolo che è il ruolo musicista. Il musicista può vedere gli eventi del gruppo; la segreteria e l'admin possono gestire gli eventi del gruppo. Un musicista può semplicemente vedere il suo riepilogo di presenze/assenze nei vari eventi, che di fatto sono servizi musicali per l'associazione; non può modificare niente se non la sua presenza a un evento non ancora concluso. Oltre a indicare la presenza potrà anche indicare una nota (ad esempio, se uno è in dubbio potrebbe voler comunicare "non ce la faccio se suoniamo alle 14:00, ma ci sono se suoniamo alle 15:30" di quello stesso evento).
+* [ ] Si introduce quindi anche un nuovo ruolo oltre a quello del musicista: quello dello staff. Un membro dello staff può avere una o più sezioni associate e di conseguenza potrà vedere non solo le proprie presenze, ma tutte quelle delle sezioni di cui è staff.
+* [ ] C'è un ruolo superiore a musicista e staff che è il maestro, ovvero il direttore artistico, che può vedere tutte le sezioni.
