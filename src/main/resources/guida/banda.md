@@ -24,8 +24,8 @@ Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, 
 
 ## Musicisti
 
-**[Musicisti](musicisti)** (staff e maestro): i musicisti con sezione, altre sezioni, telefono, associazione dell'anno e stato, in sola lettura (lo staff vede quelli delle sue sezioni). Le schede le gestisce la segreteria.
+**[Musicisti](musicisti)** (staff e maestro): i musicisti con sezione, altre sezioni, telefono e stato, in sola lettura (lo staff vede quelli delle sue sezioni). Le schede le gestisce la segreteria.
 
 ## Profilo
 
-**[Il mio profilo](profilo)**: i tuoi contatti e la password.
+**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, le tue sezioni e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.

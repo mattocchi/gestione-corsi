@@ -4,6 +4,7 @@ import it.attocchi.entity.Evento;
 import it.attocchi.entity.EventoData;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Risposta;
+import it.attocchi.entity.QuotaAssociativa;
 import it.attocchi.entity.Sezione;
 import it.attocchi.entity.Tesseramento;
 import it.attocchi.entity.User;
@@ -12,6 +13,7 @@ import it.attocchi.service.EventoService;
 import it.attocchi.service.EventoService.DataEvento;
 import it.attocchi.service.EventoService.DatiEvento;
 import it.attocchi.service.MusicistaService;
+import it.attocchi.service.QuotaAssociativaService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.service.UserService;
 import org.springframework.context.annotation.Profile;
@@ -28,7 +30,8 @@ import java.util.Set;
 
 /**
  * Dati demo della banda: sezioni con minimi, il maestro, una musicista dello staff di Clarinetti e Flauti, musicisti
- * (uno non attivo, uno con una sezione secondaria), eventi prossimi (uno su due giorni) e uno passato, con risposte.
+ * (uno non attivo, uno con una sezione secondaria) con tesseramenti e quote associative di quest'anno e del
+ * precedente, eventi prossimi (uno su due giorni) e uno passato, con risposte.
  * Password = username.
  */
 @Component
@@ -44,9 +47,11 @@ class DatiDemoBanda {
     private final MusicistaService musicistaService;
     private final EventoService eventoService;
     private final AdesioneService adesioneService;
+    private final QuotaAssociativaService quotaService;
 
     DatiDemoBanda(UserService userService, SezioneService sezioneService, MusicistaService musicistaService,
-                  EventoService eventoService, AdesioneService adesioneService) {
+                  EventoService eventoService, AdesioneService adesioneService, QuotaAssociativaService quotaService) {
+        this.quotaService = quotaService;
         this.userService = userService;
         this.sezioneService = sezioneService;
         this.musicistaService = musicistaService;
@@ -78,6 +83,7 @@ class DatiDemoBanda {
         Musicista aldo = musicista("Aldo", "Monti", trombe, null, true, Set.of());
         Musicista enzo = musicista("Enzo", "Longo", percussioni, null, true, Set.of());
         musicista("Dario", "Sacchi", tromboni, null, true, Set.of());
+        tesseramenti(oggi, marta, luigi, irene, sofia, piero);
 
         Evento festa = eventoService.salva(null, new DatiEvento("Festa patronale", "Piazza del Comune",
             "Servizio con sfilata e concerto in piazza: divisa completa.", oggi.plusDays(7),
@@ -131,6 +137,26 @@ class DatiDemoBanda {
         user.setTelefono("+39 333 000 " + String.format("%04d", Math.abs(username.hashCode()) % 10000));
         user.setRoles(new HashSet<>(ruoli));
         return userService.save(user, username);
+    }
+
+    /**
+     * Quote associative: anno scorso versata da tutti i musicisti indicati, quest'anno da alcuni (gli altri tesserati
+     * con la quota da versare); quota di 15 euro dall'anno scorso.
+     */
+    private void tesseramenti(LocalDate oggi, Musicista... annoScorso) {
+        int anno = oggi.getYear();
+        quotaService.salva(new QuotaAssociativa(anno - 1, QuotaAssociativaService.IMPORTO_INIZIALE));
+        quotaService.salva(new QuotaAssociativa(anno, QuotaAssociativaService.IMPORTO_INIZIALE));
+        for (int i = 0; i < annoScorso.length; i++) {
+            Musicista musicista = musicistaService.trova(annoScorso[i].getId());
+            musicista.getTesseramenti().put(anno - 1, new Tesseramento(true, LocalDate.of(anno - 1, 2, 10 + i)));
+            if (i % 2 == 0) {
+                musicista.getTesseramenti().put(anno, new Tesseramento(true, LocalDate.of(anno, 1, 20 + i)));
+            }
+            musicista.setDataNascita(LocalDate.of(1970 + 5 * i, 3 + i, 8));
+            musicista.setLuogoNascita("Treviso");
+            musicistaService.salva(musicista, musicista.getUser(), null);
+        }
     }
 
     private Musicista musicista(String nome, String cognome, Sezione principale, Sezione secondaria, boolean attivo,

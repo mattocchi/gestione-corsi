@@ -44,7 +44,7 @@ quota associativa, il cui importo si imposta anno per anno per tutti (oggi 15 â‚
 | 3 | Tesseramento per anno (`Tesseramento`: quota versata, data) al posto di `anniAssociato`; sezione "Tesseramento e quota associativa" nella scheda | `Musicista`, `MusicistaService`, `MusicistaView`, `TesseramentiFields` | test | [x] |
 | 4 | Elenco Musicisti: anno, colonne Tesserato e Quota, filtro "Solo quota da versare", totali (solo admin e segreteria) | `MusicistiView` | test browserless | [x] |
 | 5 | "Il mio profilo" del musicista: contatti e anagrafica modificabili, banda e tesseramenti in sola lettura | `ProfiloView`, `MusicistaService.aggiornaProfilo` | test browserless | [x] |
-| 6 | Dati demo, guide, CLAUDE.md, Registro; voci completate | `DatiDemoBanda`, `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 6 | Dati demo, guide, CLAUDE.md, Registro; voci completate | `DatiDemoBanda`, `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -52,3 +52,15 @@ quota associativa, il cui importo si imposta anno per anno per tutti (oggi 15 â‚
 
 ## Registro
 
+- Tutti i passi completati. `./mvnw test`: 430 test, tutti verdi (nuovi: `QuotaAssociativaServiceTest`; in
+  `BandaViewTest` anagrafica e tesseramento nella scheda, quote in Impostazioni, elenco con anno/filtro/totali,
+  elenco dello staff senza quote, profilo del musicista; `MusicistaServiceTest` controlla username generato,
+  anagrafica e tesseramenti).
+- Verificato: inserendo un musicista si crea l'utente (username `nome.cognome` generato se vuoto, password casuale,
+  accesso disattivato, ruolo MUSICISTA).
+- Il passo 2 ha il riferimento [F-2026-11-29/MUSICISTI.3] nell'oggetto; le tre voci sono segnate nel commit di
+  chiusura.
+- Produzione: solo tabelle e colonne nuove (`quote_associative`, `musicista_tesseramenti`, colonne anagrafiche di
+  `musicisti`) create da `ddl-auto=update`; la vecchia `musicista_anni_associato` non Ã¨ mai andata in produzione.
+  All'avvio la quota del 2026 Ã¨ 15 â‚¬; gli anni passati si aggiungono a mano in Impostazioni se servono.
+- Non verificato nel browser: resa su smartphone delle righe dei tesseramenti (vanno a capo con `flex-wrap`).

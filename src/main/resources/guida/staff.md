@@ -69,12 +69,13 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 - *Risposte dei musicisti*: *Correggi* (matita) per risposte, nota e sezione in cui suona in quell'evento; *Link personale* per chi non riesce ad accedere (risponde senza password).
 - *Condividi su WhatsApp* il link per il gruppo (l'anteprima mostra il nome dell'evento) e i promemoria *Da sollecitare* e *Da ricordare*, con il messaggio già scritto. I messaggi non partono da soli: li mandi tu da WhatsApp.
 
-**[Musicisti](musicisti)**: le schede dei musicisti (*Nuovo musicista*, *Modifica*; *Elimina* solo admin). Sezione principale obbligatoria, altre sezioni, *Attivo* (solo gli attivi rispondono agli eventi) e anni in cui è associato. In Utenti i ruoli *MUSICISTA*, *STAFF* (vede e corregge le sue sezioni) e *MAESTRO* (vede tutte le sezioni e gestisce gli eventi).
+**[Musicisti](musicisti)**: le schede dei musicisti (*Nuovo musicista*, *Modifica*; *Elimina* solo admin). Nella scheda: utente e contatti (senza username se ne genera uno, con l'accesso disattivato: lo attivi con *Invita ad accedere*), dati anagrafici come per gli allievi, sezione principale obbligatoria, altre sezioni, *Attivo* (solo gli attivi rispondono agli eventi) e *Tesseramento e quota associativa*: una riga per anno con *Tesserato*, *Quota versata* (segna anche il tesseramento) e la data del versamento; *Aggiungi un anno* per gli anni passati. Nell'elenco scegli l'anno: colonne *Tesserato* e *Quota* (*Versata* / *Da versare*), filtro *Solo quota da versare* e, sopra l'elenco, la quota dell'anno con i totali versati e da versare. In Utenti i ruoli *MUSICISTA*, *STAFF* (vede e corregge le sue sezioni) e *MAESTRO* (vede tutte le sezioni e gestisce gli eventi).
 
 ## Impostazioni e profilo
 
-**[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività, documenti e sezioni della banda, in cinque schede.
+**[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività, documenti, sezioni e quote associative della banda, in sei schede.
 - *Sezioni*: le sezioni della banda con il numero minimo per un evento (modificabile nel singolo evento) e lo *Staff* che le segue (utenti con il ruolo STAFF).
+- *Quote associative*: l'importo della quota associativa per anno, uguale per tutti i musicisti (*Nuova quota* propone l'anno dopo con lo stesso importo). Un anno senza importo usa quello dell'anno precedente.
 - *Anni scolastici*: con *Modifica* (matita) imposti le scadenze di pagamento dell'anno, usate dalle conferme dei corsi che non hanno scadenze proprie.
 - Dopo aver cambiato le festività, l'app propone di aggiornare le lezioni dei corsi.
 - *Documenti*: scegli quali documenti vedono genitori e allievi adulti (conferme, ricevute, riepiloghi, attestazioni). Pubblica le attestazioni di un anno dal 1° gennaio successivo, dopo aver controllato i pagamenti. Tu vedi e invii sempre tutto; se invii un documento non pubblico, l'app te lo segnala.
