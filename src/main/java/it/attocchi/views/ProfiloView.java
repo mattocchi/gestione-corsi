@@ -17,16 +17,22 @@ import com.vaadin.flow.router.Route;
 import it.attocchi.entity.Genitore;
 import it.attocchi.entity.Insegnante;
 import it.attocchi.entity.Allievo;
+import it.attocchi.entity.Musicista;
+import it.attocchi.entity.Sezione;
 import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
+import it.attocchi.views.admin.TesseramentiFields;
 import it.attocchi.service.GenitoreService;
 import it.attocchi.service.InsegnanteService;
 import it.attocchi.service.AllievoService;
+import it.attocchi.service.MusicistaService;
+import it.attocchi.service.QuotaAssociativaService;
 import it.attocchi.service.UserService;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Profilo personale.
@@ -35,8 +41,10 @@ import java.util.Optional;
  *       sono in sola lettura (li gestiscono admin e segreteria).</li>
  *   <li>Genitore: aggiorna contatti e dati anagrafici (i dati dei figli si modificano da I miei figli).</li>
  *   <li>Allievo: sola lettura, con l'indirizzo del genitore se non ne ha uno proprio.</li>
+ *   <li>Musicista (senza le schede sopra): aggiorna contatti e dati anagrafici.</li>
  *   <li>Admin e segreteria (senza scheda): nome, cognome, email e telefono; username e ruoli in sola lettura.</li>
  * </ul>
+ * Chi ha la scheda musicista vede in fondo, in sola lettura, sezioni, stato e tesseramenti con la quota associativa.
  * Tutti tranne l'allievo senza altri ruoli possono cambiare la password.
  */
 @Route(value = "profilo", layout = MainLayout.class)
@@ -49,7 +57,8 @@ public class ProfiloView extends VerticalLayout {
     private final String username;
 
     public ProfiloView(SecurityService securityService, UserService userService, InsegnanteService insegnanteService,
-                       GenitoreService genitoreService, AllievoService allievoService) {
+                       GenitoreService genitoreService, AllievoService allievoService,
+                       MusicistaService musicistaService, QuotaAssociativaService quotaService) {
         this.userService = userService;
         this.username = securityService.getUsername().orElseThrow();
         setMaxWidth("800px");
@@ -57,19 +66,68 @@ public class ProfiloView extends VerticalLayout {
         Optional<Insegnante> insegnante = insegnanteService.findByUsername(username);
         Optional<Genitore> genitore = genitoreService.findByUsername(username);
         Optional<Allievo> allievo = allievoService.findByUsername(username);
+        Optional<Musicista> musicista = musicistaService.perUsername(username);
         if (insegnante.isPresent()) {
             profiloInsegnante(insegnante.get(), insegnanteService);
         } else if (genitore.isPresent()) {
             profiloGenitore(genitore.get(), genitoreService);
         } else if (allievo.isPresent()) {
             profiloAllievo(allievo.get(), allievoService);
+        } else if (musicista.isPresent()) {
+            profiloMusicista(musicista.get(), musicistaService);
         } else {
             // Admin e segreteria (o un utente senza scheda): i soli dati dell'utente
             profiloUtente(userService.findByUsername(username));
         }
+        musicista.ifPresent(m -> banda(m, quotaService));
         if (allievo.isEmpty() || insegnante.isPresent() || genitore.isPresent()) {
             add(ViewSupport.sezione("Cambia password"), cambioPassword());
         }
+    }
+
+    private void profiloMusicista(Musicista musicista, MusicistaService musicistaService) {
+        User user = musicista.getUser();
+        UtenteFields utente = new UtenteFields(user, userService);
+        Binder<Musicista> binder = new Binder<>(Musicista.class);
+        AnagraficaFields<Musicista> anagrafica = new AnagraficaFields<>(binder, false);
+        binder.readBean(musicista);
+
+        Button salva = new Button("Salva", e -> {
+            boolean valido = binder.validate().isOk() & utente.validate();
+            if (!valido || !binder.writeBeanIfValid(musicista) || !utente.writeBeanIfValid(user)) {
+                return;
+            }
+            try {
+                musicistaService.aggiornaProfilo(username, musicista, user);
+                Notification.show("Profilo salvato");
+            } catch (RuntimeException ex) {
+                Notification.show("Errore nel salvataggio del profilo: " + ex.getMessage());
+            }
+        });
+        salva.addThemeVariants(ButtonVariant.PRIMARY);
+        add(ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),
+            ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()), salva);
+    }
+
+    /** Dati della banda in sola lettura: li gestiscono admin e segreteria. */
+    private void banda(Musicista musicista, QuotaAssociativaService quotaService) {
+        TextField sezione = new TextField("Sezione principale");
+        sezione.setValue(musicista.getSezionePrincipale() == null ? "" : musicista.getSezionePrincipale().getNome());
+        TextField altre = new TextField("Altre sezioni");
+        altre.setValue(musicista.getSezioniSecondarie().stream().map(Sezione::getNome).sorted()
+            .collect(Collectors.joining(", ")));
+        TextField stato = new TextField("Stato");
+        stato.setValue(musicista.isAttivo() ? "Attivo" : "Non attivo");
+        sezione.setReadOnly(true);
+        altre.setReadOnly(true);
+        stato.setReadOnly(true);
+        TesseramentiFields tesseramenti = new TesseramentiFields(quotaService);
+        tesseramenti.leggi(musicista.getTesseramenti());
+        tesseramenti.setSolaLettura(true);
+        Span avviso = new Span("Sezioni, stato e tesseramento li aggiorna la segreteria.");
+        avviso.addClassNames(Stili.TESTO_SECONDARIO);
+        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(sezione, altre, stato),
+            ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
     }
 
     private void profiloInsegnante(Insegnante insegnante, InsegnanteService insegnanteService) {

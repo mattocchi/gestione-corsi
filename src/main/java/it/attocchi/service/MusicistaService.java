@@ -1,5 +1,6 @@
 package it.attocchi.service;
 
+import it.attocchi.entity.Anagrafica;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Sezione;
 import it.attocchi.entity.User;
@@ -103,6 +104,19 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         }
         musicista.setUser(userService.save(user, rawPassword));
         return musicistaRepository.save(musicista);
+    }
+
+    /**
+     * Profilo del musicista (Il mio profilo): contatti dell'utente e dati anagrafici; sezioni, stato e tesseramento
+     * restano di admin e segreteria.
+     */
+    @Transactional
+    public Musicista aggiornaProfilo(String username, Musicista dati, User datiUtente) {
+        Musicista musicista = musicistaRepository.findByUserUsername(username)
+            .orElseThrow(() -> new IllegalArgumentException("Nessun musicista per l'utente " + username));
+        userService.aggiornaContatti(username, datiUtente);
+        Anagrafica.copia(dati, musicista);
+        return musicista;
     }
 
     /** Elimina la scheda con le sue adesioni ma non l'utente, a cui si toglie il ruolo MUSICISTA. */

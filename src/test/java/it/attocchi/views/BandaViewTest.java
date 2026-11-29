@@ -360,4 +360,29 @@ class BandaViewTest extends SpringBrowserlessTest {
         assertFalse(find(Select.class).withAriaLabel("Filtra per quota associativa").exists());
         assertFalse(find(Span.class).withCondition(t -> t.getText().startsWith("Quota ")).exists());
     }
+
+    @Test
+    @WithUserDetails("luigi.berti")
+    void musicista_profiloConAnagraficaETesseramentoInSolaLettura() {
+        Musicista prima = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
+        String luogoPrima = prima.getLuogoNascita();
+        try {
+            navigate(ProfiloView.class);
+            test(find(TextField.class).withLabel("Luogo di nascita").single()).setValue("Castelfranco Veneto");
+            test(find(Button.class).withText("Salva").single()).click();
+            assertEquals("Castelfranco Veneto",
+                musicistaRepository.findByUserUsername("luigi.berti").orElseThrow().getLuogoNascita());
+
+            int anno = Year.now().getValue();
+            Checkbox tesserato = find(Checkbox.class).withAriaLabel("Tesserato " + anno).single();
+            assertTrue(tesserato.getValue());
+            assertTrue(tesserato.isReadOnly());
+            assertFalse(find(ComboBox.class).withLabel("Aggiungi un anno").exists(), "niente anni da aggiungere");
+            assertTrue(find(TextField.class).withLabel("Sezione principale").single().isReadOnly());
+        } finally {
+            Musicista dopo = musicistaRepository.findByUserUsername("luigi.berti").orElseThrow();
+            dopo.setLuogoNascita(luogoPrima);
+            musicistaRepository.save(dopo);
+        }
+    }
 }

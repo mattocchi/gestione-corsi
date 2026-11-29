@@ -43,7 +43,7 @@ quota associativa, il cui importo si imposta anno per anno per tutti (oggi 15 â‚
 | 2 | `QuotaAssociativa` (anno, importo) + `QuotaAssociativaService` (`importo(anno)` con l'anno precedente) + valori iniziali + scheda Impostazioni â€º Quote associative | entity, repository, service, `admin/QuoteAssociativeScheda`, `ImpostazioniView` | test service e browserless | [x] |
 | 3 | Tesseramento per anno (`Tesseramento`: quota versata, data) al posto di `anniAssociato`; sezione "Tesseramento e quota associativa" nella scheda | `Musicista`, `MusicistaService`, `MusicistaView`, `TesseramentiFields` | test | [x] |
 | 4 | Elenco Musicisti: anno, colonne Tesserato e Quota, filtro "Solo quota da versare", totali (solo admin e segreteria) | `MusicistiView` | test browserless | [x] |
-| 5 | "Il mio profilo" del musicista: contatti e anagrafica modificabili, banda e tesseramenti in sola lettura | `ProfiloView`, `MusicistaService.aggiornaProfilo` | test browserless | [ ] |
+| 5 | "Il mio profilo" del musicista: contatti e anagrafica modificabili, banda e tesseramenti in sola lettura | `ProfiloView`, `MusicistaService.aggiornaProfilo` | test browserless | [x] |
 | 6 | Dati demo, guide, CLAUDE.md, Registro; voci completate | `DatiDemoBanda`, `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito
