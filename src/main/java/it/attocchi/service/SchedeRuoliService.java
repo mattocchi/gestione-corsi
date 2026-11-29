@@ -10,6 +10,7 @@ import it.attocchi.repository.AdesioneRepository;
 import it.attocchi.repository.AllievoRepository;
 import it.attocchi.repository.GenitoreRepository;
 import it.attocchi.repository.IscrizioneRepository;
+import it.attocchi.repository.LinkAdesioneRepository;
 import it.attocchi.repository.MusicistaRepository;
 import it.attocchi.repository.InsegnanteRepository;
 import it.attocchi.repository.PagamentoRepository;
@@ -53,6 +54,7 @@ public class SchedeRuoliService {
     private final MusicistaRepository musicistaRepository;
     private final AdesioneRepository adesioneRepository;
     private final SezioneRepository sezioneRepository;
+    private final LinkAdesioneRepository linkAdesioneRepository;
 
     public SchedeRuoliService(UserService userService, UserRepository userRepository,
                               InsegnanteRepository insegnanteRepository, GenitoreRepository genitoreRepository,
@@ -60,7 +62,7 @@ public class SchedeRuoliService {
                               PagamentoRepository pagamentoRepository, IscrizioneRepository iscrizioneRepository,
                               PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository,
                               MusicistaRepository musicistaRepository, AdesioneRepository adesioneRepository,
-                              SezioneRepository sezioneRepository) {
+                              SezioneRepository sezioneRepository, LinkAdesioneRepository linkAdesioneRepository) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.insegnanteRepository = insegnanteRepository;
@@ -74,6 +76,7 @@ public class SchedeRuoliService {
         this.musicistaRepository = musicistaRepository;
         this.adesioneRepository = adesioneRepository;
         this.sezioneRepository = sezioneRepository;
+        this.linkAdesioneRepository = linkAdesioneRepository;
     }
 
     /**
@@ -141,6 +144,7 @@ public class SchedeRuoliService {
         insegnanteRepository.findByUserId(userId).ifPresent(insegnanteRepository::delete);
         musicistaRepository.findByUserId(userId).ifPresent(musicista -> {
             adesioneRepository.deleteByMusicistaId(musicista.getId());
+            linkAdesioneRepository.deleteByMusicistaId(musicista.getId());
             musicistaRepository.delete(musicista);
         });
         genitoreRepository.findByUserId(userId).ifPresent(genitore -> {

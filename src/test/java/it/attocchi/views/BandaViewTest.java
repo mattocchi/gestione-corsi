@@ -100,6 +100,32 @@ class BandaViewTest extends SpringBrowserlessTest {
         }
     }
 
+    @Autowired
+    private it.attocchi.service.LinkAdesioneService linkAdesioneService;
+
+    @Autowired
+    private it.attocchi.service.MusicistaService musicistaService;
+
+    @Test
+    void anonimo_linkPersonaleRispondeSenzaLogin() {
+        Evento evento = eventoDiProva();
+        try {
+            Long luigi = musicistaService.perUsername("luigi.berti").orElseThrow().getId();
+            String token = linkAdesioneService.crea(evento.getId(), luigi, "admin");
+            navigate("evento/" + evento.getCodice() + "?p=" + token, EventoPubblicoView.class);
+            test(find(Button.class).withText("Presente").single()).click();
+            test(find(Button.class).withText("Salva la risposta").single()).click();
+            var adesione = adesioneService.adesione(evento.getId(), luigi).orElseThrow();
+            assertEquals(Risposta.PRESENTE, adesione.getRisposte().values().iterator().next());
+            assertEquals("link personale", adesione.getAggiornataDa());
+
+            navigate("evento/" + evento.getCodice() + "?p=sbagliato", EventoPubblicoView.class);
+            assertTrue(find(Anchor.class).withText("Accedi per rispondere").exists());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
     @Test
     @WithUserDetails("luigi.berti")
     void musicistaCollegato_linkPubblicoApreLaPaginaDellEvento() {

@@ -37,6 +37,10 @@ import it.attocchi.service.AdesioneService.Prospetto;
 import it.attocchi.service.AdesioneService.RiepilogoSezione;
 import it.attocchi.service.AdesioneService.RigaMusicista;
 import it.attocchi.service.EventoService;
+import it.attocchi.service.LinkAdesioneService;
+import org.springframework.beans.factory.annotation.Value;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.textfield.TextField;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.PermessiBanda;
 import it.attocchi.views.CardMobile;
@@ -70,11 +74,16 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private final AdesioneService adesioneService;
     private final MusicistaService musicistaService;
     private final PermessiBanda permessi;
+    private final LinkAdesioneService linkAdesioneService;
+    private final String appUrl;
     private final String username;
     private Evento evento;
 
     public EventoView(EventoService eventoService, AdesioneService adesioneService, MusicistaService musicistaService,
-                      PermessiBanda permessi, SecurityService securityService) {
+                      PermessiBanda permessi, LinkAdesioneService linkAdesioneService,
+                      @Value("${app.url}") String appUrl, SecurityService securityService) {
+        this.linkAdesioneService = linkAdesioneService;
+        this.appUrl = appUrl.replaceAll("/+$", "");
         this.eventoService = eventoService;
         this.adesioneService = adesioneService;
         this.musicistaService = musicistaService;
@@ -155,52 +164,15 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         return dati;
     }
 
-    /** Risposta del musicista collegato: una scelta per data, una nota, Salva; in sola lettura se non può più. */
+    /** Risposta del musicista collegato; in sola lettura se non può più rispondere. */
     private Component miaRisposta(Optional<Musicista> musicista, LocalDate oggi) {
         String motivo = adesioneService.motivoPerNonRispondere(evento, musicista, oggi);
-        Optional<Adesione> mia = adesioneService.mia(evento.getId(), username);
-        Div contenitore = new Div();
-        contenitore.addClassNames("flex flex-col gap-3 w-full");
-        Map<Long, SegmentedControl<Risposta>> scelte = new LinkedHashMap<>();
-        for (EventoData data : evento.getDate()) {
-            SegmentedControl<Risposta> scelta = BandaUI.sceltaRisposta("Risposta per " + BandaUI.data(data));
-            mia.map(a -> a.risposta(data)).ifPresent(scelta::setValue);
-            scelta.setReadOnly(motivo != null);
-            Span etichetta = new Span(BandaUI.data(data));
-            etichetta.addClassNames("font-(--aura-font-weight-medium)");
-            Div riga = new Div(etichetta, scelta);
-            riga.addClassNames("flex flex-col gap-1 sm:max-w-md");
-            contenitore.add(riga);
-            scelte.put(data.getId(), scelta);
-        }
-        TextArea nota = new TextArea("Nota");
-        nota.setPlaceholder("Es. ci sono solo se suoniamo alle 15:30");
-        nota.setMaxLength(Adesione.LUNGHEZZA_NOTA);
-        nota.addClassNames("w-full sm:max-w-md");
-        mia.map(Adesione::getNota).ifPresent(nota::setValue);
-        nota.setReadOnly(motivo != null);
-        contenitore.add(nota);
-        if (motivo != null) {
-            Paragraph avviso = new Paragraph(motivo);
-            avviso.addClassNames(Stili.TESTO_SECONDARIO, "m-0");
-            contenitore.add(avviso);
-            return contenitore;
-        }
-        Button salva = new Button("Salva la risposta", e -> {
-            Map<Long, Risposta> risposte = new HashMap<>();
-            scelte.forEach((id, scelta) -> risposte.put(id, scelta.getValue()));
-            try {
-                adesioneService.rispondi(evento.getId(), username, risposte, nota.getValue(), LocalDate.now());
-                Notification.show("Risposta salvata");
-                costruisci();
-            } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
-            }
+        Adesione mia = adesioneService.mia(evento.getId(), username).orElse(null);
+        return new RispostaForm(evento, mia, motivo, (risposte, nota) -> {
+            adesioneService.rispondi(evento.getId(), username, risposte, nota, LocalDate.now());
+            Notification.show("Risposta salvata");
+            costruisci();
         });
-        salva.addThemeVariants(ButtonVariant.PRIMARY);
-        salva.addClassNames("self-start");
-        contenitore.add(salva);
-        return contenitore;
     }
 
     private Component riepilogo(Prospetto prospetto) {
@@ -267,7 +239,48 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     }
 
     private HorizontalLayout azioni(RigaMusicista riga) {
-        return ViewSupport.actions(ViewSupport.iconButton(VaadinIcon.PENCIL, "Correggi", e -> correggi(riga)));
+        HorizontalLayout azioni = ViewSupport.actions(
+            ViewSupport.iconButton(VaadinIcon.PENCIL, "Correggi", e -> correggi(riga)));
+        if (riga.musicista().isAttivo() && !evento.isChiuso(LocalDate.now())) {
+            azioni.add(ViewSupport.iconButton(VaadinIcon.LINK, "Link personale", e -> linkPersonale(riga.musicista())));
+        }
+        return azioni;
+    }
+
+    /**
+     * Link personale di riserva per chi non riesce ad accedere: apre la sua risposta senza login. Si manda con
+     * WhatsApp (messaggio già scritto) o si copia; crearne uno nuovo annulla il precedente.
+     */
+    private void linkPersonale(Musicista musicista) {
+        String token;
+        try {
+            token = linkAdesioneService.crea(evento.getId(), musicista.getId(), username);
+        } catch (RuntimeException ex) {
+            Notification.show(ex.getMessage());
+            return;
+        }
+        String link = appUrl + "/" + EventoPubblicoView.percorso(evento) + "?" + LinkAdesioneService.PARAMETRO + "=" + token;
+        String messaggio = "Ciao " + musicista.getUser().getNome() + ", ci sei per \"" + evento.getNome() + "\" ("
+            + BandaUI.date(evento) + ")? Rispondi qui, senza password: " + link;
+        Dialog dialog = ViewSupport.dialog("Link personale di " + musicista.getNomeCompleto(), "480px");
+        Paragraph spiegazione = new Paragraph("Apre la risposta di " + musicista.getUser().getNome() + " a questo evento"
+            + " senza login. Non inoltrarlo ad altri; un nuovo link annulla questo.");
+        spiegazione.addClassNames("m-0");
+        TextField campo = new TextField("Link");
+        campo.setValue(link);
+        campo.setReadOnly(true);
+        campo.addClassNames("w-full");
+        Anchor whatsapp = new Anchor(WhatsApp.link(musicista.getUser().getTelefono(), messaggio), "Manda con WhatsApp");
+        whatsapp.setTarget("_blank");
+        whatsapp.setRouterIgnore(true);
+        Span senzaNumero = new Span(musicista.getUser().getTelefono() == null || musicista.getUser().getTelefono().isBlank()
+            ? "Nessun telefono nella scheda: WhatsApp chiederà a chi mandarlo." : "");
+        senzaNumero.addClassNames(Stili.TESTO_SECONDARIO);
+        VerticalLayout contenuto = new VerticalLayout(spiegazione, campo, whatsapp, senzaNumero);
+        contenuto.addClassNames("p-0");
+        dialog.add(contenuto);
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Chiudi"));
+        dialog.open();
     }
 
     /** Correzione delle risposte, della nota e della sezione nell'evento di un musicista. */

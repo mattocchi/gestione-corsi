@@ -100,6 +100,10 @@ public class AdesioneService implements EventoService.DateEliminate {
             .flatMap(m -> adesioneRepository.findByEventoIdAndMusicistaId(eventoId, m.getId()));
     }
 
+    public Optional<Adesione> adesione(Long eventoId, Long musicistaId) {
+        return adesioneRepository.findByEventoIdAndMusicistaId(eventoId, musicistaId);
+    }
+
     /** Adesioni del musicista collegato, per id dell'evento (vuoto se non è musicista). */
     public Map<Long, Adesione> mieAdesioni(String username) {
         Map<Long, Adesione> mie = new HashMap<>();

@@ -4,6 +4,7 @@ import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Sezione;
 import it.attocchi.entity.User;
 import it.attocchi.repository.AdesioneRepository;
+import it.attocchi.repository.LinkAdesioneRepository;
 import it.attocchi.repository.MusicistaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,13 +34,15 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     private final UserService userService;
     private final PermessiBanda permessi;
     private final AdesioneRepository adesioneRepository;
+    private final LinkAdesioneRepository linkAdesioneRepository;
 
     public MusicistaService(MusicistaRepository musicistaRepository, UserService userService, PermessiBanda permessi,
-                            AdesioneRepository adesioneRepository) {
+                            AdesioneRepository adesioneRepository, LinkAdesioneRepository linkAdesioneRepository) {
         this.musicistaRepository = musicistaRepository;
         this.userService = userService;
         this.permessi = permessi;
         this.adesioneRepository = adesioneRepository;
+        this.linkAdesioneRepository = linkAdesioneRepository;
     }
 
     /** Musicisti che l'utente può vedere: tutti per admin, segreteria e maestro, quelli delle sue sezioni per lo staff. */
@@ -102,6 +105,7 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     public void elimina(Long musicistaId) {
         Musicista musicista = trova(musicistaId);
         adesioneRepository.deleteByMusicistaId(musicistaId);
+        linkAdesioneRepository.deleteByMusicistaId(musicistaId);
         musicista.getUser().getRoles().remove(PermessiBanda.MUSICISTA);
         musicistaRepository.delete(musicista);
     }
