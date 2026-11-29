@@ -667,5 +667,8 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### MUSICISTI
 
 * [ ] Controlla se quando inserisco un musicista si crea il suo utente e che sulla scheda musicista ci sia edit dei dati utente quindi luogo e data di nascita come abbiamo fatto per gli allievi.
+  _Chiarimento 2026-11-29: L'utente si crea già (username generato se vuoto, accesso disattivato). Anagrafica come gli allievi: codice fiscale, data e luogo di nascita, indirizzo, facoltativi. Il musicista modifica da sé contatti e anagrafica in "Il mio profilo"._
 * [ ] Inoltre per ogni musicista devo segnare ogni anno, oltre al fatto se è tesserato, se ha versato la quota associativa.
+  _Chiarimento 2026-11-29: Per anno: tesserato, quota versata e data del versamento facoltativa; quota versata segna anche tesserato. Elenco Musicisti con anno, colonne Tesserato e Quota, filtro "Solo quota da versare" e totali. Li vedono admin e segreteria (che li modificano) e il musicista i propri, in sola lettura nel profilo._
 * [ ] La quota associativa è impostabile anno per anno per tutti. Attualmente è di 15 euro da diversi anni.
+  _Chiarimento 2026-11-29: Impostazioni › Quote associative, una riga per anno con l'importo; si parte con 15 € per l'anno corrente; un anno senza importo usa quello dell'anno precedente._
