@@ -229,6 +229,7 @@ public class SchedeRuoliService {
         if (user.getRoles().contains("MUSICISTA") && musicistaRepository.findByUserId(user.getId()).isEmpty()) {
             Musicista musicista = new Musicista();
             musicista.setUser(user);
+            anagraficaEsistente(user).ifPresent(da -> Anagrafica.copia(da, musicista));
             musicistaRepository.save(musicista);
             create++;
         }
@@ -238,7 +239,8 @@ public class SchedeRuoliService {
     /** Una scheda già esistente dello stesso utente da cui copiare codice fiscale, nascita e indirizzo. */
     private Optional<Anagrafica> anagraficaEsistente(User user) {
         return Stream.<Optional<? extends Anagrafica>>of(allievoRepository.findByUserId(user.getId()),
-                insegnanteRepository.findByUserId(user.getId()), genitoreRepository.findByUserId(user.getId()))
+                insegnanteRepository.findByUserId(user.getId()), genitoreRepository.findByUserId(user.getId()),
+                musicistaRepository.findByUserId(user.getId()))
             .flatMap(Optional::stream)
             .map(Anagrafica.class::cast)
             .findFirst();

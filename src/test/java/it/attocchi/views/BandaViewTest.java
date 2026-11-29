@@ -251,6 +251,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             MusicistaView scheda = find(MusicistaView.class).single();
             test(find(TextField.class).from(scheda).withLabel("Nome").single()).setValue("Olga");
             test(find(TextField.class).from(scheda).withLabel("Cognome").single()).setValue("Oboeprova");
+            test(find(TextField.class).from(scheda).withLabel("Luogo di nascita").single()).setValue("Treviso");
+            find(DatePicker.class).from(scheda).withLabel("Data di nascita").single()
+                .setValue(java.time.LocalDate.of(1985, 6, 1));
             Button salva = find(Button.class).from(scheda).withText("Salva").single();
             // Senza sezione principale si resta sulla scheda
             test(salva).click();
@@ -264,6 +267,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             Musicista salvato = musicistaRepository.findAll().stream()
                 .filter(m -> "Oboeprova".equals(m.getUser().getCognome())).findFirst().orElseThrow();
             assertTrue(salvato.isAttivo());
+            assertEquals("oboeprova", salvato.getUser().getUsername().substring(5), "utente creato: olga.oboeprova");
+            assertEquals("Treviso", salvato.getLuogoNascita());
+            assertEquals(java.time.LocalDate.of(1985, 6, 1), salvato.getDataNascita());
             assertTrue(salvato.isAssociato(Year.now().getValue()));
             assertFalse(salvato.getUser().isEnabled());
             Grid<Musicista> grid = find(Grid.class).single();

@@ -39,7 +39,7 @@ quota associativa, il cui importo si imposta anno per anno per tutti (oggi 15 â‚
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `Musicista` implementa `Anagrafica`; sezione "Dati anagrafici" nella scheda; copia dell'anagrafica tra schede dello stesso utente; test della creazione dell'utente | `Musicista`, `SchedeRuoliService`, `MusicistaView`, test | `./mvnw test` | [ ] |
+| 1 | `Musicista` implementa `Anagrafica`; sezione "Dati anagrafici" nella scheda; copia dell'anagrafica tra schede dello stesso utente; test della creazione dell'utente | `Musicista`, `SchedeRuoliService`, `MusicistaView`, test | `./mvnw test` | [x] |
 | 2 | `QuotaAssociativa` (anno, importo) + `QuotaAssociativaService` (`importo(anno)` con l'anno precedente) + valori iniziali + scheda Impostazioni â€º Quote associative | entity, repository, service, `admin/QuoteAssociativeScheda`, `ImpostazioniView` | test service e browserless | [ ] |
 | 3 | Tesseramento per anno (`Tesseramento`: quota versata, data) al posto di `anniAssociato`; sezione "Tesseramento e quota associativa" nella scheda | `Musicista`, `MusicistaService`, `MusicistaView`, `TesseramentiFields` | test | [ ] |
 | 4 | Elenco Musicisti: anno, colonne Tesserato e Quota, filtro "Solo quota da versare", totali (solo admin e segreteria) | `MusicistiView` | test browserless | [ ] |

@@ -71,7 +71,15 @@ class MusicistaServiceTest {
             corno.setSezionePrincipale(corni);
             corno.getSezioniSecondarie().add(corni);
             corno.getAnniAssociato().add(2026);
+            corno.setDataNascita(java.time.LocalDate.of(1990, 4, 12));
+            corno.setLuogoNascita("Treviso");
+            corno.getIndirizzo().setComune("Mosson");
             corno = musicistaService.salva(corno, utente("Carla", "Cornoprova"), null);
+            assertEquals("carla.cornoprova", corno.getUser().getUsername(), "utente creato con username generato");
+            Musicista riletto = musicistaService.trova(corno.getId());
+            assertEquals(java.time.LocalDate.of(1990, 4, 12), riletto.getDataNascita());
+            assertEquals("Treviso", riletto.getLuogoNascita());
+            assertEquals("Mosson", riletto.getIndirizzo().getComune());
             assertTrue(corno.getUser().getRoles().contains("MUSICISTA"));
             assertFalse(corno.getUser().isEnabled(), "accesso generato e disattivato");
             assertTrue(corno.getSezioniSecondarie().isEmpty(), "la principale non è anche secondaria");

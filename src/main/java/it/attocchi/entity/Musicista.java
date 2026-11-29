@@ -2,18 +2,19 @@ package it.attocchi.entity;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 
 /**
  * Scheda di un musicista della banda (ruolo MUSICISTA): nome, cognome e contatti sono quelli del suo utente. Solo i
- * musicisti attivi rispondono agli eventi; l'associazione si registra per anno ({@code anniAssociato}), così resta lo
+ * musicisti attivi rispondono agli eventi; i dati anagrafici (facoltativi) sono come quelli degli allievi; l'associazione si registra per anno ({@code anniAssociato}), così resta lo
  * storico. Nell'evento conta la sezione principale, salvo che staff o maestro lo spostino in una secondaria.
  */
 @Entity
 @Table(name = "musicisti")
-public class Musicista {
+public class Musicista implements Anagrafica {
 
     public static final int LUNGHEZZA_NOTE = 255;
 
@@ -45,6 +46,15 @@ public class Musicista {
 
     @Column(length = LUNGHEZZA_NOTE)
     private String note;
+
+    private String codiceFiscale;
+
+    private LocalDate dataNascita;
+
+    private String luogoNascita;
+
+    @Embedded
+    private Indirizzo indirizzo = new Indirizzo();
 
     public Long getId() {
         return id;
@@ -96,6 +106,48 @@ public class Musicista {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    @Override
+    public String getCodiceFiscale() {
+        return codiceFiscale;
+    }
+
+    @Override
+    public void setCodiceFiscale(String codiceFiscale) {
+        this.codiceFiscale = codiceFiscale;
+    }
+
+    @Override
+    public LocalDate getDataNascita() {
+        return dataNascita;
+    }
+
+    @Override
+    public void setDataNascita(LocalDate dataNascita) {
+        this.dataNascita = dataNascita;
+    }
+
+    @Override
+    public String getLuogoNascita() {
+        return luogoNascita;
+    }
+
+    @Override
+    public void setLuogoNascita(String luogoNascita) {
+        this.luogoNascita = luogoNascita;
+    }
+
+    @Override
+    public Indirizzo getIndirizzo() {
+        if (indirizzo == null) {
+            indirizzo = new Indirizzo();
+        }
+        return indirizzo;
+    }
+
+    public void setIndirizzo(Indirizzo indirizzo) {
+        this.indirizzo = indirizzo;
     }
 
     public boolean isAssociato(int anno) {

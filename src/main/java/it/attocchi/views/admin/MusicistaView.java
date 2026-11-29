@@ -15,6 +15,7 @@ import it.attocchi.entity.User;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.service.UserService;
+import it.attocchi.views.AnagraficaFields;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
@@ -30,7 +31,7 @@ import java.util.stream.IntStream;
 
 /**
  * Scheda di un musicista (admin e segreteria), pagina {@code musicisti/<id>} o {@code musicisti/nuovo}: utente e
- * contatti, sezioni (principale obbligatoria e altre), attivo, anni di associazione e note.
+ * contatti, dati anagrafici, sezioni (principale obbligatoria e altre), attivo, anni di associazione e note.
  */
 @Route(value = "musicisti" + PaginaScheda.MODELLO_ID, layout = MainLayout.class)
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
@@ -103,12 +104,14 @@ public class MusicistaView extends PaginaScheda {
         binder.forField(associato).bind(m -> new HashSet<>(m.getAnniAssociato()),
             (m, v) -> m.setAnniAssociato(new TreeSet<>(v)));
         binder.forField(note).withNullRepresentation("").bind(Musicista::getNote, Musicista::setNote);
+        AnagraficaFields<Musicista> anagrafica = new AnagraficaFields<>(binder, false);
         binder.readBean(musicista);
 
         FormLayout banda = new FormLayout(principale, secondarie, attivo, associato, note);
         banda.setColspan(note, 2);
         VerticalLayout scheda = new VerticalLayout(
             ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),
+            ViewSupport.sezione("Dati anagrafici"), new FormLayout(anagrafica.getComponents()),
             ViewSupport.sezione("Banda"), banda);
         scheda.addClassNames("p-0");
 
