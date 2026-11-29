@@ -159,6 +159,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             }
         }
         assertTrue(carnevale);
+
+        navigate(GuidaView.class);
+        assertTrue(find(com.vaadin.flow.component.markdown.Markdown.class).single().getContent().contains("Le mie presenze"));
     }
 
     @Test

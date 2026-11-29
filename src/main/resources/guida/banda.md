@@ -1,0 +1,31 @@
+Guida per la **banda**: musicisti, staff delle sezioni e maestro.
+
+## Home
+
+**[Home](.)**: i prossimi eventi. Il musicista vede anche la sua risposta. Un clic apre l'evento.
+
+## Eventi
+
+**[Eventi](eventi)**: i servizi musicali della banda, *Prossimi* o *Passati*. Apri un evento per vedere date, orari, luogo e fino a quando si può rispondere.
+- *La tua risposta* (musicisti attivi): per ogni data *Presente*, *Incerto* o *Assente*, più una *Nota* (es. "ci sono solo se suoniamo alle 15:30"), poi *Salva la risposta*. Puoi cambiarla fino al termine adesioni o, se non c'è, fino al giorno prima dell'ultima data. Dopo, chiedi allo staff della tua sezione.
+- Il link dell'evento condiviso nel gruppo WhatsApp porta qui: se non sei collegato, accedi con il tuo utente e spunta *Ricordami* per rispondere con un tocco la prossima volta.
+
+Staff e maestro vedono anche:
+- *Riepilogo per sezione*: per ogni data presenti, incerti, assenti e chi non ha risposto, con il minimo della sezione e il badge *Sotto il minimo*. Lo staff vede solo le sue sezioni, il maestro tutte.
+- *Risposte dei musicisti*: con la matita (*Correggi*) cambi risposte e nota anche dopo la chiusura e, se il musicista suona anche in altre sezioni, la *Sezione in questo evento* (badge *Spostato*).
+- *Link personale* (icona catena): per chi non riesce ad accedere, un link che apre solo la sua risposta senza password. Mandalo con *Manda con WhatsApp*; un nuovo link annulla il precedente.
+- *Condividi e promemoria*: il link per il gruppo con *Condividi su WhatsApp*, chi è *Da sollecitare* (non ha ancora risposto: da mandare il giorno prima del termine) e chi è *Da ricordare* (presenti e incerti: da mandare la vigilia), ognuno con il suo messaggio già scritto.
+
+Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, luogo, descrizione, una o più date con gli orari (facoltativi, es. "14:00, 15:30"), termine adesioni e minimo per sezione.
+
+## Le mie presenze
+
+**[Le mie presenze](mie-presenze)** (musicisti): per anno quante volte sei stato presente, incerto o assente negli eventi già svolti, e tutte le date con la tua risposta. Un clic apre l'evento.
+
+## Musicisti
+
+**[Musicisti](musicisti)** (staff e maestro): i musicisti con sezione, altre sezioni, telefono, associazione dell'anno e stato, in sola lettura (lo staff vede quelli delle sue sezioni). Le schede le gestisce la segreteria.
+
+## Profilo
+
+**[Il mio profilo](profilo)**: i tuoi contatti e la password.

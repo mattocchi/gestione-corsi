@@ -34,6 +34,8 @@ import java.util.Set;
 @Profile("dev")
 class DatiDemoBanda {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DatiDemoBanda.class);
+
     private static final String ADMIN = "admin";
 
     private final UserService userService;
@@ -102,6 +104,7 @@ class DatiDemoBanda {
         }
         // Per il Carnevale Sofia ha suonato con i clarinetti
         adesioneService.impostaSezione(carnevale.getId(), sofia.getId(), clarinetti.getId(), ADMIN);
+        log.info("Link pubblico dell'evento demo Festa patronale: /evento/{}", festa.getCodice());
     }
 
     private void rispondi(Evento evento, Musicista musicista, LocalDate oggi, Risposta... perData) {

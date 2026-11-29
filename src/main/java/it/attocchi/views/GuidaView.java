@@ -42,6 +42,9 @@ public class GuidaView extends VerticalLayout {
         if (securityService.hasRole("ALLIEVO")) {
             guide.put("Allievo", "allievo");
         }
+        if (securityService.hasRole("MUSICISTA") || securityService.hasRole("STAFF") || securityService.hasRole("MAESTRO")) {
+            guide.put("Banda", "banda");
+        }
         if (guide.size() == 1) {
             add(markdown(guide.values().iterator().next()));
         } else {

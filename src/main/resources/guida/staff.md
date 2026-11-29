@@ -62,9 +62,19 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 
 **[Cronologia](email-inviate)**: le email inviate e i documenti aperti dalle famiglie, con filtro per tipo e ricerca.
 
+## Banda
+
+**[Eventi](eventi)**: i servizi musicali della banda. *Nuovo evento*: nome, luogo, una o più date con orari facoltativi, termine adesioni (facoltativo: senza, si risponde fino al giorno prima dell'ultima data) e minimo per sezione. Nella pagina dell'evento:
+- *Riepilogo per sezione* con i presenti per data e il badge *Sotto il minimo*.
+- *Risposte dei musicisti*: *Correggi* (matita) per risposte, nota e sezione in cui suona in quell'evento; *Link personale* per chi non riesce ad accedere (risponde senza password).
+- *Condividi su WhatsApp* il link per il gruppo (l'anteprima mostra il nome dell'evento) e i promemoria *Da sollecitare* e *Da ricordare*, con il messaggio già scritto. I messaggi non partono da soli: li mandi tu da WhatsApp.
+
+**[Musicisti](musicisti)**: le schede dei musicisti (*Nuovo musicista*, *Modifica*; *Elimina* solo admin). Sezione principale obbligatoria, altre sezioni, *Attivo* (solo gli attivi rispondono agli eventi) e anni in cui è associato. In Utenti i ruoli *MUSICISTA*, *STAFF* (vede e corregge le sue sezioni) e *MAESTRO* (vede tutte le sezioni e gestisce gli eventi).
+
 ## Impostazioni e profilo
 
-**[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività e documenti, in quattro schede.
+**[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività, documenti e sezioni della banda, in cinque schede.
+- *Sezioni*: le sezioni della banda con il numero minimo per un evento (modificabile nel singolo evento) e lo *Staff* che le segue (utenti con il ruolo STAFF).
 - *Anni scolastici*: con *Modifica* (matita) imposti le scadenze di pagamento dell'anno, usate dalle conferme dei corsi che non hanno scadenze proprie.
 - Dopo aver cambiato le festività, l'app propone di aggiornare le lezioni dei corsi.
 - *Documenti*: scegli quali documenti vedono genitori e allievi adulti (conferme, ricevute, riepiloghi, attestazioni). Pubblica le attestazioni di un anno dal 1° gennaio successivo, dopo aver controllato i pagamenti. Tu vedi e invii sempre tutto; se invii un documento non pubblico, l'app te lo segnala.

@@ -62,7 +62,7 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 | 10 | "Condividi su WhatsApp", elenchi Da sollecitare / Da ricordare con wa.me | `EventoView` | test browserless |[x] |
 | 11 | "Le mie presenze" del musicista e sezione Home con i prossimi eventi | `banda/MiePresenzeView`, `HomeView` | test browserless |[x] |
 | 12 | Dati demo: sezioni, musicisti, staff, maestro, eventi (anticipato prima del 7: servono utenti della banda nei test delle pagine) | `DatiDemoBanda`, `DataInitializer` | `./mvnw test` | [x] |
-| 13 | Guida (musicista, banda), CLAUDE.md, Registro | `guida/*.md`, `CLAUDE.md` | `./mvnw test` | [ ] |
+| 13 | Guida (`banda.md`, sezione Banda della guida staff), CLAUDE.md, Registro; voci di FUNZIONALITA completate | `guida/*.md`, `GuidaView`, `CLAUDE.md` | `./mvnw test`, curl og:title | [x] |
 
 ## Fuori ambito
 
@@ -71,4 +71,21 @@ MAESTRO (tutte le sezioni). Sviluppo sul branch `feature/eventi`. Voci `[F-2026-
 - Validazione col numero di telefono (sostituita da login + link personali).
 
 ## Registro
+
+- Tutti i passi completati (il 12, dati demo, anticipato prima del 7 per avere utenti della banda nei test).
+- `./mvnw test`: 424 test, tutti verdi (nuovi: `SezioneServiceTest`, `MusicistaServiceTest`, `EventoServiceTest`,
+  `AdesioneServiceTest`, `LinkAdesioneServiceTest`, `WhatsAppTest`, `BandaViewTest`; aggiornati in `ViewAccessTest`
+  il conteggio degli utenti, i gruppi del menu dello staff e i collegamenti delle guide).
+- App avviata in dev: `curl /evento/<codice>` senza login risponde 200 con `og:title` "Festa patronale",
+  `og:description` con data, orari e luogo, `og:image` col logo: l'anteprima di WhatsApp mostrerà il nome.
+  In produzione `APP_URL` deve essere l'indirizzo pubblico (usato per og:url, og:image e i link condivisi).
+- Non verificato nel browser: il ritorno all'evento dopo il login da "Accedi per rispondere" (link a caricamento
+  completo verso `eventi/<id>`, pagina protetta) e la resa su smartphone delle nuove pagine; da provare a mano.
+- Con un utente eliminato si tolgono anche i suoi incarichi di staff nelle sezioni (emerso dai test: prima falliva sul
+  vincolo di `sezione_staff`).
+- Produzione: solo tabelle nuove (sezioni, sezione_staff, musicisti, musicista_sezioni, musicista_anni_associato,
+  eventi, evento_date, evento_data_orari, evento_minimi, adesioni, adesione_risposte, link_adesioni), create da
+  `ddl-auto=update`; nessuno script di migrazione.
+- Resta aperta [F-2026-11-29/EVENTI.5] per l'invio automatico via WhatsApp Business API (fase 2).
+- Le voci completate sono segnate tutte nel commit di chiusura (sono state completate da più passi insieme).
 

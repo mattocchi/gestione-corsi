@@ -734,7 +734,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         RouteConfiguration rotte = RouteConfiguration.forApplicationScope();
         java.util.regex.Pattern link = java.util.regex.Pattern.compile("\\]\\(([^)]*)\\)");
         int controllati = 0;
-        for (String nome : List.of("staff", "insegnante", "famiglia", "allievo")) {
+        for (String nome : List.of("staff", "insegnante", "famiglia", "allievo", "banda")) {
             var trovati = link.matcher(GuidaView.testo(nome));
             while (trovati.find()) {
                 String percorso = trovati.group(1).equals(".") ? "" : trovati.group(1);
