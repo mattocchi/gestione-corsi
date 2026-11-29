@@ -663,3 +663,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-29: Ruolo STAFF: vede eventi e risposte delle sue sezioni, può correggere le risposte e spostare di sezione per l'evento i musicisti delle sue sezioni, vede in sola lettura i musicisti delle sue sezioni; non crea né modifica eventi. I ruoli si sommano: uno staff può essere anche musicista._
 * [x] C'è un ruolo superiore a musicista e staff che è il maestro, ovvero il direttore artistico, che può vedere tutte le sezioni. _(completata 2026-11-29)_
   _Chiarimento 2026-11-29: Ruolo MAESTRO: vede tutte le sezioni, crea e modifica gli eventi, corregge le risposte; vede i musicisti in sola lettura. Può essere anche musicista._
+
+### MUSICISTI
+
+* [ ] Controlla se quando inserisco un musicista si crea il suo utente e che sulla scheda musicista ci sia edit dei dati utente quindi luogo e data di nascita come abbiamo fatto per gli allievi.
+* [ ] Inoltre per ogni musicista devo segnare ogni anno, oltre al fatto se è tesserato, se ha versato la quota associativa.
+* [ ] La quota associativa è impostabile anno per anno per tutti. Attualmente è di 15 euro da diversi anni.
