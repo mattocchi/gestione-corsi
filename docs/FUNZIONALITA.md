@@ -699,3 +699,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-12-01: Select "Ordina per" (Sezione predefinito, Cognome e nome, Nome e cognome, Numero di registro, senza numero in fondo) che resta nell'indirizzo; colonna "N. registro"; il nome segue l'ordine scelto._
 * [x] Nell'evento sarebbe ideale proprio avere dei gruppi, come fosse una tabella organizzata a gruppi di sezioni, o altra soluzione. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Una sola tabella a gruppi al posto di riepilogo e risposte: riga di sezione (ordine configurato) con presenti/incerti/assenti per data, minimo e "Sotto il minimo", sotto i musicisti aperti per numero di registro e cognome; tocco sulla risposta, Correggi e Link personale restano; Espandi/Comprimi tutti; card rientrate su smartphone._
+
+### EVENTI
+
+* [ ] La sezione dell'evento con il dettaglio dei musicisti è ottima così su desktop; su mobile dobbiamo trovare una soluzione più bella delle card raggruppate, se possibile anche diversa da desktop senza smontare quella desktop.
