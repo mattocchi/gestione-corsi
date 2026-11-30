@@ -52,7 +52,7 @@ public class PermessiBanda {
         if (!ruoli(username).contains(STAFF)) {
             return List.of();
         }
-        return sezioneRepository.findAllByOrderByNomeAsc().stream().filter(s -> s.haStaff(username)).toList();
+        return sezioneRepository.findAll().stream().filter(s -> s.haStaff(username)).sorted(Sezione.PER_ORDINE).toList();
     }
 
     /** Se vede le adesioni di tutte le sezioni o almeno di una (staff). */

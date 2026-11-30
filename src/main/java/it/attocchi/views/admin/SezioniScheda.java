@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -19,6 +20,7 @@ import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.views.CardMobile;
+import it.attocchi.views.Stili;
 import it.attocchi.views.ViewSupport;
 
 import java.util.Comparator;
@@ -29,7 +31,8 @@ import java.util.stream.Collectors;
 
 /**
  * Sezioni della banda con il numero minimo per un evento e lo staff che le segue: admin e segreteria le aggiungono,
- * modificano e attivano/disattivano; solo l'admin elimina, e solo le sezioni che nessun musicista ha.
+ * modificano, ordinano con le frecce (ordine usato in tutta l'app) e attivano/disattivano; solo l'admin elimina, e solo le
+ * sezioni che nessun musicista ha.
  */
 public class SezioniScheda extends VerticalLayout {
 
@@ -42,7 +45,7 @@ public class SezioniScheda extends VerticalLayout {
         this.puoEliminare = securityService.hasRole("ADMIN");
         addClassNames("size-full");
 
-        grid.addColumn(Sezione::getNome).setHeader("Sezione").setSortable(true);
+        grid.addColumn(Sezione::getNome).setHeader("Sezione");
         grid.addColumn(Sezione::getMinimo).setHeader("Minimo").setWidth("7rem").setFlexGrow(0);
         grid.addColumn(SezioniScheda::staff).setHeader("Staff");
         grid.addComponentColumn(this::createStatoBadge).setHeader("Stato").setWidth("8.5rem").setFlexGrow(0);
@@ -57,7 +60,10 @@ public class SezioniScheda extends VerticalLayout {
             .applica();
 
         Button addButton = new Button("Nuova sezione", e -> openDialog(new Sezione()));
-        add(addButton, grid);
+        Span aiuto = new Span("L'ordine dell'elenco è quello delle sezioni in tutta l'app (eventi, musicisti): "
+            + "cambialo con le frecce.");
+        aiuto.addClassNames(Stili.TESTO_SECONDARIO);
+        add(addButton, aiuto, grid);
         grid.addClassNames("grow");
         updateGrid();
     }
@@ -77,11 +83,17 @@ public class SezioniScheda extends VerticalLayout {
     }
 
     private HorizontalLayout createAzioni(Sezione sezione) {
+        java.util.List<Sezione> sezioni = sezioneService.elenco();
+        int posizione = sezioni.indexOf(sezione);
+        Button su = ViewSupport.iconButton(VaadinIcon.ARROW_UP, "Sposta su", e -> sposta(sezione, true));
+        su.setEnabled(posizione > 0);
+        Button giu = ViewSupport.iconButton(VaadinIcon.ARROW_DOWN, "Sposta giù", e -> sposta(sezione, false));
+        giu.setEnabled(posizione >= 0 && posizione < sezioni.size() - 1);
         Button editButton = ViewSupport.iconButton(VaadinIcon.PENCIL, "Modifica", e -> openDialog(sezione));
         Button attivaButton = sezione.isAttiva()
             ? ViewSupport.iconButton(VaadinIcon.EYE_SLASH, "Disattiva", e -> impostaAttiva(sezione, false))
             : ViewSupport.iconButton(VaadinIcon.EYE, "Attiva", e -> impostaAttiva(sezione, true));
-        HorizontalLayout actions = ViewSupport.actions(editButton, attivaButton);
+        HorizontalLayout actions = ViewSupport.actions(su, giu, editButton, attivaButton);
         if (puoEliminare) {
             boolean usata = sezioneService.usata(sezione.getId());
             Button deleteButton = ViewSupport.iconButton(VaadinIcon.TRASH,
@@ -146,6 +158,12 @@ public class SezioniScheda extends VerticalLayout {
         dialog.add(content);
         dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);
         dialog.open();
+    }
+
+    private void sposta(Sezione sezione, boolean su) {
+        sezioneService.sposta(sezione.getId(), su);
+        updateGrid();
+        grid.select(sezione);
     }
 
     private void impostaAttiva(Sezione sezione, boolean attiva) {

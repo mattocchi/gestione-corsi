@@ -416,7 +416,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         contenuto.add(nota);
         ComboBox<Sezione> sezione = new ComboBox<>("Sezione in questo evento");
         List<Sezione> sezioni = new ArrayList<>(musicista.getSezioni());
-        sezioni.sort(it.attocchi.service.SezioneService.PER_NOME);
+        sezioni.sort(Sezione.PER_ORDINE);
         sezione.setItems(sezioni);
         sezione.setItemLabelGenerator(s -> s.equals(musicista.getSezionePrincipale()) ? s.getNome() + " (principale)" : s.getNome());
         sezione.setValue(riga.sezione());

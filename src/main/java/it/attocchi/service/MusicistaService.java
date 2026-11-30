@@ -24,10 +24,9 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class MusicistaService implements SezioneService.SezioneUsata {
 
-    /** Per sezione principale (senza sezione in fondo), poi cognome e nome. */
+    /** Per sezione principale nell'ordine configurato (senza sezione in fondo), poi cognome e nome. */
     public static final Comparator<Musicista> PER_SEZIONE = Comparator
-        .comparing((Musicista m) -> m.getSezionePrincipale() == null ? null : m.getSezionePrincipale().getNome(),
-            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+        .comparing(Musicista::getSezionePrincipale, Comparator.nullsLast(Sezione.PER_ORDINE))
         .thenComparing(m -> m.getUser().getCognome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
         .thenComparing(m -> m.getUser().getNome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 

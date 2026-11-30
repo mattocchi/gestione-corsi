@@ -3,6 +3,7 @@ package it.attocchi.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -10,12 +11,18 @@ import java.util.Set;
  * Sezione della banda (Clarinetti, Trombe, Percussioni…): ogni musicista ha una sezione principale e, se serve, altre
  * secondarie. {@code minimo} è il numero di musicisti sotto il quale un evento è a rischio (predefinito, modificabile
  * nel singolo evento). Gli utenti con il ruolo STAFF associati alla sezione ne vedono e correggono le adesioni.
+ * {@code ordine} è la posizione scelta in Impostazioni › Sezioni, usata in tutti gli elenchi ({@link #PER_ORDINE}).
  */
 @Entity
 @Table(name = "sezioni")
 public class Sezione {
 
     public static final int LUNGHEZZA_NOME = 100;
+
+    /** Ordine configurato (senza ordine in fondo), poi nome. */
+    public static final Comparator<Sezione> PER_ORDINE = Comparator
+        .comparing(Sezione::getOrdine, Comparator.nullsLast(Comparator.naturalOrder()))
+        .thenComparing(Sezione::getNome, String.CASE_INSENSITIVE_ORDER);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +37,9 @@ public class Sezione {
 
     @Column(nullable = false)
     private boolean attiva = true;
+
+    /** Posizione negli elenchi (1 = prima); {@code null} solo prima dell'ordine iniziale assegnato all'avvio. */
+    private Integer ordine;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "sezione_staff", joinColumns = @JoinColumn(name = "sezione_id"),
@@ -62,6 +72,14 @@ public class Sezione {
 
     public void setMinimo(int minimo) {
         this.minimo = minimo;
+    }
+
+    public Integer getOrdine() {
+        return ordine;
+    }
+
+    public void setOrdine(Integer ordine) {
+        this.ordine = ordine;
     }
 
     public boolean isAttiva() {

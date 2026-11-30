@@ -691,7 +691,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### MUSICISTI
 
-* [ ] Mostra l'elenco dei musicisti all'evento in ordine di sezione; le sezioni possono avere l'ordinamento configurato in amministrazione.
+* [x] Mostra l'elenco dei musicisti all'evento in ordine di sezione; le sezioni possono avere l'ordinamento configurato in amministrazione. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Frecce Su/Giù in Impostazioni › Sezioni, salvate subito; le sezioni esistenti partono in ordine alfabetico, una nuova va in fondo; l'ordine vale in tutta l'app._
 * [ ] Ogni musicista ha un numero di registro come informazione che deve essere gestita.
   _Chiarimento 2026-12-01: Numero intero facoltativo e senza doppioni, gestito da admin e segreteria nella scheda; a un nuovo musicista si propone il primo numero libero dopo l'ultimo; gli esistenti restano senza finché non si scrive; il musicista lo vede in sola lettura nel profilo._

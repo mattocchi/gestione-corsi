@@ -43,4 +43,31 @@ class SezioneServiceTest {
             sezioneService.elimina(flauti.getId());
         }
     }
+
+    @Test
+    void ordine_nuovaInFondoEFrecceSuGiu() {
+        Sezione prima = sezioneService.salva(new Sezione("Ordine A prova", 1));
+        Sezione seconda = sezioneService.salva(new Sezione("Ordine B prova", 1));
+        try {
+            java.util.List<Sezione> elenco = sezioneService.elenco();
+            assertEquals(seconda, elenco.getLast(), "una sezione nuova va in fondo");
+            assertEquals(prima, elenco.get(elenco.size() - 2));
+
+            sezioneService.sposta(seconda.getId(), true);
+            elenco = sezioneService.elenco();
+            assertEquals(prima, elenco.getLast());
+            assertEquals(seconda, elenco.get(elenco.size() - 2));
+            // Ai bordi non cambia nulla; l'ordine è rinumerato da 1
+            sezioneService.sposta(prima.getId(), false);
+            assertEquals(prima, sezioneService.elenco().getLast());
+            sezioneService.sposta(sezioneService.elenco().getFirst().getId(), true);
+            elenco = sezioneService.elenco();
+            for (int n = 0; n < elenco.size(); n++) {
+                assertEquals(n + 1, elenco.get(n).getOrdine());
+            }
+        } finally {
+            sezioneService.elimina(prima.getId());
+            sezioneService.elimina(seconda.getId());
+        }
+    }
 }

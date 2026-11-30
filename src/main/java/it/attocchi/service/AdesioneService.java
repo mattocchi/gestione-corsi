@@ -244,7 +244,8 @@ public class AdesioneService implements EventoService.DateEliminate {
         }
         Evento evento = evento(eventoId);
         boolean tutte = permessi.gestisceEventi(username);
-        List<Sezione> visibili = tutte ? sezioneRepository.findAllByOrderByNomeAsc() : permessi.sezioniStaff(username);
+        List<Sezione> visibili = tutte ? sezioneRepository.findAll().stream().sorted(Sezione.PER_ORDINE).toList()
+            : permessi.sezioniStaff(username);
 
         Map<Long, Adesione> perMusicista = new HashMap<>();
         adesioneRepository.findByEventoId(eventoId).forEach(a -> perMusicista.put(a.getMusicista().getId(), a));
@@ -265,8 +266,7 @@ public class AdesioneService implements EventoService.DateEliminate {
                 adesione == null ? null : adesione.getNota(), true,
                 adesione == null ? null : adesione.getAggiornataIl(), adesione == null ? null : adesione.getAggiornataDa()));
         }
-        righe.sort(Comparator.comparing((RigaMusicista r) -> r.sezione() == null ? null : r.sezione().getNome(),
-                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+        righe.sort(Comparator.comparing(RigaMusicista::sezione, Comparator.nullsLast(Sezione.PER_ORDINE))
             .thenComparing(r -> r.musicista().getUser().getCognome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
             .thenComparing(r -> r.musicista().getUser().getNome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
 
@@ -274,7 +274,7 @@ public class AdesioneService implements EventoService.DateEliminate {
         visibili.stream().filter(Sezione::isAttiva).forEach(sezioni::add);
         righe.stream().map(RigaMusicista::sezione).filter(s -> s != null).forEach(sezioni::add);
         List<RiepilogoSezione> riepilogo = new ArrayList<>();
-        for (Sezione sezione : sezioni.stream().sorted(SezioneService.PER_NOME).toList()) {
+        for (Sezione sezione : sezioni.stream().sorted(Sezione.PER_ORDINE).toList()) {
             Map<Long, Conteggio> perData = new HashMap<>();
             for (EventoData data : evento.getDate()) {
                 Conteggio conteggio = Conteggio.ZERO;

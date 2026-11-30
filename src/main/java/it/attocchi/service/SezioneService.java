@@ -7,7 +7,7 @@ import it.attocchi.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,7 +20,6 @@ public class SezioneService {
 
     public static final String RUOLO_STAFF = "STAFF";
 
-    public static final Comparator<Sezione> PER_NOME = Comparator.comparing(Sezione::getNome, String.CASE_INSENSITIVE_ORDER);
 
     private final SezioneRepository sezioneRepository;
     private final UserRepository userRepository;
@@ -37,14 +36,44 @@ public class SezioneService {
         this.usi = usi;
     }
 
-    /** Tutte le sezioni, in ordine di nome. */
+    /** Tutte le sezioni, nell'ordine configurato ({@link Sezione#PER_ORDINE}). */
     public List<Sezione> elenco() {
-        return sezioneRepository.findAllByOrderByNomeAsc();
+        return sezioneRepository.findAll().stream().sorted(Sezione.PER_ORDINE).toList();
     }
 
-    /** Sezioni che si possono assegnare ai musicisti. */
+    /** Sezioni che si possono assegnare ai musicisti, nell'ordine configurato. */
     public List<Sezione> attive() {
-        return sezioneRepository.findByAttivaTrueOrderByNomeAsc();
+        return elenco().stream().filter(Sezione::isAttiva).toList();
+    }
+
+    /** Sposta la sezione di un posto (su = verso l'inizio) e rinumera tutte da 1; ai bordi non cambia nulla. */
+    @Transactional
+    public void sposta(Long id, boolean su) {
+        List<Sezione> sezioni = new ArrayList<>(elenco());
+        int i = sezioni.indexOf(trova(id));
+        int j = su ? i - 1 : i + 1;
+        if (i >= 0 && j >= 0 && j < sezioni.size()) {
+            sezioni.add(j, sezioni.remove(i));
+        }
+        rinumera(sezioni);
+    }
+
+    /**
+     * All'avvio: se qualche sezione non ha un ordine (colonna nuova), le rinumera tutte; quelle senza vanno in fondo in
+     * ordine di nome, quindi la prima volta l'ordine è alfabetico.
+     */
+    @Transactional
+    public void inizializzaOrdine() {
+        List<Sezione> sezioni = elenco();
+        if (sezioni.stream().anyMatch(s -> s.getOrdine() == null)) {
+            rinumera(sezioni);
+        }
+    }
+
+    private static void rinumera(List<Sezione> sezioni) {
+        for (int n = 0; n < sezioni.size(); n++) {
+            sezioni.get(n).setOrdine(n + 1);
+        }
     }
 
     public Sezione trova(Long id) {
@@ -87,6 +116,11 @@ public class SezioneService {
             throw new IllegalArgumentException(u.getNomeCompleto() + " non ha il ruolo Staff");
         });
         sezione.setNome(nome);
+        if (sezione.getOrdine() == null) {
+            // Una sezione nuova va in fondo
+            sezione.setOrdine(sezioneRepository.findAll().stream().map(Sezione::getOrdine)
+                .filter(o -> o != null).max(Integer::compare).orElse(0) + 1);
+        }
         return sezioneRepository.save(sezione);
     }
 
