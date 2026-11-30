@@ -180,7 +180,10 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         return new RispostaForm(evento, mia, motivo, (risposte, nota) -> {
             adesioneService.rispondi(evento.getId(), username, risposte, nota, LocalDate.now());
             Notification.show("Risposta salvata");
-            costruisci();
+            // Staff e maestro vedono anche riepilogo e risposte: si aggiornano
+            if (permessi.vedeAdesioni(username)) {
+                costruisci();
+            }
         });
     }
 

@@ -37,7 +37,7 @@ un tocco sullo stato cicla tra gli stati, come nel registro delle lezioni (vista
 |---|---|---|---|---|
 | 1 | `Risposta.successiva`, `AdesioneService.cambiaRisposta` / `cambiaMiaRisposta` | `Risposta`, `AdesioneService` | `AdesioneServiceTest` | [x] |
 | 2 | `RispostaTocco` e badge a tocco nelle "Risposte dei musicisti" (riepilogo e promemoria aggiornati) | `banda/RispostaTocco`, `EventoView` | `BandaViewTest` | [x] |
-| 3 | "La tua risposta" salvata subito (pagina evento e link personale) e badge a tocco nella Home | `RispostaForm`, `EventoView`, `EventoPubblicoView`, `HomeView` | `BandaViewTest`, `./mvnw test` | [ ] |
+| 3 | "La tua risposta" salvata subito (pagina evento e link personale) e badge a tocco nella Home | `RispostaForm`, `EventoView`, `EventoPubblicoView`, `HomeView` | `BandaViewTest`, `./mvnw test` | [x] |
 | 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito

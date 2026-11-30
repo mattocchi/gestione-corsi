@@ -138,12 +138,13 @@ public class EventoPubblicoView extends PaginaPubblica implements BeforeEnterObs
             adesioneService.rispondiCome(evento, Optional.of(destinatario.musicista()), risposte, nota, LocalDate.now(),
                 LinkAdesioneService.AUTORE);
             Notification.show("Risposta salvata, grazie!");
-            contenuto.removeAll();
-            Paragraph fatto = new Paragraph("Risposta salvata, grazie! Puoi cambiarla con lo stesso link fino al "
-                + it.attocchi.views.Formati.data(evento.getChiusura()) + ".");
-            fatto.addClassNames("m-0");
-            contenuto.add(fatto);
         }));
+        if (motivo == null) {
+            Paragraph cambia = new Paragraph("Puoi cambiarla con lo stesso link fino al "
+                + it.attocchi.views.Formati.data(evento.getChiusura()) + ".");
+            cambia.addClassNames("m-0");
+            contenuto.add(cambia);
+        }
     }
 
     @Override

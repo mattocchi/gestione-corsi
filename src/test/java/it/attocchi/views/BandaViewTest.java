@@ -131,8 +131,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             Long luigi = musicistaService.perUsername("luigi.berti").orElseThrow().getId();
             String token = linkAdesioneService.crea(evento.getId(), luigi, "admin");
             navigate("evento/" + evento.getCodice() + "?p=" + token, EventoPubblicoView.class);
+            // Salvata subito al tocco, il modulo resta per cambiarla
             test(find(Button.class).withText("Presente").single()).click();
-            test(find(Button.class).withText("Salva la risposta").single()).click();
+            assertTrue(find(Button.class).withText("Incerto").exists());
             var adesione = adesioneService.adesione(evento.getId(), luigi).orElseThrow();
             assertEquals(Risposta.PRESENTE, adesione.getRisposte().values().iterator().next());
             assertEquals("link personale", adesione.getAggiornataDa());
@@ -150,7 +151,7 @@ class BandaViewTest extends SpringBrowserlessTest {
         Evento evento = eventoDiProva();
         try {
             navigate("evento/" + evento.getCodice(), EventoView.class);
-            assertTrue(find(Button.class).withText("Salva la risposta").exists());
+            assertTrue(find(Button.class).withText("Presente").exists());
         } finally {
             eventoService.elimina(evento.getId(), "admin");
         }
@@ -218,12 +219,25 @@ class BandaViewTest extends SpringBrowserlessTest {
             navigate("eventi/" + evento.getId(), EventoView.class);
             assertFalse(find(Button.class).withText("Modifica").exists());
             assertFalse(find(H3.class).withText("Riepilogo per sezione").exists());
+            // Salvata subito: prima la risposta, poi la nota
             test(find(Button.class).withText("Assente").single()).click();
+            assertEquals(Risposta.ASSENTE, adesioneService.mia(evento.getId(), "luigi.berti").orElseThrow()
+                .getRisposte().values().iterator().next());
             test(find(TextArea.class).withLabel("Nota").single()).setValue("Sono in ferie");
-            test(find(Button.class).withText("Salva la risposta").single()).click();
             var adesione = adesioneService.mia(evento.getId(), "luigi.berti").orElseThrow();
             assertEquals(Risposta.ASSENTE, adesione.getRisposte().values().iterator().next());
             assertEquals("Sono in ferie", adesione.getNota());
+
+            // Dalla Home con un tocco sulla card dell'evento: Assente → Presente, senza aprire l'evento
+            navigate(HomeView.class);
+            RispostaTocco tocco = find(RispostaTocco.class).all().stream()
+                .filter(t -> String.valueOf(t.getElement().getAttribute("aria-label"))
+                    .startsWith("La tua risposta per Concerto di prova")).findFirst().orElseThrow();
+            assertEquals(Risposta.ASSENTE, tocco.getRisposta());
+            tocca(tocco);
+            assertInstanceOf(HomeView.class, getCurrentView());
+            assertEquals(Risposta.PRESENTE, adesioneService.mia(evento.getId(), "luigi.berti").orElseThrow()
+                .getRisposte().values().iterator().next());
         } finally {
             eventoService.elimina(evento.getId(), "admin");
         }
@@ -295,7 +309,7 @@ class BandaViewTest extends SpringBrowserlessTest {
                 assertTrue(sezione.equals("Clarinetti") || sezione.equals("Flauti"), sezione);
             }
             // Anche la propria risposta
-            assertTrue(find(Button.class).withText("Salva la risposta").exists());
+            assertTrue(find(Button.class).withText("Presente").exists());
             // Link per il gruppo e promemoria
             Anchor condividi = find(Anchor.class).withText("Condividi su WhatsApp").single();
             assertTrue(condividi.getHref().startsWith("https://wa.me/?text="));

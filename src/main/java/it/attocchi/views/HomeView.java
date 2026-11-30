@@ -48,6 +48,7 @@ import it.attocchi.service.MusicistaService;
 import it.attocchi.entity.Adesione;
 import it.attocchi.entity.Evento;
 import it.attocchi.views.banda.BandaUI;
+import it.attocchi.views.banda.RispostaTocco;
 import it.attocchi.views.banda.EventoView;
 import it.attocchi.service.BilancioService.OreDonateTotali;
 import it.attocchi.service.DashboardService;
@@ -115,11 +116,20 @@ public class HomeView extends VerticalLayout {
 
         // Banda: i prossimi eventi, con la propria risposta per il musicista
         if (securityService.hasRole("MUSICISTA") || securityService.hasRole("STAFF") || securityService.hasRole("MAESTRO")) {
-            boolean musicista = musicistaService.perUsername(username).isPresent();
+            Optional<it.attocchi.entity.Musicista> scheda = musicistaService.perUsername(username);
+            boolean musicista = scheda.isPresent();
             Map<Long, Adesione> mie = musicista ? adesioneService.mieAdesioni(username) : Map.of();
             LocalDate oggi = LocalDate.now();
             List<Card> eventi = eventoService.elenco(oggi).stream().filter(e -> !e.isConcluso(oggi)).limit(4)
-                .map(e -> prossimoEvento(e, musicista ? BandaUI.riassunto(mie.get(e.getId())) : null, oggi)).toList();
+                .map(e -> {
+                    // Chi può ancora rispondere lo fa con un tocco sulla card; per gli altri il riassunto
+                    if (musicista && adesioneService.motivoPerNonRispondere(e, scheda, oggi) == null) {
+                        Card card = prossimoEvento(e, null, oggi);
+                        card.add(risposteConUnTocco(e, mie.get(e.getId()), adesioneService, username));
+                        return card;
+                    }
+                    return prossimoEvento(e, musicista ? BandaUI.riassunto(mie.get(e.getId())) : null, oggi);
+                }).toList();
             if (!eventi.isEmpty()) {
                 add(sezione(eventi.size() == 1 ? "Prossimo evento" : "Prossimi eventi", eventi.toArray(Card[]::new)));
             }
@@ -292,6 +302,28 @@ public class HomeView extends VerticalLayout {
         card.setAriaLabel(lezione.getCorso().getNome() + ": " + quando + ", " + numero);
         cliccabile(card, "button", apri);
         return card;
+    }
+
+    /**
+     * Risposta del musicista per ogni data dell'evento, che cambia con un tocco (Presente → Incerto → Assente) senza
+     * aprire l'evento.
+     */
+    private static Component risposteConUnTocco(Evento evento, Adesione mia, AdesioneService adesioneService,
+                                                String username) {
+        Div risposte = new Div();
+        risposte.addClassNames("flex flex-col gap-1 mt-2");
+        for (it.attocchi.entity.EventoData data : evento.getDate()) {
+            String quando = BandaUI.data(data);
+            Span etichetta = new Span(evento.getDate().size() == 1 ? "La tua risposta" : quando);
+            etichetta.addClassNames(Stili.TESTO_SECONDARIO, "grow min-w-0");
+            RispostaTocco tocco = new RispostaTocco("La tua risposta per " + evento.getNome() + ", " + quando,
+                mia == null ? null : mia.risposta(data),
+                () -> adesioneService.cambiaMiaRisposta(evento.getId(), username, data.getId(), LocalDate.now()), null);
+            Div riga = new Div(etichetta, tocco);
+            riga.addClassNames("flex items-center gap-2");
+            risposte.add(riga);
+        }
+        return risposte;
     }
 
     /** Riquadro di un prossimo evento: prima data, stato delle adesioni e (per il musicista) la sua risposta. */
