@@ -30,10 +30,16 @@ delle card raggruppate, anche diverso dal computer, senza toccare la tabella des
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `RisposteCompatte` su smartphone, tabella solo su computer, aggiornati insieme dopo un tocco | `banda/RisposteCompatte`, `EventoView` | `BandaViewTest`, `./mvnw test` | [x] |
-| 2 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
+| 2 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
 - Nessuna modifica alla tabella su computer né ai dati.
 
 ## Registro
+
+- Tutti i passi completati. `./mvnw test`: 438 test, tutti verdi (nuovo
+  `BandaViewTest.segreteria_risposteCompatteSuSmartphoneUnaDataAllaVolta`).
+- La tabella su computer non cambia (tolta solo la sua card mobile, non più usata).
+- Non verificato nel browser: resa reale a 390px (titoli, righe, menu sul nome) e passaggio computer/smartphone con le
+  classi `hidden sm:flex` / `sm:hidden`; da provare a mano.

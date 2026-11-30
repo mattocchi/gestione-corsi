@@ -65,7 +65,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 ## Banda
 
 **[Eventi](eventi)**: i servizi musicali della banda. *Nuovo evento*: nome, luogo, una o più date con orari facoltativi, termine adesioni (facoltativo: senza, si risponde fino al giorno prima dell'ultima data) e minimo per sezione. Nella pagina dell'evento:
-- *Risposte per sezione*: tabella a gruppi con le sezioni nell'ordine di Impostazioni; la riga della sezione ha i presenti per data e il badge *Sotto il minimo di N*, sotto i musicisti con il numero di registro (*Espandi tutti* / *Comprimi tutti*).
+- *Risposte per sezione*: tabella a gruppi con le sezioni nell'ordine di Impostazioni; la riga della sezione ha i presenti per data e il badge *Sotto il minimo di N*, sotto i musicisti con il numero di registro (*Espandi tutti* / *Comprimi tutti*). Sullo smartphone un elenco compatto per sezione, una data alla volta; il tocco sul nome apre *Correggi* e *Link personale*.
 - Tocca una risposta per cambiarla (Presente → Incerto → Assente → Presente, salvata subito; per toglierla usa la matita); *Correggi* (matita) per risposte, nota e sezione in cui suona in quell'evento; *Link personale* per chi non riesce ad accedere (risponde senza password).
 - *Condividi su WhatsApp* il link per il gruppo (l'anteprima mostra il nome dell'evento) e i promemoria *Da sollecitare* e *Da ricordare*, con il messaggio già scritto. I messaggi non partono da soli: li mandi tu da WhatsApp.
 

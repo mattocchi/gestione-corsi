@@ -702,5 +702,5 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### EVENTI
 
-* [ ] La sezione dell'evento con il dettaglio dei musicisti è ottima così su desktop; su mobile dobbiamo trovare una soluzione più bella delle card raggruppate, se possibile anche diversa da desktop senza smontare quella desktop.
+* [x] La sezione dell'evento con il dettaglio dei musicisti è ottima così su desktop; su mobile dobbiamo trovare una soluzione più bella delle card raggruppate, se possibile anche diversa da desktop senza smontare quella desktop. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Su smartphone un elenco unico con un titolo per sezione (nome, presenti, badge del minimo) e righe compatte dei musicisti (numero, nome, nota, risposta da toccare a destra); con più date una scheda per data; tocco sul nome = menu con Correggi e Link personale. La tabella su computer resta com'è._
