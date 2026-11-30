@@ -674,3 +674,9 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-11-29: Impostazioni › Quote associative, una riga per anno con l'importo; si parte con 15 € per l'anno corrente; un anno senza importo usa quello dell'anno precedente._
 * [x] Aggiungi che il musicista può pagare il tesseramento in diversi modi quindi bonifico, contanti o PayPal, anche il mezzo è da tracciare. _(completata 2026-11-29)_
   _Chiarimento 2026-11-29: Mezzo facoltativo (Bonifico / Contanti / PayPal), solo per la quota associativa (i pagamenti dei corsi restano Bonifico / Cassa); nell'elenco Musicisti nella colonna Quota, nel riepilogo e in un filtro per mezzo._
+
+## FUNZIONALITA del 30-11-2026
+
+### MUSICISTI
+
+* [ ] Quando creo un nuovo musicista, come avviene già per altre sezioni, è ideale aggiungere nome e cognome ma verificare che non esista già tra gli iscritti ai corsi o altro: avevamo già usato un suggeritore iniziale per aggiungere, o trova una soluzione efficace.
