@@ -681,3 +681,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] Quando creo un nuovo musicista, come avviene già per altre sezioni, è ideale aggiungere nome e cognome ma verificare che non esista già tra gli iscritti ai corsi o altro: avevamo già usato un suggeritore iniziale per aggiungere, o trova una soluzione efficace. _(completata 2026-11-30)_
   _Chiarimento 2026-11-30: "Nuovo musicista" apre un dialog con nome e cognome che elenca le persone già presenti (somiglianza parziale, anche invertiti, senza accenti; tutti gli utenti, anche allievi minorenni) con "Usa questa persona" (stesso utente, anagrafica copiata) o "Apri la scheda" per chi è già musicista; "Crea nuovo musicista" apre la scheda con nome e cognome già scritti._
+
+### EVENTI
+
+* [ ] Per admin e segreteria ma anche musicista, rendi facile l'inserimento della Risposta anche senza entrare in modifica della riga di presenza: con un tocco sullo stato possiamo ciclare tra gli stati, come abbiamo fatto per la presenza alla lezione con l'inserimento rapido.
