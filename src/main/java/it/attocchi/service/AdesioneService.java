@@ -179,6 +179,43 @@ public class AdesioneService implements EventoService.DateEliminate {
     }
 
     /**
+     * Correzione con un tocco (staff delle sue sezioni, maestro, admin, segreteria, anche dopo la chiusura): la risposta
+     * del musicista per la data passa alla successiva ({@link Risposta#successiva}); restituisce quella nuova.
+     */
+    @Transactional
+    public Risposta cambiaRisposta(Long eventoId, Long musicistaId, Long dataId, String username) {
+        Evento evento = evento(eventoId);
+        Musicista musicista = musicistaRepository.findById(musicistaId).orElseThrow();
+        verificaCorrezione(username, sezioneIn(evento, musicista));
+        return cicla(evento, musicista, dataId, username);
+    }
+
+    /** Il musicista collegato cambia con un tocco la sua risposta per una data, con le regole di {@link #rispondi}. */
+    @Transactional
+    public Risposta cambiaMiaRisposta(Long eventoId, String username, Long dataId, LocalDate oggi) {
+        Evento evento = evento(eventoId);
+        Optional<Musicista> musicista = musicistaRepository.findByUserUsername(username);
+        String motivo = motivoPerNonRispondere(evento, musicista, oggi);
+        if (motivo != null) {
+            throw new IllegalStateException(motivo);
+        }
+        return cicla(evento, musicista.get(), dataId, username);
+    }
+
+    private Risposta cicla(Evento evento, Musicista musicista, Long dataId, String autore) {
+        if (evento.getDate().stream().noneMatch(d -> d.getId().equals(dataId))) {
+            throw new IllegalArgumentException("Data non dell'evento");
+        }
+        Adesione adesione = adesioneRepository.findByEventoIdAndMusicistaId(evento.getId(), musicista.getId())
+            .orElseGet(() -> new Adesione(evento, musicista));
+        Risposta nuova = Risposta.successiva(adesione.getRisposte().get(dataId));
+        adesione.getRisposte().put(dataId, nuova);
+        adesione.aggiornata(autore, LocalDateTime.now());
+        adesioneRepository.save(adesione);
+        return nuova;
+    }
+
+    /**
      * Sezione in cui il musicista suona nell'evento (staff o maestro): una delle sue sezioni; {@code null} o la
      * principale tornano alla principale.
      */

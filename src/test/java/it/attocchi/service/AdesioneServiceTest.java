@@ -162,6 +162,39 @@ class AdesioneServiceTest {
     }
 
     @Test
+    void cambiaRisposta_unToccoCiclaPresenteIncertoAssenteETieneIlResto() {
+        List<EventoData> date = eventoService.trova(evento.getId()).getDate();
+        Long prima = date.get(0).getId();
+        Long seconda = date.get(1).getId();
+        adesioneService.rispondi(evento.getId(), "carlo.adesioni", risposte(null, Risposta.ASSENTE), "nota", OGGI);
+
+        // Correzione: senza risposta → Presente → Incerto → Assente → Presente; l'altra data e la nota restano
+        assertEquals(Risposta.PRESENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "staff.adesioni"));
+        assertEquals(Risposta.INCERTO, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "staff.adesioni"));
+        assertEquals(Risposta.ASSENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "admin"));
+        assertEquals(Risposta.PRESENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "admin"));
+        var adesione = adesioneService.mia(evento.getId(), "carlo.adesioni").orElseThrow();
+        assertEquals(Risposta.ASSENTE, adesione.getRisposte().get(seconda));
+        assertEquals("nota", adesione.getNota());
+        assertEquals("admin", adesione.getAggiornataDa());
+        // Lo staff solo nelle sue sezioni, il musicista non corregge gli altri
+        assertThrows(IllegalStateException.class,
+            () -> adesioneService.cambiaRisposta(evento.getId(), sara.getId(), prima, "staff.adesioni"));
+        assertThrows(IllegalStateException.class,
+            () -> adesioneService.cambiaRisposta(evento.getId(), sara.getId(), prima, "carlo.adesioni"));
+
+        // Il musicista per sé, fino alla chiusura; l'inattivo no
+        assertEquals(Risposta.PRESENTE, adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, OGGI));
+        assertEquals(Risposta.INCERTO, adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, OGGI));
+        assertThrows(IllegalStateException.class,
+            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, SECONDA));
+        assertThrows(IllegalStateException.class,
+            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "ivo.adesioni", seconda, OGGI));
+        assertThrows(IllegalArgumentException.class,
+            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", -1L, OGGI));
+    }
+
+    @Test
     void prospetto_conteggiPerSezioneMinimiEVisibilitaDelloStaff() {
         adesioneService.rispondi(evento.getId(), "carlo.adesioni", risposte(Risposta.PRESENTE, Risposta.ASSENTE), null, OGGI);
         adesioneService.rispondi(evento.getId(), "sara.adesioni", risposte(Risposta.PRESENTE, Risposta.INCERTO), null, OGGI);
