@@ -33,7 +33,7 @@ genitori, insegnanti, altri utenti), con un suggeritore come per gli inserimenti
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `SchedeRuoliService.personeSimili(nome, cognome)` → `PersonaPresente` (utente, ruoli, data di nascita, id musicista) e `anagraficaDi(userId)` | `SchedeRuoliService` | `SchedeRuoliServiceTest` | [ ] |
+| 1 | `SchedeRuoliService.personeSimili(nome, cognome)` → `PersonaPresente` (utente, ruoli, data di nascita, id musicista) e `anagraficaDi(userId)` | `SchedeRuoliService` | `SchedeRuoliServiceTest` | [x] |
 | 2 | `NuovoMusicistaDialog` da "Nuovo musicista"; `MusicistaView` legge `utente` / `nome` / `cognome` | `admin/NuovoMusicistaDialog`, `MusicistiView`, `MusicistaView` | `BandaViewTest`, `./mvnw test` | [ ] |
 | 3 | Guida staff, CLAUDE.md, Registro; voce completata | `guida/staff.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
 

@@ -9,10 +9,12 @@ import it.attocchi.repository.GenitoreRepository;
 import it.attocchi.repository.RecuperoPasswordRepository;
 import it.attocchi.repository.InsegnanteRepository;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -155,5 +157,32 @@ class SchedeRuoliServiceTest {
         assertEquals("non puoi eliminare il tuo utente", schedeRuoliService.verificaEliminazione(admin.getId(), "admin").motivoBlocco());
         assertThrows(IllegalStateException.class, () -> schedeRuoliService.eliminaUtente(allievo.getId(), "admin"));
         assertTrue(userService.findByUsername("allievo_canto1") != null);
+    }
+
+    @Test
+    void personeSimili_trovaChiEGiaPresenteConParoleParzialiEInvertite() {
+        Allievo allievo = allievoService.creaRapido("Nicolò", "Simileprova", null, null);
+        allievo.setDataNascita(java.time.LocalDate.of(2010, 4, 2));
+        allievoService.save(allievo);
+        User user = allievo.getUser();
+        try {
+            // Parole parziali, invertite, senza accenti né maiuscole
+            List<SchedeRuoliService.PersonaPresente> trovate = schedeRuoliService.personeSimili("simileP", "nicolo");
+            assertEquals(1, trovate.size());
+            SchedeRuoliService.PersonaPresente persona = trovate.getFirst();
+            assertEquals(user.getId(), persona.user().getId());
+            assertEquals(List.of("Allievo"), persona.ruoli());
+            assertEquals(java.time.LocalDate.of(2010, 4, 2), persona.dataNascita());
+            assertFalse(persona.isMusicista());
+            assertEquals(java.time.LocalDate.of(2010, 4, 2),
+                schedeRuoliService.anagraficaDi(user.getId()).orElseThrow().getDataNascita());
+
+            assertTrue(schedeRuoliService.personeSimili("Nicolò", "Altroprova").isEmpty());
+            assertTrue(schedeRuoliService.personeSimili("", "s").isEmpty(), "almeno due lettere");
+            assertTrue(schedeRuoliService.personeSimili("", "ar").size() <= SchedeRuoliService.MASSIMO_SIMILI);
+        } finally {
+            allievoService.delete(allievoService.findById(allievo.getId()));
+            userService.delete(userService.findAll().stream().filter(u -> u.getId().equals(user.getId())).findFirst().orElseThrow());
+        }
     }
 }

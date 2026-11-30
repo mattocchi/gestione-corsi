@@ -21,12 +21,17 @@ import it.attocchi.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -234,6 +239,71 @@ public class SchedeRuoliService {
             create++;
         }
         return create;
+    }
+
+    /** Persone che si mostrano al massimo cercando chi è già presente ({@link #personeSimili}). */
+    public static final int MASSIMO_SIMILI = 10;
+
+    /** Etichette dei ruoli, nell'ordine in cui si mostrano. */
+    private static final Map<String, String> ETICHETTE_RUOLI = etichetteRuoli();
+
+    private static Map<String, String> etichetteRuoli() {
+        Map<String, String> etichette = new LinkedHashMap<>();
+        etichette.put("ALLIEVO", "Allievo");
+        etichette.put("GENITORE", "Genitore");
+        etichette.put("INSEGNANTE", "Insegnante");
+        etichette.put("MUSICISTA", "Musicista");
+        etichette.put("MAESTRO", "Maestro");
+        etichette.put("STAFF", "Staff");
+        etichette.put("SEGRETERIA", "Segreteria");
+        etichette.put("ADMIN", "Admin");
+        return etichette;
+    }
+
+    /**
+     * Persona già presente con un nome simile a quello di chi si sta inserendo: utente, ruoli ("Allievo", "Genitore"…),
+     * data di nascita da una sua scheda (se c'è) e id della scheda musicista se lo è già.
+     */
+    public record PersonaPresente(User user, List<String> ruoli, LocalDate dataNascita, Long musicistaId) {
+
+        public boolean isMusicista() {
+            return musicistaId != null;
+        }
+    }
+
+    /**
+     * Utenti il cui nome e cognome contengono tutte le parole scritte in {@code nome} e {@code cognome} (anche
+     * invertiti, senza maiuscole e accenti), per non creare un doppione di chi è già allievo, genitore, insegnante o
+     * utente; al massimo {@value #MASSIMO_SIMILI}, per cognome e nome. Nessuno se si è scritto meno di due lettere.
+     */
+    public List<PersonaPresente> personeSimili(String nome, String cognome) {
+        String cercato = normalizza(Objects.toString(nome, "") + " " + Objects.toString(cognome, ""));
+        if (cercato.replace(" ", "").length() < 2) {
+            return List.of();
+        }
+        List<String> parole = Arrays.asList(cercato.split("\\s+"));
+        return userRepository.findAll().stream()
+            .filter(u -> {
+                String testo = normalizza(Objects.toString(u.getNome(), "") + " " + Objects.toString(u.getCognome(), ""));
+                return parole.stream().allMatch(testo::contains);
+            })
+            .sorted(Comparator.comparing((User u) -> Objects.toString(u.getCognome(), ""), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(u -> Objects.toString(u.getNome(), ""), String.CASE_INSENSITIVE_ORDER))
+            .limit(MASSIMO_SIMILI)
+            .map(u -> new PersonaPresente(u,
+                ETICHETTE_RUOLI.entrySet().stream().filter(e -> u.getRoles().contains(e.getKey())).map(Map.Entry::getValue).toList(),
+                anagraficaEsistente(u).map(Anagrafica::getDataNascita).orElse(null),
+                musicistaRepository.findByUserId(u.getId()).map(Musicista::getId).orElse(null)))
+            .toList();
+    }
+
+    /** Anagrafica da una scheda già esistente dell'utente (per un nuovo musicista sullo stesso utente). */
+    public Optional<Anagrafica> anagraficaDi(Long userId) {
+        return userRepository.findById(userId).flatMap(this::anagraficaEsistente);
+    }
+
+    private static String normalizza(String testo) {
+        return Normalizer.normalize(testo, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ITALIAN).strip();
     }
 
     /** Una scheda già esistente dello stesso utente da cui copiare codice fiscale, nascita e indirizzo. */
