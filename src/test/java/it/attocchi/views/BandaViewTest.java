@@ -303,6 +303,49 @@ class BandaViewTest extends SpringBrowserlessTest {
     }
 
     @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_risposteCompatteSuSmartphoneUnaDataAllaVolta() {
+        Evento evento = eventoService.salva(null, new DatiEvento("Processione di prova", null, null, null,
+            List.of(new DataEvento(LocalDate.now().plusDays(40), Set.of()),
+                new DataEvento(LocalDate.now().plusDays(41), Set.of())), Map.of()), "admin");
+        try {
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            it.attocchi.views.banda.RisposteCompatte compatte =
+                find(it.attocchi.views.banda.RisposteCompatte.class).single();
+            // Titolo della sezione con presenti sul totale e badge del minimo
+            assertTrue(find(Span.class).from(compatte).withText("Clarinetti").exists());
+            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("0/\\d+ presenti")).exists());
+            java.util.function.Supplier<RispostaTocco> luigi = () -> find(RispostaTocco.class).from(compatte).all().stream()
+                .filter(t -> t.getElement().getAttribute("aria-label").startsWith("Luigi Berti")).findFirst().orElseThrow();
+            // Prima data: un tocco → Presente, solo per quella data
+            tocca(luigi.get());
+            assertEquals(Risposta.PRESENTE, luigi.get().getRisposta());
+            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("1/\\d+ presenti")).exists());
+            // Seconda data dalle schede: ancora senza risposta
+            it.attocchi.views.Schede<it.attocchi.entity.EventoData> date =
+                find(it.attocchi.views.Schede.class).from(compatte).single();
+            date.setValue(eventoService.trova(evento.getId()).getDate().get(1));
+            assertEquals(null, luigi.get().getRisposta());
+            assertTrue(luigi.get().getElement().getAttribute("aria-label")
+                .contains(it.attocchi.views.banda.BandaUI.data(eventoService.trova(evento.getId()).getDate().get(1))));
+
+            // Tocco sul nome: menu con Correggi e Link personale
+            Long luigiId = musicistaService.perUsername("luigi.berti").orElseThrow().getId();
+            var menu = compatte.menu(luigiId);
+            assertEquals("Berti Luigi: correggi o link personale", menu.getTarget().getElement().getAttribute("aria-label"));
+            assertEquals(List.of("Correggi", "Link personale"), menu.getItems().stream()
+                .map(i -> i.getText()).toList());
+            test(menu).open();
+            test(menu).clickItem("Correggi");
+            assertTrue(find(com.vaadin.flow.component.dialog.Dialog.class).all().stream()
+                .anyMatch(d -> "Luigi Berti".equals(d.getHeaderTitle())));
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
     @WithUserDetails("marta.lodi")
     @SuppressWarnings("unchecked")
     void staff_vedeSoloLeSueSezioniELeCorregge() {

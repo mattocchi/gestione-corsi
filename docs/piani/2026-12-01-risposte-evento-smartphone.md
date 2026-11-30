@@ -29,7 +29,7 @@ delle card raggruppate, anche diverso dal computer, senza toccare la tabella des
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `RisposteCompatte` su smartphone, tabella solo su computer, aggiornati insieme dopo un tocco | `banda/RisposteCompatte`, `EventoView` | `BandaViewTest`, `./mvnw test` | [ ] |
+| 1 | `RisposteCompatte` su smartphone, tabella solo su computer, aggiornati insieme dopo un tocco | `banda/RisposteCompatte`, `EventoView` | `BandaViewTest`, `./mvnw test` | [x] |
 | 2 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito

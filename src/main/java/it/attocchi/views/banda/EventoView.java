@@ -43,7 +43,6 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.textfield.TextField;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.PermessiBanda;
-import it.attocchi.views.CardMobile;
 import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.SegmentedControl;
@@ -213,6 +212,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private final List<Voce> sezioniMostrate = new ArrayList<>();
     private final Map<Voce, List<Voce>> musicistiDi = new HashMap<>();
     private TreeGrid<Voce> tabellaRisposte;
+    private RisposteCompatte risposteCompatte;
 
     /** Sezioni (ordine configurato) con sotto i musicisti, per numero di registro e cognome. */
     private void caricaVoci(Prospetto prospetto) {
@@ -266,6 +266,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private void aggiornaProspetto() {
         Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
         caricaVoci(prospetto);
+        risposteCompatte.mostra(prospetto);
         Component nuovaCondivisione = condividi(prospetto, LocalDate.now());
         replace(condivisione, nuovaCondivisione);
         condivisione = nuovaCondivisione;
@@ -292,24 +293,13 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         tabellaRisposte = grid;
         grid.setAllRowsVisible(true);
         grid.addComponentHierarchyColumn(this::nome).setHeader("Sezione / Musicista").setWidth("14rem").setFlexGrow(2);
-        CardMobile<Voce> carta = CardMobile.per(grid).titolo(Voce::titolo)
-            .sottotitolo(v -> v.isSezione() && v.riepilogo() != null ? "Minimo " + v.riepilogo().minimo() : null)
-            .stato(v -> v.isSezione() ? null : spostato(v.riga()));
         for (EventoData data : evento.getDate()) {
             String intestazione = evento.getDate().size() == 1 ? "Risposta" : BandaUI.data(data);
             grid.addComponentColumn(v -> cella(v, data)).setHeader(intestazione).setFlexGrow(2);
-            carta.campo(intestazione, v -> cella(v, data));
         }
         grid.addColumn(v -> v.isSezione() ? "" : java.util.Objects.toString(v.riga().nota(), "")).setHeader("Nota");
         ViewSupport.configureActionsColumn(grid.addComponentColumn(v -> v.isSezione() ? new Span() : azioni(v.riga())));
         grid.setPartNameGenerator(v -> v.isSezione() ? "riga-sezione" : null);
-        carta.campo("Nota", v -> v.isSezione() ? null : v.riga().nota())
-            .azioni(v -> v.isSezione() ? apriChiudi(v) : azioni(v.riga()))
-            .classi(v -> v.isSezione() ? null : "ms-6 w-[calc(100%-1.5rem)]")
-            .applica();
-        // Il pulsante della card della sezione cambia testo quando la sezione si apre o si chiude
-        grid.addExpandListener(e -> e.getItems().forEach(v -> grid.getDataProvider().refreshItem(v)));
-        grid.addCollapseListener(e -> e.getItems().forEach(v -> grid.getDataProvider().refreshItem(v)));
         grid.setEmptyStateText("Nessuna sezione");
         caricaVoci(prospetto);
 
@@ -319,8 +309,39 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         comprimi.addThemeVariants(ButtonVariant.TERTIARY);
         Div pulsanti = new Div(espandi, comprimi);
         pulsanti.addClassNames("flex flex-wrap gap-2");
-        Div contenitore = new Div(pulsanti, grid);
-        contenitore.addClassNames("flex flex-col gap-2 w-full");
+        // Su computer la tabella a gruppi, su smartphone l'elenco compatto (RisposteCompatte)
+        Div tabella = new Div(pulsanti, grid);
+        tabella.addClassNames("hidden sm:flex flex-col gap-2 w-full");
+        risposteCompatte = new RisposteCompatte(evento, new RisposteCompatte.Azioni() {
+            @Override
+            public Component risposta(RigaMusicista riga, EventoData data) {
+                return EventoView.this.risposta(riga, data);
+            }
+
+            @Override
+            public boolean puoCorreggere(RigaMusicista riga) {
+                return permessi.puoCorreggere(username, riga.sezione());
+            }
+
+            @Override
+            public void correggi(RigaMusicista riga) {
+                EventoView.this.correggi(riga);
+            }
+
+            @Override
+            public boolean haLinkPersonale(RigaMusicista riga) {
+                return riga.musicista().isAttivo() && !evento.isChiuso(LocalDate.now());
+            }
+
+            @Override
+            public void linkPersonale(RigaMusicista riga) {
+                EventoView.this.linkPersonale(riga.musicista());
+            }
+        });
+        risposteCompatte.addClassNames("sm:hidden");
+        risposteCompatte.mostra(prospetto);
+        Div contenitore = new Div(tabella, risposteCompatte);
+        contenitore.addClassNames("w-full");
         return contenitore;
     }
 
@@ -340,19 +361,6 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         return div;
     }
 
-    private Button apriChiudi(Voce voce) {
-        boolean aperta = tabellaRisposte.isExpanded(voce);
-        Button button = new Button(aperta ? "Nascondi musicisti" : "Mostra musicisti",
-            (aperta ? VaadinIcon.ANGLE_UP : VaadinIcon.ANGLE_DOWN).create(), e -> {
-                if (tabellaRisposte.isExpanded(voce)) {
-                    tabellaRisposte.collapse(voce);
-                } else {
-                    tabellaRisposte.expand(voce);
-                }
-            });
-        button.addThemeVariants(ButtonVariant.TERTIARY);
-        return button;
-    }
 
     private String linkPubblico() {
         return appUrl + "/" + EventoPubblicoView.percorso(evento);

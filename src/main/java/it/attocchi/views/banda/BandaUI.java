@@ -29,6 +29,11 @@ public final class BandaUI {
         return Formati.data(data.getData()) + (orari.isEmpty() ? "" : ", " + orari);
     }
 
+    /** Solo il giorno, per le schede delle date: "sab 7 settembre". */
+    public static String dataBreve(EventoData data) {
+        return Formati.data(data.getData());
+    }
+
     /** Tutte le date: "sab 7 settembre, 14:00; dom 8 settembre". */
     public static String date(Evento evento) {
         return evento.getDate().stream().map(BandaUI::data).collect(Collectors.joining("; "));
