@@ -44,7 +44,7 @@ sezione; nell'evento una tabella a gruppi per sezione. Voci `[F-2026-12-01/MUSIC
 | 2 | `Musicista.numeroRegistro` (unico, proposto), scheda musicista, profilo in lettura, dati demo | `Musicista`, `MusicistaService`, `MusicistaView`, `ProfiloView`, `DatiDemoBanda` | `MusicistaServiceTest`, `BandaViewTest` | [x] |
 | 3 | Elenco Musicisti: "Ordina per" e colonna N. registro | `MusicistiView` | `BandaViewTest` | [x] |
 | 4 | Evento: tabella a gruppi per sezione con riepilogo nella riga di gruppo | `AdesioneService`, `EventoView` | `BandaViewTest`, `./mvnw test` | [x] |
-| 5 | Guide, CLAUDE.md, Registro; voci completate | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
+| 5 | Guide, CLAUDE.md, Registro; voci completate | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -52,3 +52,11 @@ sezione; nell'evento una tabella a gruppi per sezione. Voci `[F-2026-12-01/MUSIC
 - Numerazione automatica dei musicisti già presenti.
 
 ## Registro
+
+- Tutti i passi completati. `./mvnw test`: 437 test, tutti verdi (nuovi: `SezioneServiceTest.ordine_…`,
+  `MusicistaServiceTest.numeroRegistro_…`, `BandaViewTest.segreteria_musicistiOrdinati…`; riscritti per la tabella a
+  gruppi i test dello staff e del tocco nell'evento).
+- Produzione: solo colonne nuove create da `ddl-auto=update` (`sezioni.ordine`, `musicisti.numero_registro` unica);
+  all'avvio `SezioniOrdineIniziali` numera le sezioni esistenti in ordine alfabetico. Nessuno script di migrazione.
+- Il badge della sezione ora dice il minimo ("Sotto il minimo di 3" / "Minimo di 3 raggiunto").
+- Non verificato nel browser: resa della tabella a gruppi (desktop e card rientrate su smartphone); da provare a mano.

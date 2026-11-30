@@ -11,8 +11,8 @@ Guida per la **banda**: musicisti, staff delle sezioni e maestro.
 - Il link dell'evento condiviso nel gruppo WhatsApp porta qui: se non sei collegato, accedi con il tuo utente e spunta *Ricordami* per rispondere con un tocco la prossima volta.
 
 Staff e maestro vedono anche:
-- *Riepilogo per sezione*: per ogni data presenti, incerti, assenti e chi non ha risposto, con il minimo della sezione e il badge *Sotto il minimo*. Lo staff vede solo le sue sezioni, il maestro tutte.
-- *Risposte dei musicisti*: tocca la risposta di un musicista per cambiarla (Presente → Incerto → Assente → Presente, salvata subito, riepilogo aggiornato); con la matita (*Correggi*) cambi risposte e nota anche dopo la chiusura e, se il musicista suona anche in altre sezioni, la *Sezione in questo evento* (badge *Spostato*).
+- *Risposte per sezione*: una tabella a gruppi con le sezioni nell'ordine scelto in Impostazioni. La riga della sezione ha, per ogni data, presenti, incerti, assenti e chi non ha risposto, con il badge *Sotto il minimo di N* o *Minimo di N raggiunto*; sotto ci sono i suoi musicisti, con il numero di registro davanti al nome. *Comprimi tutti* lascia solo le sezioni. Lo staff vede solo le sue sezioni, il maestro tutte.
+- Tocca la risposta di un musicista per cambiarla (Presente → Incerto → Assente → Presente, salvata subito, conteggi aggiornati); con la matita (*Correggi*) cambi risposte e nota anche dopo la chiusura e, se il musicista suona anche in altre sezioni, la *Sezione in questo evento* (badge *Spostato*).
 - *Link personale* (icona catena): per chi non riesce ad accedere, un link che apre solo la sua risposta senza password. Mandalo con *Manda con WhatsApp*; un nuovo link annulla il precedente.
 - *Condividi e promemoria*: il link per il gruppo con *Condividi su WhatsApp*, chi è *Da sollecitare* (non ha ancora risposto: da mandare il giorno prima del termine) e chi è *Da ricordare* (presenti e incerti: da mandare la vigilia), ognuno con il suo messaggio già scritto.
 
@@ -24,8 +24,8 @@ Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, 
 
 ## Musicisti
 
-**[Musicisti](musicisti)** (staff e maestro): i musicisti con sezione, altre sezioni, telefono e stato, in sola lettura (lo staff vede quelli delle sue sezioni). Le schede le gestisce la segreteria.
+**[Musicisti](musicisti)** (staff e maestro): i musicisti con numero di registro, sezione, altre sezioni, telefono e stato, in sola lettura (lo staff vede quelli delle sue sezioni). *Ordina per* sezione, cognome e nome, nome e cognome o numero di registro. Le schede le gestisce la segreteria.
 
 ## Profilo
 
-**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, le tue sezioni e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.
+**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, il numero di registro, le tue sezioni e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.
