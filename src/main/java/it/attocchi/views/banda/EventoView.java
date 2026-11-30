@@ -78,6 +78,9 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private final String appUrl;
     private final String username;
     private Evento evento;
+    /** Riepilogo per sezione e promemoria, sostituiti quando cambia una risposta con un tocco. */
+    private Component riepilogoSezioni;
+    private Component condivisione;
 
     public EventoView(EventoService eventoService, AdesioneService adesioneService, MusicistaService musicistaService,
                       PermessiBanda permessi, LinkAdesioneService linkAdesioneService,
@@ -135,9 +138,14 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         }
         if (permessi.vedeAdesioni(username)) {
             Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
-            add(ViewSupport.sezione("Riepilogo per sezione"), riepilogo(prospetto));
-            add(ViewSupport.sezione("Risposte dei musicisti"), risposte(prospetto));
-            add(ViewSupport.sezione("Condividi e promemoria"), condividi(prospetto, oggi));
+            riepilogoSezioni = riepilogo(prospetto);
+            condivisione = condividi(prospetto, oggi);
+            add(ViewSupport.sezione("Riepilogo per sezione"), riepilogoSezioni);
+            Span aiuto = new Span("Tocca una risposta per cambiarla: Presente, Incerto, Assente. Con la matita la nota"
+                + " e la sezione.");
+            aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
+            add(ViewSupport.sezione("Risposte dei musicisti"), aiuto, risposte(prospetto));
+            add(ViewSupport.sezione("Condividi e promemoria"), condivisione);
         }
     }
 
@@ -206,6 +214,33 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         return div;
     }
 
+    /**
+     * Dopo una risposta cambiata con un tocco: righe, riepilogo per sezione e promemoria ricalcolati, senza ricostruire
+     * la pagina.
+     */
+    private void aggiornaProspetto(Grid<RigaMusicista> grid) {
+        Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
+        grid.setItems(prospetto.righe());
+        Component nuovoRiepilogo = riepilogo(prospetto);
+        replace(riepilogoSezioni, nuovoRiepilogo);
+        riepilogoSezioni = nuovoRiepilogo;
+        Component nuovaCondivisione = condividi(prospetto, LocalDate.now());
+        replace(condivisione, nuovaCondivisione);
+        condivisione = nuovaCondivisione;
+    }
+
+    /**
+     * Risposta di un musicista per una data: chi può correggerlo la cambia con un tocco, gli altri la vedono e basta.
+     */
+    private Component risposta(RigaMusicista riga, EventoData data, Grid<RigaMusicista> grid) {
+        if (!permessi.puoCorreggere(username, riga.sezione())) {
+            return BandaUI.badge(riga.risposta(data));
+        }
+        return new RispostaTocco(riga.musicista().getNomeCompleto() + ", " + BandaUI.data(data), riga.risposta(data),
+            () -> adesioneService.cambiaRisposta(evento.getId(), riga.musicista().getId(), data.getId(), username),
+            r -> aggiornaProspetto(grid));
+    }
+
     private Component risposte(Prospetto prospetto) {
         Grid<RigaMusicista> grid = new Grid<>();
         grid.setAllRowsVisible(true);
@@ -215,8 +250,8 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             .campo("Sezione", EventoView::sezione);
         for (EventoData data : evento.getDate()) {
             String intestazione = evento.getDate().size() == 1 ? "Risposta" : BandaUI.data(data);
-            grid.addComponentColumn(r -> BandaUI.badge(r.risposta(data))).setHeader(intestazione);
-            carta.campo(intestazione, r -> BandaUI.badge(r.risposta(data)));
+            grid.addComponentColumn(r -> risposta(r, data, grid)).setHeader(intestazione);
+            carta.campo(intestazione, r -> risposta(r, data, grid));
         }
         grid.addColumn(RigaMusicista::nota).setHeader("Nota");
         ViewSupport.configureActionsColumn(grid.addComponentColumn(this::azioni));

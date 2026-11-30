@@ -19,6 +19,7 @@ import it.attocchi.service.MusicistaService;
 import it.attocchi.views.banda.EventiView;
 import it.attocchi.views.banda.EventoFormView;
 import it.attocchi.views.banda.EventoView;
+import it.attocchi.views.banda.RispostaTocco;
 import it.attocchi.views.banda.EventoPubblicoView;
 import it.attocchi.views.banda.AnteprimaEvento;
 import com.vaadin.flow.component.html.Anchor;
@@ -223,6 +224,53 @@ class BandaViewTest extends SpringBrowserlessTest {
             var adesione = adesioneService.mia(evento.getId(), "luigi.berti").orElseThrow();
             assertEquals(Risposta.ASSENTE, adesione.getRisposte().values().iterator().next());
             assertEquals("Sono in ferie", adesione.getNota());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    private static void tocca(com.vaadin.flow.component.Component componente) {
+        com.vaadin.flow.component.ComponentUtil.fireEvent(componente,
+            new com.vaadin.flow.component.ClickEvent<>(componente));
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_cambiaLeRisposteConUnTocco() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            String luigi = "Luigi Berti, " + it.attocchi.views.banda.BandaUI.data(evento.getDate().getFirst());
+            // Colonne: Musicista, Sezione, Risposta…
+            java.util.function.Supplier<RispostaTocco> badge = () -> {
+                Grid<AdesioneService.RigaMusicista> righe = find(Grid.class).all().get(1);
+                for (int i = 0; i < test(righe).size(); i++) {
+                    if (test(righe).getRow(i).musicista().getUser().getUsername().equals("luigi.berti")) {
+                        return (RispostaTocco) test(righe).getCellComponent(i, 2);
+                    }
+                }
+                throw new AssertionError("Luigi Berti non trovato");
+            };
+            assertTrue(badge.get().getElement().getAttribute("aria-label").startsWith(luigi));
+            assertTrue(badge.get().getElement().getAttribute("aria-label").contains("nessuna risposta"));
+            tocca(badge.get());
+            tocca(badge.get());
+            assertEquals(Risposta.INCERTO, badge.get().getRisposta());
+            Long luigiId = musicistaRepository.findAll().stream()
+                .filter(m -> "luigi.berti".equals(m.getUser().getUsername())).findFirst().orElseThrow().getId();
+            assertEquals(Risposta.INCERTO, adesioneService.adesione(evento.getId(), luigiId).orElseThrow()
+                .getRisposte().values().iterator().next());
+            // Il riepilogo per sezione si aggiorna
+            Grid<AdesioneService.RiepilogoSezione> riepilogo = find(Grid.class).all().get(0);
+            int incerti = 0;
+            for (int i = 0; i < test(riepilogo).size(); i++) {
+                incerti += test(riepilogo).getRow(i).conteggio(evento.getDate().getFirst()).incerti();
+            }
+            assertEquals(1, incerti);
+            tocca(badge.get());
+            tocca(badge.get());
+            assertEquals(Risposta.PRESENTE, badge.get().getRisposta(), "dopo Assente si torna a Presente");
         } finally {
             eventoService.elimina(evento.getId(), "admin");
         }
