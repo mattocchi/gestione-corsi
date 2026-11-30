@@ -38,7 +38,7 @@ un tocco sullo stato cicla tra gli stati, come nel registro delle lezioni (vista
 | 1 | `Risposta.successiva`, `AdesioneService.cambiaRisposta` / `cambiaMiaRisposta` | `Risposta`, `AdesioneService` | `AdesioneServiceTest` | [x] |
 | 2 | `RispostaTocco` e badge a tocco nelle "Risposte dei musicisti" (riepilogo e promemoria aggiornati) | `banda/RispostaTocco`, `EventoView` | `BandaViewTest` | [x] |
 | 3 | "La tua risposta" salvata subito (pagina evento e link personale) e badge a tocco nella Home | `RispostaForm`, `EventoView`, `EventoPubblicoView`, `HomeView` | `BandaViewTest`, `./mvnw test` | [x] |
-| 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
+| 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -46,3 +46,12 @@ un tocco sullo stato cicla tra gli stati, come nel registro delle lezioni (vista
 - Nessuna modifica al database.
 
 ## Registro
+
+- Tutti i passi completati. `./mvnw test`: 434 test, tutti verdi (nuovi: `AdesioneServiceTest.cambiaRisposta_…`,
+  `BandaViewTest.segreteria_cambiaLeRisposteConUnTocco`; aggiornati i test che usavano "Salva la risposta" e quello del
+  musicista con la risposta dalla Home).
+- Nessuna modifica al database.
+- Il link personale non sostituisce più il modulo con "Risposta salvata": resta aperto per cambiarla (notifica a ogni
+  salvataggio).
+- Non verificato nel browser: il tocco sul badge nella card della Home non deve aprire l'evento (`stopPropagation`
+  lato client, non verificabile nei test browserless) e la resa su smartphone; da provare a mano.
