@@ -22,7 +22,8 @@ vaadin-grid.grid-card-mobile > vaadin-grid-cell-content {
 }
 
 /* Riepilogo iscritti: righe dei corsi (gruppi della TreeGrid) in evidenza */
-vaadin-grid::part(riga-corso) {
+vaadin-grid::part(riga-corso),
+vaadin-grid::part(riga-sezione) {
     font-weight: var(--aura-font-weight-semibold, 600);
     background: var(--vaadin-background-container, rgba(0, 0, 0, 0.03));
 }

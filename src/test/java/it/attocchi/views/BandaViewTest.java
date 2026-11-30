@@ -243,6 +243,13 @@ class BandaViewTest extends SpringBrowserlessTest {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private com.vaadin.flow.component.treegrid.TreeGridTester<?, EventoView.Voce> tabellaRisposte() {
+        return new com.vaadin.flow.component.treegrid.TreeGridTester<>(
+            (com.vaadin.flow.component.treegrid.TreeGrid<EventoView.Voce>)
+                find(com.vaadin.flow.component.treegrid.TreeGrid.class).single());
+    }
+
     private static void tocca(com.vaadin.flow.component.Component componente) {
         com.vaadin.flow.component.ComponentUtil.fireEvent(componente,
             new com.vaadin.flow.component.ClickEvent<>(componente));
@@ -256,12 +263,13 @@ class BandaViewTest extends SpringBrowserlessTest {
         try {
             navigate("eventi/" + evento.getId(), EventoView.class);
             String luigi = "Luigi Berti, " + it.attocchi.views.banda.BandaUI.data(evento.getDate().getFirst());
-            // Colonne: Musicista, Sezione, Risposta…
+            // Colonne: Sezione / Musicista, Risposta…
+            var tabella = tabellaRisposte();
             java.util.function.Supplier<RispostaTocco> badge = () -> {
-                Grid<AdesioneService.RigaMusicista> righe = find(Grid.class).all().get(1);
-                for (int i = 0; i < test(righe).size(); i++) {
-                    if (test(righe).getRow(i).musicista().getUser().getUsername().equals("luigi.berti")) {
-                        return (RispostaTocco) test(righe).getCellComponent(i, 2);
+                for (int i = 0; i < tabella.size(); i++) {
+                    EventoView.Voce voce = tabella.getRow(i);
+                    if (!voce.isSezione() && voce.riga().musicista().getUser().getUsername().equals("luigi.berti")) {
+                        return (RispostaTocco) tabella.getCellComponent(i, 1);
                     }
                 }
                 throw new AssertionError("Luigi Berti non trovato");
@@ -275,13 +283,17 @@ class BandaViewTest extends SpringBrowserlessTest {
                 .filter(m -> "luigi.berti".equals(m.getUser().getUsername())).findFirst().orElseThrow().getId();
             assertEquals(Risposta.INCERTO, adesioneService.adesione(evento.getId(), luigiId).orElseThrow()
                 .getRisposte().values().iterator().next());
-            // Il riepilogo per sezione si aggiorna
-            Grid<AdesioneService.RiepilogoSezione> riepilogo = find(Grid.class).all().get(0);
+            // La riga della sezione si aggiorna (Clarinetti, prima di Luigi)
             int incerti = 0;
-            for (int i = 0; i < test(riepilogo).size(); i++) {
-                incerti += test(riepilogo).getRow(i).conteggio(evento.getDate().getFirst()).incerti();
+            for (int i = 0; i < tabella.size(); i++) {
+                EventoView.Voce voce = tabella.getRow(i);
+                if (voce.isSezione() && voce.riepilogo() != null) {
+                    incerti += voce.riepilogo().conteggio(evento.getDate().getFirst()).incerti();
+                }
             }
             assertEquals(1, incerti);
+            // Numero di registro davanti al nome, sezioni chiuse restano chiuse dopo un tocco
+            assertTrue(badge.get().getElement().getAttribute("aria-label").startsWith(luigi));
             tocca(badge.get());
             tocca(badge.get());
             assertEquals(Risposta.PRESENTE, badge.get().getRisposta(), "dopo Assente si torna a Presente");
@@ -298,16 +310,32 @@ class BandaViewTest extends SpringBrowserlessTest {
         try {
             navigate("eventi/" + evento.getId(), EventoView.class);
             assertFalse(find(Button.class).withText("Modifica").exists());
-            List<Grid> griglie = find(Grid.class).all();
-            Grid<AdesioneService.RiepilogoSezione> riepilogo = griglie.get(0);
-            assertEquals(List.of("Clarinetti", "Flauti"), test(riepilogo).size() == 2
-                ? List.of(test(riepilogo).getRow(0).sezione().getNome(), test(riepilogo).getRow(1).sezione().getNome())
-                : List.of());
-            Grid<AdesioneService.RigaMusicista> righe = griglie.get(1);
-            for (int i = 0; i < test(righe).size(); i++) {
-                String sezione = test(righe).getRow(i).sezione().getNome();
-                assertTrue(sezione.equals("Clarinetti") || sezione.equals("Flauti"), sezione);
+            var tabella = tabellaRisposte();
+            // Solo le sue sezioni, nell'ordine configurato, ognuna con i suoi musicisti sotto
+            List<String> sezioni = new java.util.ArrayList<>();
+            String corrente = null;
+            int ultimoNumero = 0;
+            for (int i = 0; i < tabella.size(); i++) {
+                EventoView.Voce voce = tabella.getRow(i);
+                if (voce.isSezione()) {
+                    corrente = voce.riepilogo().sezione().getNome();
+                    sezioni.add(corrente);
+                    ultimoNumero = 0;
+                } else {
+                    assertEquals(corrente, voce.riga().sezione().getNome());
+                    // Nella sezione per numero di registro, scritto davanti al nome
+                    int numero = voce.riga().musicista().getNumeroRegistro();
+                    assertTrue(numero > ultimoNumero);
+                    ultimoNumero = numero;
+                    assertTrue(tabella.getCellComponent(i, 0).getElement().getTextRecursively().startsWith(numero + " · "));
+                }
             }
+            assertEquals(List.of("Clarinetti", "Flauti"), sezioni);
+            // Comprimi tutti: restano le sezioni
+            test(find(Button.class).withText("Comprimi tutti").single()).click();
+            assertEquals(2, tabella.size());
+            test(find(Button.class).withText("Espandi tutti").single()).click();
+            assertTrue(tabella.size() > 2);
             // Anche la propria risposta
             assertTrue(find(Button.class).withText("Presente").exists());
             // Link per il gruppo e promemoria

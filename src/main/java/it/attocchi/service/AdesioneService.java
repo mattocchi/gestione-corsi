@@ -267,6 +267,7 @@ public class AdesioneService implements EventoService.DateEliminate {
                 adesione == null ? null : adesione.getAggiornataIl(), adesione == null ? null : adesione.getAggiornataDa()));
         }
         righe.sort(Comparator.comparing(RigaMusicista::sezione, Comparator.nullsLast(Sezione.PER_ORDINE))
+            .thenComparing(r -> r.musicista().getNumeroRegistro(), Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
             .thenComparing(r -> r.musicista().getUser().getCognome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
             .thenComparing(r -> r.musicista().getUser().getNome(), Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
 
