@@ -7,6 +7,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -136,6 +137,12 @@ public class MusicistaView extends PaginaScheda {
         secondarie.setItemLabelGenerator(Sezione::getNome);
         secondarie.setHelperText("Staff e maestro possono spostarlo in una di queste per un evento");
 
+        IntegerField numeroRegistro = new IntegerField("Numero di registro");
+        numeroRegistro.setMin(1);
+        numeroRegistro.setHelperText(nuovo ? "Proposto il primo libero; facoltativo" : "Facoltativo, senza doppioni");
+        if (nuovo) {
+            musicista.setNumeroRegistro(musicistaService.prossimoNumeroRegistro());
+        }
         Checkbox attivo = new Checkbox("Attivo");
         attivo.setTooltipText("Solo i musicisti attivi rispondono agli eventi");
         TesseramentiFields tesseramenti = new TesseramentiFields(quotaService);
@@ -148,12 +155,17 @@ public class MusicistaView extends PaginaScheda {
             .bind(Musicista::getSezionePrincipale, Musicista::setSezionePrincipale);
         binder.forField(secondarie).bind(m -> new HashSet<>(m.getSezioniSecondarie()),
             (m, v) -> m.setSezioniSecondarie(new HashSet<>(v)));
+        Long musicistaId = musicista.getId();
+        binder.forField(numeroRegistro)
+            .withValidator(n -> n == null || n > 0, "Il numero di registro deve essere maggiore di zero")
+            .withValidator(n -> musicistaService.numeroRegistroLibero(n, musicistaId), "Numero già di un altro musicista")
+            .bind(Musicista::getNumeroRegistro, Musicista::setNumeroRegistro);
         binder.forField(attivo).bind(Musicista::isAttivo, Musicista::setAttivo);
         binder.forField(note).withNullRepresentation("").bind(Musicista::getNote, Musicista::setNote);
         AnagraficaFields<Musicista> anagrafica = new AnagraficaFields<>(binder, false);
         binder.readBean(musicista);
 
-        FormLayout banda = new FormLayout(principale, secondarie, attivo, note);
+        FormLayout banda = new FormLayout(numeroRegistro, attivo, principale, secondarie, note);
         banda.setColspan(note, 2);
         VerticalLayout scheda = new VerticalLayout(
             ViewSupport.sezione("Utente e contatti"), new FormLayout(utente.getComponents()),

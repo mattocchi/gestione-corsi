@@ -140,4 +140,43 @@ class MusicistaServiceTest {
         }
         assertTrue(userRepository.findByUsername("rita.ruoloprova").isEmpty());
     }
+
+    @Test
+    void numeroRegistro_propostoPositivoESenzaDoppioni() {
+        Sezione corni = sezioneService.salva(new Sezione("Corni registro prova", 1));
+        Musicista primo = new Musicista();
+        Musicista secondo = new Musicista();
+        try {
+            int proposto = musicistaService.prossimoNumeroRegistro();
+            primo.setSezionePrincipale(corni);
+            primo.setNumeroRegistro(proposto);
+            primo = musicistaService.salva(primo, utente("Remo", "Registroprova"), null);
+            assertEquals(proposto + 1, musicistaService.prossimoNumeroRegistro());
+
+            secondo.setSezionePrincipale(corni);
+            secondo.setNumeroRegistro(proposto);
+            Musicista doppio = secondo;
+            assertThrows(IllegalArgumentException.class,
+                () -> musicistaService.salva(doppio, utente("Rina", "Registroprova"), null));
+            secondo.setNumeroRegistro(0);
+            assertThrows(IllegalArgumentException.class,
+                () -> musicistaService.salva(doppio, utente("Rina", "Registroprova"), null));
+            assertFalse(musicistaService.numeroRegistroLibero(proposto, null));
+            assertTrue(musicistaService.numeroRegistroLibero(proposto, primo.getId()), "il proprio numero è libero");
+            // Facoltativo
+            secondo.setNumeroRegistro(null);
+            secondo = musicistaService.salva(secondo, utente("Rina", "Registroprova"), null);
+            assertEquals(null, secondo.getNumeroRegistro());
+        } finally {
+            for (Musicista m : java.util.List.of(primo, secondo)) {
+                if (m.getId() != null) {
+                    musicistaRepository.deleteById(m.getId());
+                    userRepository.deleteById(m.getUser().getId());
+                }
+            }
+            userRepository.findAll().stream().filter(u -> "Registroprova".equals(u.getCognome()))
+                .forEach(u -> userRepository.deleteById(u.getId()));
+            sezioneService.elimina(corni.getId());
+        }
+    }
 }

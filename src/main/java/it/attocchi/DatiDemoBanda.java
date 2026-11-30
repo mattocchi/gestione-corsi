@@ -170,6 +170,7 @@ class DatiDemoBanda {
             musicista.getSezioniSecondarie().add(secondaria);
         }
         musicista.setAttivo(attivo);
+        musicista.setNumeroRegistro(musicistaService.prossimoNumeroRegistro());
         musicista.getTesseramenti().put(Year.now().getValue(), new Tesseramento());
         return musicistaService.salva(musicista, user, null);
     }

@@ -338,6 +338,9 @@ class BandaViewTest extends SpringBrowserlessTest {
             MusicistaView scheda = find(MusicistaView.class).single();
             assertEquals("Olga", find(TextField.class).from(scheda).withLabel("Nome").single().getValue());
             assertEquals("Oboeprova", find(TextField.class).from(scheda).withLabel("Cognome").single().getValue());
+            // Numero di registro proposto: il primo libero
+            assertEquals(musicistaService.prossimoNumeroRegistro(), find(IntegerField.class).from(scheda)
+                .withLabel("Numero di registro").single().getValue());
             test(find(TextField.class).from(scheda).withLabel("Luogo di nascita").single()).setValue("Treviso");
             find(DatePicker.class).from(scheda).withLabel("Data di nascita").single()
                 .setValue(java.time.LocalDate.of(1985, 6, 1));

@@ -118,15 +118,18 @@ public class ProfiloView extends VerticalLayout {
             .collect(Collectors.joining(", ")));
         TextField stato = new TextField("Stato");
         stato.setValue(musicista.isAttivo() ? "Attivo" : "Non attivo");
+        TextField numero = new TextField("Numero di registro");
+        numero.setValue(musicista.getNumeroRegistro() == null ? "" : musicista.getNumeroRegistro().toString());
+        numero.setReadOnly(true);
         sezione.setReadOnly(true);
         altre.setReadOnly(true);
         stato.setReadOnly(true);
         TesseramentiFields tesseramenti = new TesseramentiFields(quotaService);
         tesseramenti.leggi(musicista.getTesseramenti());
         tesseramenti.setSolaLettura(true);
-        Span avviso = new Span("Sezioni, stato e tesseramento li aggiorna la segreteria.");
+        Span avviso = new Span("Numero di registro, sezioni, stato e tesseramento li aggiorna la segreteria.");
         avviso.addClassNames(Stili.TESTO_SECONDARIO);
-        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(sezione, altre, stato),
+        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(numero, stato, sezione, altre),
             ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
     }
 

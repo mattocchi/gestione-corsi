@@ -41,7 +41,7 @@ sezione; nell'evento una tabella a gruppi per sezione. Voci `[F-2026-12-01/MUSIC
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | `Sezione.ordine`, `PER_ORDINE`, `sposta`, ordine iniziale all'avvio; frecce in Impostazioni › Sezioni; ordine usato ovunque | `Sezione`, `SezioneRepository`, `SezioneService`, `SezioniOrdineIniziali`, `SezioniScheda`, `AdesioneService`, `PermessiBanda`, `MusicistaService`, `EventoView` | `SezioneServiceTest`, `./mvnw test` | [x] |
-| 2 | `Musicista.numeroRegistro` (unico, proposto), scheda musicista, profilo in lettura, dati demo | `Musicista`, `MusicistaService`, `MusicistaView`, `ProfiloView`, `DatiDemoBanda` | `MusicistaServiceTest`, `BandaViewTest` | [ ] |
+| 2 | `Musicista.numeroRegistro` (unico, proposto), scheda musicista, profilo in lettura, dati demo | `Musicista`, `MusicistaService`, `MusicistaView`, `ProfiloView`, `DatiDemoBanda` | `MusicistaServiceTest`, `BandaViewTest` | [x] |
 | 3 | Elenco Musicisti: "Ordina per" e colonna N. registro | `MusicistiView` | `BandaViewTest` | [ ] |
 | 4 | Evento: tabella a gruppi per sezione con riepilogo nella riga di gruppo | `AdesioneService`, `EventoView` | `BandaViewTest`, `./mvnw test` | [ ] |
 | 5 | Guide, CLAUDE.md, Registro; voci completate | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |

@@ -50,6 +50,10 @@ public class Musicista implements Anagrafica {
     @Column(length = LUNGHEZZA_NOTE)
     private String note;
 
+    /** Numero di registro della banda: facoltativo, unico, gestito da admin e segreteria. */
+    @Column(name = "numero_registro", unique = true)
+    private Integer numeroRegistro;
+
     private String codiceFiscale;
 
     private LocalDate dataNascita;
@@ -105,6 +109,14 @@ public class Musicista implements Anagrafica {
 
     public String getNote() {
         return note;
+    }
+
+    public Integer getNumeroRegistro() {
+        return numeroRegistro;
+    }
+
+    public void setNumeroRegistro(Integer numeroRegistro) {
+        this.numeroRegistro = numeroRegistro;
     }
 
     public void setNote(String note) {

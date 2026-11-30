@@ -73,16 +73,35 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         return username == null ? Optional.empty() : musicistaRepository.findByUserUsername(username);
     }
 
+    /** Primo numero di registro libero dopo l'ultimo (1 se nessuno ne ha), proposto a un nuovo musicista. */
+    public int prossimoNumeroRegistro() {
+        Integer massimo = musicistaRepository.massimoNumeroRegistro();
+        return massimo == null ? 1 : massimo + 1;
+    }
+
+    /** Se il numero di registro non è già di un altro musicista ({@code musicistaId} null = nuovo). */
+    public boolean numeroRegistroLibero(Integer numero, Long musicistaId) {
+        return numero == null || (musicistaId == null ? !musicistaRepository.existsByNumeroRegistro(numero)
+            : !musicistaRepository.existsByNumeroRegistroAndIdNot(numero, musicistaId));
+    }
+
     /**
      * Salva insieme utente e scheda (admin e segreteria). Un musicista nuovo riceve il ruolo MUSICISTA; senza
      * username ha un accesso generato e disattivato ({@link UserService#accessoGeneratoSeManca}). La sezione
-     * principale è obbligatoria e non può essere anche secondaria; data e mezzo del versamento della quota restano solo
+     * principale è obbligatoria e non può essere anche secondaria; il numero di registro, se c'è, è positivo e unico; data e mezzo del versamento della quota restano solo
      * negli anni con la quota versata.
      */
     @Transactional
     public Musicista salva(Musicista musicista, User user, String rawPassword) {
         if (musicista.getSezionePrincipale() == null) {
             throw new IllegalArgumentException("Scegli la sezione principale");
+        }
+        Integer numero = musicista.getNumeroRegistro();
+        if (numero != null && numero < 1) {
+            throw new IllegalArgumentException("Il numero di registro deve essere maggiore di zero");
+        }
+        if (!numeroRegistroLibero(numero, musicista.getId())) {
+            throw new IllegalArgumentException("Il numero di registro " + numero + " è già di un altro musicista");
         }
         if (musicista.getNote() != null && musicista.getNote().length() > Musicista.LUNGHEZZA_NOTE) {
             throw new IllegalArgumentException("Le note possono avere al massimo " + Musicista.LUNGHEZZA_NOTE + " caratteri");

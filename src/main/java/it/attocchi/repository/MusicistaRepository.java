@@ -14,6 +14,11 @@ public interface MusicistaRepository extends JpaRepository<Musicista, Long> {
     Optional<Musicista> findByUserId(Long userId);
     Optional<Musicista> findByUserUsername(String username);
     List<Musicista> findByAttivoTrue();
+    boolean existsByNumeroRegistro(Integer numeroRegistro);
+    boolean existsByNumeroRegistroAndIdNot(Integer numeroRegistro, Long id);
+
+    @org.springframework.data.jpa.repository.Query("select max(m.numeroRegistro) from Musicista m")
+    Integer massimoNumeroRegistro();
 
     /** Se la sezione è principale o secondaria di qualche musicista. */
     @Query("select count(m) > 0 from Musicista m left join m.sezioniSecondarie s "
