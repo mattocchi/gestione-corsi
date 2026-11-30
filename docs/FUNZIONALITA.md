@@ -686,3 +686,12 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] Per admin e segreteria ma anche musicista, rendi facile l'inserimento della Risposta anche senza entrare in modifica della riga di presenza: con un tocco sullo stato possiamo ciclare tra gli stati, come abbiamo fatto per la presenza alla lezione con l'inserimento rapido. _(completata 2026-11-30)_
   _Chiarimento 2026-11-30: Ciclo Presente → Incerto → Assente → Presente (senza risposta il primo tocco dà Presente; per toglierla resta Correggi). Nell'elenco "Risposte dei musicisti" cicla chi oggi può correggere (admin, segreteria, maestro; lo staff le sue sezioni), salvato subito. Il musicista salva subito in "La tua risposta" (anche dal link personale, senza "Salva la risposta") e risponde con un tocco anche dalla Home._
+
+## FUNZIONALITA del 01-12-2026
+
+### MUSICISTI
+
+* [ ] Mostra l'elenco dei musicisti all'evento in ordine di sezione; le sezioni possono avere l'ordinamento configurato in amministrazione.
+* [ ] Ogni musicista ha un numero di registro come informazione che deve essere gestita.
+* [ ] In elenco musicisti posso vedere l'elenco ordinato per vari criteri: cognome nome, nome cognome, numero registro, sezione.
+* [ ] Nell'evento sarebbe ideale proprio avere dei gruppi, come fosse una tabella organizzata a gruppi di sezioni, o altra soluzione.
