@@ -35,7 +35,7 @@ genitori, insegnanti, altri utenti), con un suggeritore come per gli inserimenti
 |---|---|---|---|---|
 | 1 | `SchedeRuoliService.personeSimili(nome, cognome)` → `PersonaPresente` (utente, ruoli, data di nascita, id musicista) e `anagraficaDi(userId)` | `SchedeRuoliService` | `SchedeRuoliServiceTest` | [x] |
 | 2 | `NuovoMusicistaDialog` da "Nuovo musicista"; `MusicistaView` legge `utente` / `nome` / `cognome` | `admin/NuovoMusicistaDialog`, `MusicistiView`, `MusicistaView` | `BandaViewTest`, `./mvnw test` | [x] |
-| 3 | Guida staff, CLAUDE.md, Registro; voce completata | `guida/staff.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
+| 3 | Guida staff, CLAUDE.md, Registro; voce completata | `guida/staff.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [x] |
 
 ## Fuori ambito
 
@@ -44,3 +44,10 @@ genitori, insegnanti, altri utenti), con un suggeritore come per gli inserimenti
   della stessa persona (come per i ruoli assegnati da Utenti).
 
 ## Registro
+
+- Tutti i passi completati. `./mvnw test`: 432 test, tutti verdi (nuovi: `SchedeRuoliServiceTest.personeSimili_…`,
+  `BandaViewTest.segreteria_nuovoMusicistaDaUnaPersonaGiaPresente`; aggiornato `segreteria_creaUnMusicista…` per il
+  dialog).
+- Nessuna modifica al database: si aggiunge il ruolo MUSICISTA all'utente esistente e si crea la scheda.
+- La scheda del nuovo musicista si salva solo con *Salva*: con *Annulla* l'utente scelto resta com'era.
+- Non verificato nel browser: resa del dialog su smartphone (righe con il pulsante che va a capo); da provare a mano.
