@@ -291,10 +291,15 @@ public class SchedeRuoliService {
                 .thenComparing(u -> Objects.toString(u.getNome(), ""), String.CASE_INSENSITIVE_ORDER))
             .limit(MASSIMO_SIMILI)
             .map(u -> new PersonaPresente(u,
-                ETICHETTE_RUOLI.entrySet().stream().filter(e -> u.getRoles().contains(e.getKey())).map(Map.Entry::getValue).toList(),
+                ruoli(u),
                 anagraficaEsistente(u).map(Anagrafica::getDataNascita).orElse(null),
                 musicistaRepository.findByUserId(u.getId()).map(Musicista::getId).orElse(null)))
             .toList();
+    }
+
+    /** Ruoli dell'utente da mostrare ("Allievo", "Genitore", …). */
+    public static List<String> ruoli(User user) {
+        return ETICHETTE_RUOLI.entrySet().stream().filter(e -> user.getRoles().contains(e.getKey())).map(Map.Entry::getValue).toList();
     }
 
     /** Anagrafica da una scheda già esistente dell'utente (per un nuovo musicista sullo stesso utente). */

@@ -29,6 +29,7 @@ import it.attocchi.entity.Tesseramento;
 import it.attocchi.security.SecurityService;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.QuotaAssociativaService;
+import it.attocchi.service.SchedeRuoliService;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.Formati;
@@ -65,6 +66,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
     private final boolean puoModificare;
     private final boolean puoEliminare;
     private final QuotaAssociativaService quotaService;
+    private final SchedeRuoliService schedeRuoliService;
     private final Grid<Musicista> grid = new Grid<>(Musicista.class, false);
     private final ComboBox<Integer> filtroAnno = new ComboBox<>();
     private final Select<FiltroQuota> filtroQuota = new Select<>();
@@ -103,9 +105,11 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
     private final FiltriIndirizzo filtri = new FiltriIndirizzo(MusicistiView.class);
 
     public MusicistiView(MusicistaService musicistaService, QuotaAssociativaService quotaService,
+                         SchedeRuoliService schedeRuoliService,
                          SecurityService securityService) {
         this.musicistaService = musicistaService;
         this.quotaService = quotaService;
+        this.schedeRuoliService = schedeRuoliService;
         this.username = securityService.getUsername().orElse(null);
         this.puoModificare = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
         this.puoEliminare = securityService.hasRole("ADMIN");
@@ -139,7 +143,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.addClassNames("flex-wrap w-full items-center");
         if (puoModificare) {
-            toolbar.add(new Button("Nuovo musicista", e -> MusicistaView.apri(null)));
+            toolbar.add(new Button("Nuovo musicista", e -> new NuovoMusicistaDialog(schedeRuoliService).open()));
         }
         if (puoModificare) {
             filtroAnno.setAriaLabel("Anno del tesseramento");

@@ -12,6 +12,10 @@ import it.attocchi.repository.UserRepository;
 import it.attocchi.service.SezioneService;
 import it.attocchi.views.admin.MusicistaView;
 import it.attocchi.views.admin.MusicistiView;
+import it.attocchi.views.admin.NuovoMusicistaDialog;
+import it.attocchi.entity.Allievo;
+import it.attocchi.service.AllievoService;
+import it.attocchi.service.MusicistaService;
 import it.attocchi.views.banda.EventiView;
 import it.attocchi.views.banda.EventoFormView;
 import it.attocchi.views.banda.EventoView;
@@ -69,6 +73,9 @@ class BandaViewTest extends SpringBrowserlessTest {
 
     @Autowired
     private EventoService eventoService;
+
+    @Autowired
+    private AllievoService allievoService;
 
     @Autowired
     private AdesioneService adesioneService;
@@ -258,9 +265,17 @@ class BandaViewTest extends SpringBrowserlessTest {
         try {
             navigate(MusicistiView.class);
             test(find(Button.class).withText("Nuovo musicista").single()).click();
+            // Prima nome e cognome nel dialog: nessuna persona simile, si crea un musicista nuovo
+            NuovoMusicistaDialog dialog = find(NuovoMusicistaDialog.class).single();
+            test(find(Button.class).from(dialog).withText("Crea nuovo musicista").single()).click();
+            assertInstanceOf(MusicistiView.class, getCurrentView(), "senza nome e cognome si resta nel dialog");
+            test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("Olga");
+            test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Oboeprova");
+            assertFalse(find(Button.class).from(dialog).withText("Usa questa persona").exists());
+            test(find(Button.class).from(dialog).withText("Crea nuovo musicista").single()).click();
             MusicistaView scheda = find(MusicistaView.class).single();
-            test(find(TextField.class).from(scheda).withLabel("Nome").single()).setValue("Olga");
-            test(find(TextField.class).from(scheda).withLabel("Cognome").single()).setValue("Oboeprova");
+            assertEquals("Olga", find(TextField.class).from(scheda).withLabel("Nome").single().getValue());
+            assertEquals("Oboeprova", find(TextField.class).from(scheda).withLabel("Cognome").single().getValue());
             test(find(TextField.class).from(scheda).withLabel("Luogo di nascita").single()).setValue("Treviso");
             find(DatePicker.class).from(scheda).withLabel("Data di nascita").single()
                 .setValue(java.time.LocalDate.of(1985, 6, 1));
@@ -305,6 +320,59 @@ class BandaViewTest extends SpringBrowserlessTest {
                     musicistaRepository.delete(m);
                     userRepository.deleteById(m.getUser().getId());
                 });
+            sezioneService.elimina(oboi.getId());
+        }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_nuovoMusicistaDaUnaPersonaGiaPresente() {
+        Sezione oboi = sezioneService.salva(new Sezione("Oboi di prova", 1));
+        Allievo allievo = allievoService.creaRapido("Ottavio", "Doppioprova", null, null);
+        allievo.setDataNascita(LocalDate.of(2009, 9, 9));
+        allievo.setLuogoNascita("Padova");
+        allievoService.save(allievo);
+        Long userId = allievo.getUser().getId();
+        try {
+            navigate(MusicistiView.class);
+            test(find(Button.class).withText("Nuovo musicista").single()).click();
+            NuovoMusicistaDialog dialog = find(NuovoMusicistaDialog.class).single();
+            // Basta una parte del nome, anche invertito
+            test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("doppio");
+            test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("ottav");
+            assertTrue(find(Span.class).from(dialog)
+                .withCondition(t -> t.getText().equals("Ottavio Doppioprova · Allievo · nascita 09/09/2009")).exists());
+            test(find(Button.class).from(dialog).withAriaLabel("Usa questa persona Ottavio Doppioprova").single()).click();
+
+            MusicistaView scheda = find(MusicistaView.class).single();
+            TextField username = find(TextField.class).from(scheda).withLabel("Username").single();
+            assertEquals(allievo.getUser().getUsername(), username.getValue());
+            assertTrue(username.isReadOnly());
+            assertEquals("Padova", find(TextField.class).from(scheda).withLabel("Luogo di nascita").single().getValue());
+            assertTrue(find(Span.class).from(scheda).withCondition(t -> t.getText().startsWith("Persona già presente (Allievo)")).exists());
+            find(ComboBox.class).from(scheda).withLabel("Sezione principale").single().setValue(oboi);
+            test(find(Button.class).from(scheda).withText("Salva").single()).click();
+            assertInstanceOf(MusicistiView.class, getCurrentView());
+
+            Musicista salvato = musicistaRepository.findByUserId(userId).orElseThrow();
+            assertEquals(LocalDate.of(2009, 9, 9), salvato.getDataNascita());
+            assertTrue(salvato.getUser().getRoles().containsAll(Set.of("ALLIEVO", "MUSICISTA")));
+            assertEquals(1, userRepository.findAll().stream().filter(u -> "Doppioprova".equals(u.getCognome())).count(),
+                "nessun utente in più");
+
+            // Ora è già musicista: il dialog propone di aprire la sua scheda
+            test(find(Button.class).withText("Nuovo musicista").single()).click();
+            dialog = find(NuovoMusicistaDialog.class).single();
+            test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Doppioprova");
+            assertTrue(find(Span.class).from(dialog)
+                .withCondition(t -> t.getText().startsWith("Ottavio Doppioprova · Allievo, Musicista")).exists());
+            test(find(Button.class).from(dialog).withAriaLabel("Apri la scheda Ottavio Doppioprova").single()).click();
+            assertEquals("Ottavio Doppioprova", find(MusicistaView.class).single().getPageTitle());
+        } finally {
+            musicistaRepository.findByUserId(userId).ifPresent(m -> musicistaService.elimina(m.getId()));
+            allievoService.delete(allievoService.findById(allievo.getId()));
+            userRepository.deleteById(userId);
             sezioneService.elimina(oboi.getId());
         }
     }

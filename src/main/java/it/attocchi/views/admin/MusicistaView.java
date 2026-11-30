@@ -4,21 +4,27 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.QueryParameters;
 import com.vaadin.flow.router.Route;
+import it.attocchi.entity.Anagrafica;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Sezione;
 import it.attocchi.entity.Tesseramento;
 import it.attocchi.entity.User;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.QuotaAssociativaService;
+import it.attocchi.service.SchedeRuoliService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.service.UserService;
 import it.attocchi.views.AnagraficaFields;
 import it.attocchi.views.MainLayout;
+import it.attocchi.views.Stili;
 import it.attocchi.views.UtenteFields;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -26,12 +32,15 @@ import jakarta.annotation.security.RolesAllowed;
 import java.time.Year;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Scheda di un musicista (admin e segreteria), pagina {@code musicisti/<id>} o {@code musicisti/nuovo}: utente e
  * contatti, dati anagrafici, sezioni (principale obbligatoria e altre), attivo, note e tesseramento con la quota associativa anno per anno.
+ * Un nuovo musicista si apre da {@link NuovoMusicistaDialog}: {@code ?utente=<id>} = una persona già presente (stesso
+ * utente, anagrafica copiata da una sua scheda), {@code ?nome=…&cognome=…} = nome e cognome già scritti.
  */
 @Route(value = "musicisti" + PaginaScheda.MODELLO_ID, layout = MainLayout.class)
 @RolesAllowed({"ADMIN", "SEGRETERIA"})
@@ -41,11 +50,18 @@ public class MusicistaView extends PaginaScheda {
     private final SezioneService sezioneService;
     private final UserService userService;
     private final QuotaAssociativaService quotaService;
+    private final SchedeRuoliService schedeRuoliService;
+    /** Parametri dell'indirizzo di un nuovo musicista. */
+    static final String PARAMETRO_UTENTE = "utente";
+    static final String PARAMETRO_NOME = "nome";
+    static final String PARAMETRO_COGNOME = "cognome";
+    private QueryParameters parametri = QueryParameters.empty();
     private Musicista musicista;
 
     public MusicistaView(MusicistaService musicistaService, SezioneService sezioneService, UserService userService,
-                         QuotaAssociativaService quotaService) {
+                         QuotaAssociativaService quotaService, SchedeRuoliService schedeRuoliService) {
         super(MusicistiView.class, "Torna ai musicisti");
+        this.schedeRuoliService = schedeRuoliService;
         this.quotaService = quotaService;
         this.musicistaService = musicistaService;
         this.sezioneService = sezioneService;
@@ -55,6 +71,16 @@ public class MusicistaView extends PaginaScheda {
     /** Apre la scheda del musicista ({@code null} = nuovo). */
     public static void apri(Long id) {
         apri(MusicistaView.class, id);
+    }
+
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        parametri = event.getLocation().getQueryParameters();
+        super.beforeEnter(event);
+    }
+
+    private Optional<String> parametro(String nome) {
+        return parametri.getSingleParameter(nome).filter(v -> !v.isBlank());
     }
 
     @Override
@@ -68,13 +94,35 @@ public class MusicistaView extends PaginaScheda {
         if (musicista == null) {
             return false;
         }
+        User scelto = musicista.getId() != null ? musicista.getUser() : new User();
+        Span personaPresente = null;
+        if (musicista.getId() == null) {
+            User esistente = parametro(PARAMETRO_UTENTE).flatMap(MusicistaView::numero).map(userService::findById).orElse(null);
+            if (esistente != null) {
+                Optional<Musicista> giaMusicista = musicistaService.perUsername(esistente.getUsername());
+                if (giaMusicista.isPresent()) {
+                    musicista = giaMusicista.get();
+                    scelto = musicista.getUser();
+                } else {
+                    scelto = esistente;
+                    schedeRuoliService.anagraficaDi(esistente.getId()).ifPresent(a -> Anagrafica.copia(a, musicista));
+                    List<String> ruoli = SchedeRuoliService.ruoli(esistente);
+                    personaPresente = new Span("Persona già presente" + (ruoli.isEmpty() ? "" : " (" + String.join(", ", ruoli) + ")")
+                        + ": diventa musicista con il suo utente e i suoi dati.");
+                    personaPresente.addClassNames(Stili.TESTO_SECONDARIO);
+                }
+            } else {
+                parametro(PARAMETRO_NOME).ifPresent(scelto::setNome);
+                parametro(PARAMETRO_COGNOME).ifPresent(scelto::setCognome);
+            }
+        }
+        User user = scelto;
         boolean nuovo = musicista.getId() == null;
         int anno = Year.now().getValue();
         if (nuovo) {
             musicista.getTesseramenti().put(anno, new Tesseramento());
         }
 
-        User user = nuovo ? new User() : musicista.getUser();
         UtenteFields utente = new UtenteFields(user, userService, true);
 
         Set<Sezione> scelte = new LinkedHashSet<>(sezioneService.attive());
@@ -113,6 +161,9 @@ public class MusicistaView extends PaginaScheda {
             ViewSupport.sezione("Banda"), banda,
             ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
         scheda.addClassNames("p-0");
+        if (personaPresente != null) {
+            scheda.addComponentAsFirst(personaPresente);
+        }
 
         mostra(nuovo ? "Nuovo musicista" : musicista.getNomeCompleto(), scheda,
             () -> binder.hasChanges() || utente.hasChanges() || tesseramenti.hasChanges(), () -> {
@@ -131,5 +182,13 @@ public class MusicistaView extends PaginaScheda {
                 }
             });
         return true;
+    }
+
+    private static Optional<Long> numero(String testo) {
+        try {
+            return Optional.of(Long.valueOf(testo));
+        } catch (NumberFormatException ex) {
+            return Optional.empty();
+        }
     }
 }
