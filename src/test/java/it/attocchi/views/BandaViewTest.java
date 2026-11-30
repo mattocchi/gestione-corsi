@@ -445,6 +445,42 @@ class BandaViewTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("segreteria")
     @SuppressWarnings("unchecked")
+    void segreteria_musicistiOrdinatiPerNomeCognomeRegistroESezione() {
+        navigate(MusicistiView.class);
+        Select<MusicistiView.Ordinamento> ordina = find(Select.class).withAriaLabel("Ordina per").single();
+        assertEquals(MusicistiView.Ordinamento.SEZIONE, ordina.getValue());
+        Grid<Musicista> grid = find(Grid.class).single();
+        java.util.function.Supplier<List<Musicista>> righe = () -> {
+            List<Musicista> elenco = new java.util.ArrayList<>();
+            for (int i = 0; i < test(grid).size(); i++) {
+                elenco.add(test(grid).getRow(i));
+            }
+            return elenco;
+        };
+        // Per sezione: nell'ordine configurato delle sezioni
+        List<Integer> ordini = righe.get().stream().filter(m -> m.getSezionePrincipale() != null)
+            .map(m -> m.getSezionePrincipale().getOrdine()).toList();
+        assertEquals(ordini.stream().sorted().toList(), ordini);
+
+        ordina.setValue(MusicistiView.Ordinamento.NOME);
+        List<String> nomi = righe.get().stream().map(m -> m.getUser().getNome().toLowerCase()).toList();
+        assertEquals(nomi.stream().sorted().toList(), nomi);
+        assertEquals("Aldo Monti", test(grid).getCellText(0, 1));
+
+        ordina.setValue(MusicistiView.Ordinamento.COGNOME);
+        List<String> cognomi = righe.get().stream().map(m -> m.getUser().getCognome().toLowerCase()).toList();
+        assertEquals(cognomi.stream().sorted().toList(), cognomi);
+        assertTrue(test(grid).getCellText(0, 1).startsWith(test(grid).getRow(0).getUser().getCognome()));
+
+        ordina.setValue(MusicistiView.Ordinamento.REGISTRO);
+        List<Integer> numeri = righe.get().stream().map(Musicista::getNumeroRegistro).filter(n -> n != null).toList();
+        assertEquals(numeri.stream().sorted().toList(), numeri);
+        assertTrue(numeri.size() >= 9, "musicisti demo numerati");
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
     void segreteria_quoteAssociativeInImpostazioni() {
         navigate(ImpostazioniView.QUOTE_ASSOCIATIVE, ImpostazioniView.class);
         QuoteAssociativeScheda scheda = find(QuoteAssociativeScheda.class).single();

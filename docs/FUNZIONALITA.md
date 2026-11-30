@@ -695,7 +695,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-12-01: Frecce Su/Giù in Impostazioni › Sezioni, salvate subito; le sezioni esistenti partono in ordine alfabetico, una nuova va in fondo; l'ordine vale in tutta l'app._
 * [x] Ogni musicista ha un numero di registro come informazione che deve essere gestita. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Numero intero facoltativo e senza doppioni, gestito da admin e segreteria nella scheda; a un nuovo musicista si propone il primo numero libero dopo l'ultimo; gli esistenti restano senza finché non si scrive; il musicista lo vede in sola lettura nel profilo._
-* [ ] In elenco musicisti posso vedere l'elenco ordinato per vari criteri: cognome nome, nome cognome, numero registro, sezione.
+* [x] In elenco musicisti posso vedere l'elenco ordinato per vari criteri: cognome nome, nome cognome, numero registro, sezione. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Select "Ordina per" (Sezione predefinito, Cognome e nome, Nome e cognome, Numero di registro, senza numero in fondo) che resta nell'indirizzo; colonna "N. registro"; il nome segue l'ordine scelto._
 * [ ] Nell'evento sarebbe ideale proprio avere dei gruppi, come fosse una tabella organizzata a gruppi di sezioni, o altra soluzione.
   _Chiarimento 2026-12-01: Una sola tabella a gruppi al posto di riepilogo e risposte: riga di sezione (ordine configurato) con presenti/incerti/assenti per data, minimo e "Sotto il minimo", sotto i musicisti aperti per numero di registro e cognome; tocco sulla risposta, Correggi e Link personale restano; Espandi/Comprimi tutti; card rientrate su smartphone._

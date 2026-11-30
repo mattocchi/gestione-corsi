@@ -45,6 +45,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -71,11 +72,50 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
     private final ComboBox<Integer> filtroAnno = new ComboBox<>();
     private final Select<FiltroQuota> filtroQuota = new Select<>();
     private final Select<MezzoPagamentoQuota> filtroMezzo = new Select<>();
+    private final Select<Ordinamento> ordinamento = new Select<>();
     private final Span riepilogo = new Span();
     private Grid.Column<Musicista> colonnaTesserato;
     private Grid.Column<Musicista> colonnaQuota;
     private List<Musicista> tutti = List.of();
     private GridListDataView<Musicista> righe;
+
+    /** Ordine dell'elenco; il nome si mostra con il cognome davanti, salvo "Nome e cognome". */
+    public enum Ordinamento {
+        SEZIONE("Ordina per sezione", MusicistaService.PER_SEZIONE),
+        COGNOME("Ordina per cognome e nome", Comparator.comparing((Musicista m) -> m.getUser().getCognome(), PER_TESTO)
+            .thenComparing(m -> m.getUser().getNome(), PER_TESTO)),
+        NOME("Ordina per nome e cognome", Comparator.comparing((Musicista m) -> m.getUser().getNome(), PER_TESTO)
+            .thenComparing(m -> m.getUser().getCognome(), PER_TESTO)),
+        REGISTRO("Ordina per numero di registro", Comparator.comparing(Musicista::getNumeroRegistro,
+                Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
+            .thenComparing(m -> m.getUser().getCognome(), PER_TESTO)
+            .thenComparing(m -> m.getUser().getNome(), PER_TESTO));
+
+        private final String etichetta;
+        private final Comparator<Musicista> ordine;
+
+        Ordinamento(String etichetta, Comparator<Musicista> ordine) {
+            this.etichetta = etichetta;
+            this.ordine = ordine;
+        }
+
+        public String getEtichetta() {
+            return etichetta;
+        }
+
+        public Comparator<Musicista> getOrdine() {
+            return ordine;
+        }
+
+        /** "Rossi Mario", o "Mario Rossi" ordinando per nome. */
+        public String nome(Musicista musicista) {
+            String nome = Objects.toString(musicista.getUser().getNome(), "");
+            String cognome = Objects.toString(musicista.getUser().getCognome(), "");
+            return (this == NOME ? nome + " " + cognome : cognome + " " + nome).strip();
+        }
+    }
+
+    private static final Comparator<String> PER_TESTO = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
 
     /** Filtro sul tesseramento dell'anno scelto (vuoto = tutti). */
     public enum FiltroQuota {
@@ -115,8 +155,10 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         this.puoEliminare = securityService.hasRole("ADMIN");
         addClassNames("size-full");
 
-        grid.addColumn(Musicista::getNomeCompleto).setHeader("Nome").setSortable(true);
-        grid.addColumn(MusicistiView::principale).setHeader("Sezione").setSortable(true);
+        grid.addColumn(m -> m.getNumeroRegistro() == null ? "" : m.getNumeroRegistro().toString())
+            .setHeader("N. registro").setWidth("7.5rem").setFlexGrow(0);
+        grid.addColumn(this::nome).setHeader("Nome");
+        grid.addColumn(MusicistiView::principale).setHeader("Sezione");
         grid.addColumn(MusicistiView::secondarie).setHeader("Altre sezioni");
         grid.addColumn(m -> m.getUser().getTelefono()).setHeader("Telefono");
         grid.addComponentColumn(MusicistiView::stato).setHeader("Stato").setWidth("8.5rem").setFlexGrow(0);
@@ -130,9 +172,10 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         }
         grid.setEmptyStateText("Nessun musicista");
         CardMobile.per(grid)
-            .titolo(Musicista::getNomeCompleto)
+            .titolo(this::nome)
             .sottotitolo(MusicistiView::principale)
             .stato(MusicistiView::stato)
+            .campo("N. registro", m -> m.getNumeroRegistro() == null ? null : m.getNumeroRegistro().toString())
             .campo("Altre sezioni", MusicistiView::secondarie)
             .campo("Telefono", m -> m.getUser().getTelefono())
             .campo("Tesserato", m -> puoModificare ? tesserato(m) : null)
@@ -170,7 +213,13 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         } else {
             add(toolbar, grid);
         }
-        toolbar.add(ricerca);
+        ordinamento.setItems(Ordinamento.values());
+        ordinamento.setItemLabelGenerator(Ordinamento::getEtichetta);
+        ordinamento.setAriaLabel("Ordina per");
+        ordinamento.setValue(Ordinamento.SEZIONE);
+        ordinamento.addClassNames("w-64");
+        ordinamento.addValueChangeListener(e -> ordina());
+        toolbar.add(ordinamento, ricerca);
         ricerca.addRicercaListener(this::applicaFiltri);
         filtroAnno.addValueChangeListener(e -> applicaFiltri());
         filtroQuota.addValueChangeListener(e -> applicaFiltri());
@@ -183,7 +232,19 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
                 .enumerato("quota", filtroQuota, FiltroQuota.class)
                 .enumerato("mezzo", filtroMezzo, MezzoPagamentoQuota.class);
         }
+        filtri.enumerato("ordine", ordinamento, Ordinamento.class);
         filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
+    }
+
+    private String nome(Musicista musicista) {
+        return (ordinamento.getValue() != null ? ordinamento.getValue() : Ordinamento.SEZIONE).nome(musicista);
+    }
+
+    private void ordina() {
+        if (righe != null) {
+            righe.setSortComparator((ordinamento.getValue() != null ? ordinamento.getValue() : Ordinamento.SEZIONE)
+                .getOrdine()::compare);
+        }
     }
 
     private int anno() {
@@ -329,7 +390,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         conferma.open();
     }
 
-    /** Filtri dall'indirizzo ({@code ?anno=…&quota=da-versare&mezzo=paypal&cerca=…}, {@code &ultima=ID}). */
+    /** Filtri dall'indirizzo ({@code ?anno=…&quota=da-versare&mezzo=paypal&ordine=registro&cerca=…}, {@code &ultima=ID}). */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         filtri.leggi(event.getLocation().getQueryParameters(), grid, Musicista::getId, true);
@@ -347,6 +408,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             filtroAnno.setValue(scelto);
         }
         righe = grid.setItems(tutti);
+        ordina();
         applicaFiltri();
     }
 }
