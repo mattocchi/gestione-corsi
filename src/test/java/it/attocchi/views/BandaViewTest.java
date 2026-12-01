@@ -125,6 +125,79 @@ class BandaViewTest extends SpringBrowserlessTest {
     @Autowired
     private it.attocchi.service.MusicistaService musicistaService;
 
+    @Autowired
+    private it.attocchi.service.LinkRiepilogoService linkRiepilogoService;
+
+    @Test
+    @WithUserDetails("roberto.bassi")
+    void maestro_creaIlLinkAlRiepilogoInSolaLettura() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            test(find(Button.class).withText("Crea il link al riepilogo").single()).click();
+            String link = find(TextField.class).withLabel("Link").single().getValue();
+            assertTrue(link.contains("/riepilogo-evento/"), link);
+            Anchor whatsapp = find(Anchor.class).withText("Manda con WhatsApp").single();
+            assertTrue(whatsapp.getHref().startsWith("https://wa.me/?text="));
+            // Ora c'è un link: si può solo crearne uno nuovo
+            assertTrue(find(Button.class).withText("Nuovo link al riepilogo").exists());
+            String token = link.substring(link.lastIndexOf('/') + 1);
+            assertEquals(evento.getId(), linkRiepilogoService.evento(token, LocalDate.now()).orElseThrow().getId());
+            // Anteprima su WhatsApp: nome dell'evento, fuori dai motori di ricerca
+            String meta = anteprimaEvento.meta("/riepilogo-evento/" + token).orElseThrow();
+            assertTrue(meta.contains("Presenze – Concerto di prova"), meta);
+            assertTrue(meta.contains("noindex"));
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
+    @WithUserDetails("marta.lodi")
+    void staff_nonCondivideIlRiepilogo() {
+        Evento evento = eventoDiProva();
+        try {
+            navigate("eventi/" + evento.getId(), EventoView.class);
+            assertFalse(find(Button.class).withText("Crea il link al riepilogo").exists());
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
+    @Test
+    void anonimo_riepilogoInSolaLetturaSenzaLogin() {
+        Evento evento = eventoDiProva();
+        try {
+            Long luigi = musicistaService.perUsername("luigi.berti").orElseThrow().getId();
+            adesioneService.correggi(evento.getId(), luigi,
+                Map.of(evento.getDate().getFirst().getId(), Risposta.INCERTO), "arrivo tardi", "admin");
+            String token = linkRiepilogoService.crea(evento.getId(), "admin");
+            navigate("riepilogo-evento/" + token, it.attocchi.views.banda.RiepilogoEventoView.class);
+            assertTrue(find(com.vaadin.flow.component.html.H1.class).withText("Concerto di prova").exists());
+            var tabella = tabellaRisposte();
+            boolean trovato = false;
+            for (int i = 0; i < tabella.size(); i++) {
+                RisposteTabella.Voce voce = tabella.getRow(i);
+                if (!voce.isSezione() && voce.riga().musicista().getId().equals(luigi)) {
+                    assertEquals(Risposta.INCERTO, voce.riga().risposta(evento.getDate().getFirst()));
+                    assertEquals("arrivo tardi", voce.riga().nota());
+                    trovato = true;
+                }
+            }
+            assertTrue(trovato);
+            // Sola lettura: niente risposte da toccare, matite o link
+            assertFalse(find(RispostaTocco.class).exists());
+            assertFalse(find(Button.class).withText("Correggi").exists());
+
+            linkRiepilogoService.crea(evento.getId(), "admin");
+            navigate("riepilogo-evento/" + token, it.attocchi.views.banda.RiepilogoEventoView.class);
+            assertTrue(find(com.vaadin.flow.component.html.H1.class).withText("Riepilogo non disponibile").exists(),
+                "il nuovo link annulla il vecchio");
+        } finally {
+            eventoService.elimina(evento.getId(), "admin");
+        }
+    }
+
     @Test
     void anonimo_linkPersonaleRispondeSenzaLogin() {
         Evento evento = eventoDiProva();

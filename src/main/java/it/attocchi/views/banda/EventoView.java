@@ -37,6 +37,7 @@ import it.attocchi.service.AdesioneService.RiepilogoSezione;
 import it.attocchi.service.AdesioneService.RigaMusicista;
 import it.attocchi.service.EventoService;
 import it.attocchi.service.LinkAdesioneService;
+import it.attocchi.service.LinkRiepilogoService;
 import org.springframework.beans.factory.annotation.Value;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.textfield.TextField;
@@ -73,17 +74,22 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private final MusicistaService musicistaService;
     private final PermessiBanda permessi;
     private final LinkAdesioneService linkAdesioneService;
+    private final LinkRiepilogoService linkRiepilogoService;
     private final String appUrl;
     private final String username;
     private Evento evento;
     /** Promemoria, sostituiti quando cambia una risposta con un tocco. */
     /** Contenitore fisso dei promemoria: dopo un tocco se ne riscrive il contenuto, senza sostituirlo nella pagina. */
     private final Div condivisione = new Div();
+    /** Sezione "Riepilogo da condividere", riscritta dopo aver creato un link. */
+    private final Div riepilogoCondiviso = new Div();
 
     public EventoView(EventoService eventoService, AdesioneService adesioneService, MusicistaService musicistaService,
                       PermessiBanda permessi, LinkAdesioneService linkAdesioneService,
+                      LinkRiepilogoService linkRiepilogoService,
                       @Value("${app.url}") String appUrl, SecurityService securityService) {
         this.linkAdesioneService = linkAdesioneService;
+        this.linkRiepilogoService = linkRiepilogoService;
         this.appUrl = appUrl.replaceAll("/+$", "");
         this.eventoService = eventoService;
         this.adesioneService = adesioneService;
@@ -143,6 +149,11 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
                 + "Tocca una risposta per cambiarla: Presente, Incerto, Assente. Con la matita la nota e la sezione.");
             aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
             add(ViewSupport.sezione("Risposte per sezione"), aiuto, risposte(prospetto));
+            if (permessi.gestisceEventi(username)) {
+                riepilogoCondiviso.removeAll();
+                riepilogoCondiviso.add(riepilogoDaCondividere());
+                add(ViewSupport.sezione("Riepilogo da condividere"), riepilogoCondiviso);
+            }
             add(ViewSupport.sezione("Condividi e promemoria"), condivisione);
         }
     }
@@ -252,6 +263,64 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         Div contenitore = new Div(tabellaRisposte, risposteCompatte);
         contenitore.addClassNames("w-full");
         return contenitore;
+    }
+
+    /**
+     * Link al riepilogo in sola lettura (tutte le sezioni, presenze e note) per chi non ha l'accesso: si crea qui e si
+     * manda con WhatsApp; il link non si può rileggere, quindi "Nuovo link" ne crea un altro annullando il precedente.
+     */
+    private Component riepilogoDaCondividere() {
+        LocalDate scadenza = LinkRiepilogoService.scadenza(evento);
+        Paragraph spiegazione = new Paragraph("Un link che mostra questo evento in sola lettura, con tutte le sezioni, le"
+            + " presenze e le note, a chi non ha l'accesso all'app (es. per organizzare). Funziona fino al "
+            + it.attocchi.views.Formati.data(scadenza) + ".");
+        spiegazione.addClassNames("m-0");
+        Div contenitore = new Div(spiegazione);
+        contenitore.addClassNames("flex flex-col gap-2 w-full sm:max-w-xl");
+        Optional<LinkRiepilogoService.StatoLink> stato = linkRiepilogoService.stato(evento.getId());
+        stato.ifPresent(s -> {
+            Span creato = new Span("Link creato il " + it.attocchi.views.Formati.data(s.creatoIl().toLocalDate())
+                + " da " + s.creatoDa() + ". Per mandarlo di nuovo crea un nuovo link: il precedente smette di funzionare.");
+            creato.addClassNames(Stili.TESTO_SECONDARIO);
+            contenitore.add(creato);
+        });
+        Button crea = new Button(stato.isPresent() ? "Nuovo link al riepilogo" : "Crea il link al riepilogo",
+            VaadinIcon.LINK.create(), e -> creaLinkRiepilogo());
+        crea.addClassNames("self-start");
+        crea.setEnabled(!LocalDate.now().isAfter(scadenza));
+        contenitore.add(crea);
+        return contenitore;
+    }
+
+    private void creaLinkRiepilogo() {
+        String token;
+        try {
+            token = linkRiepilogoService.crea(evento.getId(), username);
+        } catch (RuntimeException ex) {
+            Notification.show(ex.getMessage());
+            return;
+        }
+        String link = appUrl + "/" + RiepilogoEventoView.percorso(token);
+        String messaggio = "Presenze per \"" + evento.getNome() + "\" (" + BandaUI.date(evento) + "): " + link;
+        Dialog dialog = ViewSupport.dialog("Link al riepilogo", "480px");
+        Paragraph spiegazione = new Paragraph("Chi lo apre vede l'evento con tutte le presenze e le note, senza password e"
+            + " senza poter cambiare nulla. Mandalo solo a chi deve vederlo; un nuovo link annulla questo.");
+        spiegazione.addClassNames("m-0");
+        TextField campo = new TextField("Link");
+        campo.setValue(link);
+        campo.setReadOnly(true);
+        campo.addClassNames("w-full");
+        Anchor apri = new Anchor(link, "Apri il riepilogo");
+        apri.setTarget("_blank");
+        apri.setRouterIgnore(true);
+        VerticalLayout contenuto = new VerticalLayout(spiegazione, campo, whatsapp("Manda con WhatsApp", null, messaggio), apri);
+        contenuto.addClassNames("p-0");
+        dialog.add(contenuto);
+        dialog.getFooter().add(ViewSupport.closeButton(dialog, "Chiudi"));
+        // Aggiorna "Link creato il …" senza ricostruire la pagina
+        riepilogoCondiviso.removeAll();
+        riepilogoCondiviso.add(riepilogoDaCondividere());
+        dialog.open();
     }
 
     private String linkPubblico() {
