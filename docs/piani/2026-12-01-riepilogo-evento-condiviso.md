@@ -32,7 +32,7 @@ condividere su WhatsApp senza chiedere l'accesso. Voce `[F-2026-12-01/EVENTI.2]`
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `LinkRiepilogo` + `LinkRiepilogoService` (crea, stato, prospetto dal token con scadenza; eliminato con l'evento); `AdesioneService.prospettoCompleto` | entity, repository, service | `LinkRiepilogoServiceTest` | [ ] |
+| 1 | `LinkRiepilogo` + `LinkRiepilogoService` (crea, stato, prospetto dal token con scadenza; eliminato con l'evento); `AdesioneService.prospettoCompleto` | entity, repository, service | `LinkRiepilogoServiceTest` | [x] |
 | 2 | `RisposteTabella` estratta da `EventoView` (anche in sola lettura) | `banda/RisposteTabella`, `EventoView` | `BandaViewTest` | [ ] |
 | 3 | Pagina pubblica del riepilogo, anteprima WhatsApp; nella scheda evento "Riepilogo da condividere" con link e WhatsApp | `banda/RiepilogoEventoView`, `AnteprimaEvento`, `EventoView` | `BandaViewTest`, `./mvnw test` | [ ] |
 | 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test`, curl og:title | [ ] |

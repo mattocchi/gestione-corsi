@@ -242,10 +242,22 @@ public class AdesioneService implements EventoService.DateEliminate {
         if (!permessi.vedeAdesioni(username)) {
             throw new IllegalStateException("Non puoi vedere le adesioni");
         }
-        Evento evento = evento(eventoId);
         boolean tutte = permessi.gestisceEventi(username);
+        return prospetto(eventoId, tutte, tutte ? List.of() : permessi.sezioniStaff(username));
+    }
+
+    /**
+     * Prospetto con tutte le sezioni, senza controllare chi lo chiede: solo per chi ha già verificato l'accesso (link
+     * al riepilogo in sola lettura, {@link LinkRiepilogoService}).
+     */
+    public Prospetto prospettoCompleto(Long eventoId) {
+        return prospetto(eventoId, true, List.of());
+    }
+
+    private Prospetto prospetto(Long eventoId, boolean tutte, List<Sezione> sezioniStaff) {
+        Evento evento = evento(eventoId);
         List<Sezione> visibili = tutte ? sezioneRepository.findAll().stream().sorted(Sezione.PER_ORDINE).toList()
-            : permessi.sezioniStaff(username);
+            : sezioniStaff;
 
         Map<Long, Adesione> perMusicista = new HashMap<>();
         adesioneRepository.findByEventoId(eventoId).forEach(a -> perMusicista.put(a.getMusicista().getId(), a));
