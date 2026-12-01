@@ -708,6 +708,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-12-01: Link con codice segreto per evento (diverso da quello per rispondere), "Nuovo link" annulla il precedente, scade 7 giorni dopo l'ultima data. Mostra tutto come al maestro (sezioni con conteggi e minimo, musicisti con numero, nome, risposta e nota) senza telefoni né pulsanti. Lo creano admin, segreteria e maestro._
 * [x] Vicino ai link generati degli eventi, oltre al pulsante "WhatsApp", anche un piccolo pulsante COPIA per copiare negli appunti l'url. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Pulsante "Copia" accanto a WhatsApp per il link del gruppo, il link personale e il link al riepilogo; copia solo l'indirizzo e mostra "Copiato" per due secondi._
+* [ ] Nella vista di riepilogo presenze dell'evento sarebbe bello mettere il numero di presenti (numero subito dopo il nome della sezione) grande come il font della sezione, per mettere in risalto il numero di presenti per la sezione "mello 2"/3 presenti.
 
 ### SEZIONI
 
