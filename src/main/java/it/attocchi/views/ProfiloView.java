@@ -121,6 +121,14 @@ public class ProfiloView extends VerticalLayout {
         TextField numero = new TextField("Numero di registro");
         numero.setValue(musicista.getNumeroRegistro() == null ? "" : musicista.getNumeroRegistro().toString());
         numero.setReadOnly(true);
+        // Chi contattare per la propria sezione (es. per cambiare una risposta a evento chiuso)
+        TextField staff = new TextField("Staff della tua sezione");
+        Sezione principale = musicista.getSezionePrincipale();
+        staff.setValue(principale == null ? "" : principale.getStaffInOrdine().stream()
+            .map(u -> u.equals(principale.getStaffPrincipale()) ? u.getNomeCompleto() + " (principale)" : u.getNomeCompleto())
+            .collect(Collectors.joining(", ")));
+        staff.setPlaceholder("Nessuno");
+        staff.setReadOnly(true);
         sezione.setReadOnly(true);
         altre.setReadOnly(true);
         stato.setReadOnly(true);
@@ -129,7 +137,7 @@ public class ProfiloView extends VerticalLayout {
         tesseramenti.setSolaLettura(true);
         Span avviso = new Span("Numero di registro, sezioni, stato e tesseramento li aggiorna la segreteria.");
         avviso.addClassNames(Stili.TESTO_SECONDARIO);
-        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(numero, stato, sezione, altre),
+        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(numero, stato, sezione, altre, staff),
             ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
     }
 

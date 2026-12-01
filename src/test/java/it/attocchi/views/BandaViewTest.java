@@ -625,6 +625,8 @@ class BandaViewTest extends SpringBrowserlessTest {
         String luogoPrima = prima.getLuogoNascita();
         try {
             navigate(ProfiloView.class);
+            assertEquals("Marta Lodi (principale)",
+                find(TextField.class).withLabel("Staff della tua sezione").single().getValue());
             test(find(TextField.class).withLabel("Luogo di nascita").single()).setValue("Castelfranco Veneto");
             test(find(Button.class).withText("Salva").single()).click();
             assertEquals("Castelfranco Veneto",
