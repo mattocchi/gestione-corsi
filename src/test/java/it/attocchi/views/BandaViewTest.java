@@ -20,6 +20,7 @@ import it.attocchi.views.banda.EventiView;
 import it.attocchi.views.banda.EventoFormView;
 import it.attocchi.views.banda.EventoView;
 import it.attocchi.views.banda.RispostaTocco;
+import it.attocchi.views.banda.RisposteTabella;
 import it.attocchi.views.banda.EventoPubblicoView;
 import it.attocchi.views.banda.AnteprimaEvento;
 import com.vaadin.flow.component.html.Anchor;
@@ -244,9 +245,9 @@ class BandaViewTest extends SpringBrowserlessTest {
     }
 
     @SuppressWarnings("unchecked")
-    private com.vaadin.flow.component.treegrid.TreeGridTester<?, EventoView.Voce> tabellaRisposte() {
+    private com.vaadin.flow.component.treegrid.TreeGridTester<?, RisposteTabella.Voce> tabellaRisposte() {
         return new com.vaadin.flow.component.treegrid.TreeGridTester<>(
-            (com.vaadin.flow.component.treegrid.TreeGrid<EventoView.Voce>)
+            (com.vaadin.flow.component.treegrid.TreeGrid<RisposteTabella.Voce>)
                 find(com.vaadin.flow.component.treegrid.TreeGrid.class).single());
     }
 
@@ -267,7 +268,7 @@ class BandaViewTest extends SpringBrowserlessTest {
             var tabella = tabellaRisposte();
             java.util.function.Supplier<RispostaTocco> badge = () -> {
                 for (int i = 0; i < tabella.size(); i++) {
-                    EventoView.Voce voce = tabella.getRow(i);
+                    RisposteTabella.Voce voce = tabella.getRow(i);
                     if (!voce.isSezione() && voce.riga().musicista().getUser().getUsername().equals("luigi.berti")) {
                         return (RispostaTocco) tabella.getCellComponent(i, 1);
                     }
@@ -286,7 +287,7 @@ class BandaViewTest extends SpringBrowserlessTest {
             // La riga della sezione si aggiorna (Clarinetti, prima di Luigi)
             int incerti = 0;
             for (int i = 0; i < tabella.size(); i++) {
-                EventoView.Voce voce = tabella.getRow(i);
+                RisposteTabella.Voce voce = tabella.getRow(i);
                 if (voce.isSezione() && voce.riepilogo() != null) {
                     incerti += voce.riepilogo().conteggio(evento.getDate().getFirst()).incerti();
                 }
@@ -362,7 +363,7 @@ class BandaViewTest extends SpringBrowserlessTest {
             String corrente = null;
             int ultimoNumero = 0;
             for (int i = 0; i < tabella.size(); i++) {
-                EventoView.Voce voce = tabella.getRow(i);
+                RisposteTabella.Voce voce = tabella.getRow(i);
                 if (voce.isSezione()) {
                     corrente = voce.riepilogo().sezione().getNome();
                     sezioni.add(corrente);

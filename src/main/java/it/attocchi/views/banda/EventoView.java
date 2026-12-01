@@ -8,7 +8,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
@@ -186,81 +185,8 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         });
     }
 
-    /**
-     * Riga della tabella delle risposte: una sezione (con il suo riepilogo; {@code riepilogo} null = "Senza sezione")
-     * oppure un musicista sotto la sua sezione.
-     */
-    public record Voce(RiepilogoSezione riepilogo, RigaMusicista riga) {
-
-        public boolean isSezione() {
-            return riga == null;
-        }
-
-        /** Chiave del gruppo per ricordare quali sezioni sono aperte ({@code -1} = senza sezione). */
-        Long chiave() {
-            return riepilogo == null ? -1L : riepilogo.sezione().getId();
-        }
-
-        String titolo() {
-            if (isSezione()) {
-                return riepilogo == null ? "Senza sezione" : riepilogo.sezione().getNome();
-            }
-            Integer numero = riga.musicista().getNumeroRegistro();
-            String nome = (riga.musicista().getUser().getCognome() + " " + riga.musicista().getUser().getNome()).strip();
-            return numero == null ? nome : numero + " · " + nome;
-        }
-    }
-
-    /** Sezioni aperte e righe di ogni sezione della tabella delle risposte. */
-    private final List<Voce> sezioniMostrate = new ArrayList<>();
-    private final Map<Voce, List<Voce>> musicistiDi = new HashMap<>();
-    private TreeGrid<Voce> tabellaRisposte;
+    private RisposteTabella tabellaRisposte;
     private RisposteCompatte risposteCompatte;
-
-    /** Sezioni (ordine configurato) con sotto i musicisti, per numero di registro e cognome. */
-    private void caricaVoci(Prospetto prospetto) {
-        java.util.Set<Long> chiuse = new java.util.HashSet<>();
-        if (tabellaRisposte != null) {
-            sezioniMostrate.stream().filter(v -> !tabellaRisposte.isExpanded(v)).map(Voce::chiave).forEach(chiuse::add);
-        }
-        sezioniMostrate.clear();
-        musicistiDi.clear();
-        for (RiepilogoSezione riepilogo : prospetto.sezioni()) {
-            Voce sezione = new Voce(riepilogo, null);
-            sezioniMostrate.add(sezione);
-            musicistiDi.put(sezione, prospetto.righe().stream().filter(r -> riepilogo.sezione().equals(r.sezione()))
-                .map(r -> new Voce(null, r)).toList());
-        }
-        List<Voce> senza = prospetto.righe().stream().filter(r -> r.sezione() == null).map(r -> new Voce(null, r)).toList();
-        if (!senza.isEmpty()) {
-            Voce sezione = new Voce(null, null);
-            sezioniMostrate.add(sezione);
-            musicistiDi.put(sezione, senza);
-        }
-        tabellaRisposte.setItems(sezioniMostrate, v -> musicistiDi.getOrDefault(v, List.of()));
-        tabellaRisposte.expand(sezioniMostrate.stream().filter(v -> !chiuse.contains(v.chiave())).toList());
-    }
-
-    /** Riga di una sezione: minimo e, per data, presenti/incerti/assenti; nella riga di un musicista la risposta. */
-    private Component cella(Voce voce, EventoData data) {
-        if (!voce.isSezione()) {
-            return risposta(voce.riga(), data);
-        }
-        return voce.riepilogo() == null ? new Span() : conteggio(voce.riepilogo(), data);
-    }
-
-    private static Component conteggio(RiepilogoSezione riepilogo, EventoData data) {
-        Conteggio c = riepilogo.conteggio(data);
-        Span testo = new Span(c.presenti() + " presenti · " + c.incerti() + " incerti · " + c.assenti() + " assenti"
-            + (c.senzaRisposta() > 0 ? " · " + c.senzaRisposta() + " senza risposta" : ""));
-        Badge badge = riepilogo.sottoMinimo(data)
-            ? new Badge("Sotto il minimo di " + riepilogo.minimo(), VaadinIcon.WARNING.create())
-            : new Badge("Minimo di " + riepilogo.minimo() + " raggiunto", VaadinIcon.CHECK.create());
-        badge.addThemeVariants(riepilogo.sottoMinimo(data) ? BadgeVariant.ERROR : BadgeVariant.SUCCESS);
-        Div div = new Div(badge, testo);
-        div.addClassNames("flex flex-wrap items-center gap-2");
-        return div;
-    }
 
     /**
      * Dopo una risposta cambiata con un tocco: sezioni, musicisti e promemoria ricalcolati senza ricostruire la pagina;
@@ -268,7 +194,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
      */
     private void aggiornaProspetto() {
         Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
-        caricaVoci(prospetto);
+        tabellaRisposte.mostra(prospetto);
         risposteCompatte.aggiorna(prospetto);
         condivisione.removeAll();
         condivisione.add(condividi(prospetto, LocalDate.now()));
@@ -291,29 +217,10 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
      * i suoi musicisti (numero di registro e cognome) con le risposte da toccare, la nota e le azioni.
      */
     private Component risposte(Prospetto prospetto) {
-        TreeGrid<Voce> grid = new TreeGrid<>();
-        tabellaRisposte = grid;
-        grid.setAllRowsVisible(true);
-        grid.addComponentHierarchyColumn(this::nome).setHeader("Sezione / Musicista").setWidth("14rem").setFlexGrow(2);
-        for (EventoData data : evento.getDate()) {
-            String intestazione = evento.getDate().size() == 1 ? "Risposta" : BandaUI.data(data);
-            grid.addComponentColumn(v -> cella(v, data)).setHeader(intestazione).setFlexGrow(2);
-        }
-        grid.addColumn(v -> v.isSezione() ? "" : java.util.Objects.toString(v.riga().nota(), "")).setHeader("Nota");
-        ViewSupport.configureActionsColumn(grid.addComponentColumn(v -> v.isSezione() ? new Span() : azioni(v.riga())));
-        grid.setPartNameGenerator(v -> v.isSezione() ? "riga-sezione" : null);
-        grid.setEmptyStateText("Nessuna sezione");
-        caricaVoci(prospetto);
-
-        Button espandi = new Button("Espandi tutti", VaadinIcon.PLUS_SQUARE_O.create(), e -> grid.expand(sezioniMostrate));
-        Button comprimi = new Button("Comprimi tutti", VaadinIcon.MINUS_SQUARE_O.create(), e -> grid.collapse(sezioniMostrate));
-        espandi.addThemeVariants(ButtonVariant.TERTIARY);
-        comprimi.addThemeVariants(ButtonVariant.TERTIARY);
-        Div pulsanti = new Div(espandi, comprimi);
-        pulsanti.addClassNames("flex flex-wrap gap-2");
+        tabellaRisposte = new RisposteTabella(evento, this::risposta, this::azioni);
+        tabellaRisposte.mostra(prospetto);
         // Su computer la tabella a gruppi, su smartphone l'elenco compatto (RisposteCompatte)
-        Div tabella = new Div(pulsanti, grid);
-        tabella.addClassNames("hidden sm:flex flex-col gap-2 w-full");
+        tabellaRisposte.addClassNames("hidden sm:flex");
         risposteCompatte = new RisposteCompatte(evento, new RisposteCompatte.Azioni() {
             @Override
             public Component risposta(RigaMusicista riga, EventoData data) {
@@ -342,27 +249,10 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         });
         risposteCompatte.addClassNames("sm:hidden");
         risposteCompatte.mostra(prospetto);
-        Div contenitore = new Div(tabella, risposteCompatte);
+        Div contenitore = new Div(tabellaRisposte, risposteCompatte);
         contenitore.addClassNames("w-full");
         return contenitore;
     }
-
-    /** Nome della sezione, o numero di registro e nome del musicista con il badge "Spostato". */
-    private Component nome(Voce voce) {
-        Span nome = new Span(voce.titolo());
-        if (voce.isSezione()) {
-            nome.addClassNames("font-(--aura-font-weight-semibold)");
-            return nome;
-        }
-        Div div = new Div(nome);
-        div.addClassNames("flex flex-wrap items-center gap-2");
-        Badge spostato = spostato(voce.riga());
-        if (spostato != null) {
-            div.add(spostato);
-        }
-        return div;
-    }
-
 
     private String linkPubblico() {
         return appUrl + "/" + EventoPubblicoView.percorso(evento);
@@ -437,17 +327,6 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         anchor.addClassNames("self-start px-3 py-1 rounded-(--vaadin-radius-m) border border-(--aura-accent-color)"
             + " text-(--aura-accent-text-color) no-underline");
         return anchor;
-    }
-
-    /** Badge "Spostato" se nell'evento suona in una sezione diversa dalla principale, altrimenti {@code null}. */
-    private static Badge spostato(RigaMusicista riga) {
-        if (riga.sezione() == null || riga.sezione().equals(riga.musicista().getSezionePrincipale())) {
-            return null;
-        }
-        Badge spostato = new Badge("Spostato", VaadinIcon.EXCHANGE.create());
-        com.vaadin.flow.component.shared.Tooltip.forComponent(spostato).setText("Sezione principale: "
-            + (riga.musicista().getSezionePrincipale() == null ? "nessuna" : riga.musicista().getSezionePrincipale().getNome()));
-        return spostato;
     }
 
     private HorizontalLayout azioni(RigaMusicista riga) {
