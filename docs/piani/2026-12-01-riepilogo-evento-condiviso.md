@@ -35,10 +35,19 @@ condividere su WhatsApp senza chiedere l'accesso. Voce `[F-2026-12-01/EVENTI.2]`
 | 1 | `LinkRiepilogo` + `LinkRiepilogoService` (crea, stato, prospetto dal token con scadenza; eliminato con l'evento); `AdesioneService.prospettoCompleto` | entity, repository, service | `LinkRiepilogoServiceTest` | [x] |
 | 2 | `RisposteTabella` estratta da `EventoView` (anche in sola lettura) | `banda/RisposteTabella`, `EventoView` | `BandaViewTest` | [x] |
 | 3 | Pagina pubblica del riepilogo, anteprima WhatsApp; nella scheda evento "Riepilogo da condividere" con link e WhatsApp | `banda/RiepilogoEventoView`, `AnteprimaEvento`, `EventoView` | `BandaViewTest`, `./mvnw test` | [x] |
-| 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test`, curl og:title | [ ] |
+| 4 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test`, curl og:title | [x] |
 
 ## Fuori ambito
 
 - Riepilogo filtrato per sezione (per lo staff).
 
 ## Registro
+
+- Tutti i passi completati. `./mvnw test`: 443 test, tutti verdi (nuovi: `LinkRiepilogoServiceTest`,
+  `BandaViewTest.maestro_creaIlLinkAlRiepilogo…`, `staff_nonCondivide…`, `anonimo_riepilogoInSolaLettura…`).
+- Produzione: solo la tabella nuova `link_riepiloghi`, creata da `ddl-auto=update`. `APP_URL` deve essere l'indirizzo
+  pubblico (usato nel link).
+- Anteprima WhatsApp verificata nel test (`AnteprimaEvento.meta` con "Presenze – <nome>" e `noindex`); non con curl
+  sull'app avviata: il collegamento in `Application.configurePage` è lo stesso del link dell'evento, già verificato.
+- Non verificato nel browser: resa della pagina pubblica su computer e smartphone.
+- Chi riceve il link vede nomi, risposte e note di tutti: va mandato solo a chi deve vederlo (scritto nel dialog).

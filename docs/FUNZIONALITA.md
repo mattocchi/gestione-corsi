@@ -704,7 +704,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] La sezione dell'evento con il dettaglio dei musicisti è ottima così su desktop; su mobile dobbiamo trovare una soluzione più bella delle card raggruppate, se possibile anche diversa da desktop senza smontare quella desktop. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Su smartphone un elenco unico con un titolo per sezione (nome, presenti, badge del minimo) e righe compatte dei musicisti (numero, nome, nota, risposta da toccare a destra); con più date una scheda per data; tocco sul nome = menu con Correggi e Link personale. La tabella su computer resta com'è._
-* [ ] Nella scheda evento aggiungi un link per vedere l'evento in modalità maestro in sola lettura, quindi un riepilogo in cui si vede tutto e le presenze, che si possa condividere via WhatsApp senza richiedere accesso.
+* [x] Nella scheda evento aggiungi un link per vedere l'evento in modalità maestro in sola lettura, quindi un riepilogo in cui si vede tutto e le presenze, che si possa condividere via WhatsApp senza richiedere accesso. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Link con codice segreto per evento (diverso da quello per rispondere), "Nuovo link" annulla il precedente, scade 7 giorni dopo l'ultima data. Mostra tutto come al maestro (sezioni con conteggi e minimo, musicisti con numero, nome, risposta e nota) senza telefoni né pulsanti. Lo creano admin, segreteria e maestro._
 
 ### SEZIONI

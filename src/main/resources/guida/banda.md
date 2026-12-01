@@ -16,6 +16,8 @@ Staff e maestro vedono anche:
 - *Link personale* (icona catena): per chi non riesce ad accedere, un link che apre solo la sua risposta senza password. Mandalo con *Manda con WhatsApp*; un nuovo link annulla il precedente.
 - *Condividi e promemoria*: il link per il gruppo con *Condividi su WhatsApp*, chi è *Da sollecitare* (non ha ancora risposto: da mandare il giorno prima del termine) e chi è *Da ricordare* (presenti e incerti: da mandare la vigilia), ognuno con il suo messaggio già scritto.
 
+*Riepilogo da condividere* (maestro): *Crea il link al riepilogo* dà un link che mostra l'evento in sola lettura, con tutte le sezioni, le presenze e le note, a chi non ha l'accesso all'app; mandalo con *Manda con WhatsApp*. Funziona fino a una settimana dopo l'evento; *Nuovo link al riepilogo* annulla il precedente (il link non si può rivedere: se serve di nuovo, creane uno nuovo).
+
 Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, luogo, descrizione, una o più date con gli orari (facoltativi, es. "14:00, 15:30"), termine adesioni e minimo per sezione.
 
 ## Le mie presenze
