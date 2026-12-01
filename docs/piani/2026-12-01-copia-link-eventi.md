@@ -25,7 +25,7 @@ negli appunti. Voce `[F-2026-12-01/EVENTI.3]` in `docs/FUNZIONALITA.md`.
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `CopiaTesto` e pulsante Copia accanto ai tre link | `views/CopiaTesto`, `EventoView` | `BandaViewTest`, `./mvnw test` | [ ] |
+| 1 | `CopiaTesto` e pulsante Copia accanto ai tre link | `views/CopiaTesto`, `EventoView` | `BandaViewTest`, `./mvnw test` | [x] |
 | 2 | Guide, Registro; voce completata | `guida/*.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
 
 ## Fuori ambito

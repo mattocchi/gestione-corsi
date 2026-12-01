@@ -43,6 +43,7 @@ import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.textfield.TextField;
 import it.attocchi.service.MusicistaService;
 import it.attocchi.service.PermessiBanda;
+import it.attocchi.views.CopiaTesto;
 import it.attocchi.views.FiltriIndirizzo;
 import it.attocchi.views.MainLayout;
 import it.attocchi.views.SegmentedControl;
@@ -313,7 +314,8 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         Anchor apri = new Anchor(link, "Apri il riepilogo");
         apri.setTarget("_blank");
         apri.setRouterIgnore(true);
-        VerticalLayout contenuto = new VerticalLayout(spiegazione, campo, whatsapp("Manda con WhatsApp", null, messaggio), apri);
+        VerticalLayout contenuto = new VerticalLayout(spiegazione, campo,
+            pulsantiLink(whatsapp("Manda con WhatsApp", null, messaggio), link), apri);
         contenuto.addClassNames("p-0");
         dialog.add(contenuto);
         dialog.getFooter().add(ViewSupport.closeButton(dialog, "Chiudi"));
@@ -343,7 +345,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             + (evento.getLuogo() == null ? "" : " – " + evento.getLuogo())
             + (evento.isChiuso(oggi) ? "" : ". Rispondi entro " + it.attocchi.views.Formati.data(evento.getChiusura()))
             + ": " + link;
-        contenitore.add(campo, whatsapp("Condividi su WhatsApp", null, invito));
+        contenitore.add(campo, pulsantiLink(whatsapp("Condividi su WhatsApp", null, invito), link));
 
         List<RigaMusicista> sollecitare = AdesioneService.daSollecitare(prospetto, oggi);
         contenitore.add(titoletto("Da sollecitare (" + sollecitare.size() + ")",
@@ -384,6 +386,13 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         nome.addClassNames("grow min-w-0");
         Div div = new Div(nome, whatsapp("WhatsApp", riga.musicista().getUser().getTelefono(), testo));
         div.addClassNames("flex flex-wrap items-center gap-2 sm:max-w-xl");
+        return div;
+    }
+
+    /** WhatsApp e "Copia" (solo l'indirizzo) uno accanto all'altro. */
+    private static Component pulsantiLink(Anchor whatsapp, String link) {
+        Div div = new Div(whatsapp, CopiaTesto.pulsante(link));
+        div.addClassNames("flex flex-wrap items-center gap-2");
         return div;
     }
 
@@ -430,7 +439,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         campo.setValue(link);
         campo.setReadOnly(true);
         campo.addClassNames("w-full");
-        Anchor whatsapp = whatsapp("Manda con WhatsApp", musicista.getUser().getTelefono(), messaggio);
+        Component whatsapp = pulsantiLink(whatsapp("Manda con WhatsApp", musicista.getUser().getTelefono(), messaggio), link);
         Span senzaNumero = new Span(musicista.getUser().getTelefono() == null || musicista.getUser().getTelefono().isBlank()
             ? "Nessun telefono nella scheda: WhatsApp chiederà a chi mandarlo." : "");
         senzaNumero.addClassNames(Stili.TESTO_SECONDARIO);

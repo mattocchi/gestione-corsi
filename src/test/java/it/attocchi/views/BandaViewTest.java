@@ -139,6 +139,11 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertTrue(link.contains("/riepilogo-evento/"), link);
             Anchor whatsapp = find(Anchor.class).withText("Manda con WhatsApp").single();
             assertTrue(whatsapp.getHref().startsWith("https://wa.me/?text="));
+            // "Copia" accanto a WhatsApp: copia solo l'indirizzo (nel browser); anche per il link del gruppo
+            List<Button> copia = find(Button.class).withText("Copia").all();
+            assertTrue(copia.stream().anyMatch(b -> link.equals(b.getElement().getAttribute("data-copia"))));
+            String gruppo = find(TextField.class).withLabel("Link per il gruppo").single().getValue();
+            assertTrue(copia.stream().anyMatch(b -> gruppo.equals(b.getElement().getAttribute("data-copia"))));
             // Ora c'è un link: si può solo crearne uno nuovo
             assertTrue(find(Button.class).withText("Nuovo link al riepilogo").exists());
             String token = link.substring(link.lastIndexOf('/') + 1);
