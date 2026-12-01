@@ -4,6 +4,7 @@ import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -26,6 +27,7 @@ import it.attocchi.views.ViewSupport;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -69,7 +71,9 @@ public class SezioniScheda extends VerticalLayout {
     }
 
     private static String staff(Sezione sezione) {
-        return sezione.getStaff().stream().map(User::getNomeCompleto).sorted().collect(Collectors.joining(", "));
+        return sezione.getStaffInOrdine().stream()
+            .map(u -> u.equals(sezione.getStaffPrincipale()) ? u.getNomeCompleto() + " (principale)" : u.getNomeCompleto())
+            .collect(Collectors.joining(", "));
     }
 
     private Badge createStatoBadge(Sezione sezione) {
@@ -120,20 +124,41 @@ public class SezioniScheda extends VerticalLayout {
         minimo.setHelperText("Si può cambiare nel singolo evento");
         minimo.addClassNames("w-full");
 
-        MultiSelectComboBox<User> staff = new MultiSelectComboBox<>("Staff");
-        staff.setItemLabelGenerator(User::getNomeCompleto);
         Set<User> scelte = new LinkedHashSet<>(sezioneService.utentiStaff());
         scelte.addAll(sezione.getStaff());
-        staff.setItems(scelte.stream().sorted(Comparator.comparing(User::getNomeCompleto)).toList());
-        staff.setHelperText("Utenti con il ruolo Staff: vedono e correggono le adesioni di questa sezione");
+        if (sezione.getStaffPrincipale() != null) {
+            scelte.add(sezione.getStaffPrincipale());
+        }
+        List<User> utentiStaff = scelte.stream().sorted(Comparator.comparing(User::getNomeCompleto)).toList();
+        ComboBox<User> principale = new ComboBox<>("Staff principale");
+        principale.setItemLabelGenerator(User::getNomeCompleto);
+        principale.setItems(utentiStaff);
+        principale.setClearButtonVisible(true);
+        principale.setHelperText("Facoltativo: il responsabile della sezione");
+        principale.addClassNames("w-full");
+        MultiSelectComboBox<User> staff = new MultiSelectComboBox<>("Altro staff");
+        staff.setItemLabelGenerator(User::getNomeCompleto);
+        staff.setItems(utentiStaff);
+        staff.setHelperText("Utenti con il ruolo Staff: tutti, principale compreso, vedono e correggono le adesioni"
+            + " di questa sezione");
         staff.addClassNames("w-full");
+        // Chi diventa principale esce dall'altro staff
+        principale.addValueChangeListener(e -> {
+            if (e.getValue() != null && staff.getValue().contains(e.getValue())) {
+                staff.deselect(e.getValue());
+            }
+        });
 
         Binder<Sezione> binder = new Binder<>(Sezione.class);
         binder.forField(nome).asRequired("Inserisci il nome della sezione").bind(Sezione::getNome, Sezione::setNome);
         binder.forField(minimo).withNullRepresentation(0)
             .withValidator(v -> v >= 0, "Il minimo non può essere negativo")
             .bind(Sezione::getMinimo, Sezione::setMinimo);
-        binder.forField(staff).bind(s -> new HashSet<>(s.getStaff()), (s, v) -> s.setStaff(new HashSet<>(v)));
+        binder.forField(principale).bind(Sezione::getStaffPrincipale, Sezione::setStaffPrincipale);
+        binder.forField(staff)
+            .withValidator(v -> principale.getValue() == null || !v.contains(principale.getValue()),
+                "Lo staff principale non va anche nell'altro staff")
+            .bind(s -> new HashSet<>(s.getStaff()), (s, v) -> s.setStaff(new HashSet<>(v)));
         binder.readBean(sezione);
 
         Button saveButton = new Button("Salva", e -> {
@@ -153,7 +178,7 @@ public class SezioniScheda extends VerticalLayout {
         });
         saveButton.addThemeVariants(ButtonVariant.PRIMARY);
 
-        VerticalLayout content = new VerticalLayout(nome, minimo, staff);
+        VerticalLayout content = new VerticalLayout(nome, minimo, principale, staff);
         content.addClassNames("p-0");
         dialog.add(content);
         dialog.getFooter().add(ViewSupport.closeButton(dialog, "Annulla"), saveButton);

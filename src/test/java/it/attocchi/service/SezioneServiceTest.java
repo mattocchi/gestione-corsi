@@ -70,4 +70,53 @@ class SezioneServiceTest {
             sezioneService.elimina(seconda.getId());
         }
     }
+
+    @Autowired
+    private UserService userService;
+
+    @Test
+    void staffPrincipale_stessiPermessiPrimoEMaiAncheNellAltroStaff() {
+        User capo = new User();
+        capo.setUsername("capo.sezioneprova");
+        capo.setNome("Carla");
+        capo.setCognome("Capo");
+        capo.getRoles().add(SezioneService.RUOLO_STAFF);
+        capo = userService.save(capo, "password1");
+        User aiuto = new User();
+        aiuto.setUsername("aiuto.sezioneprova");
+        aiuto.setNome("Aldo");
+        aiuto.setCognome("Aiuto");
+        aiuto.getRoles().add(SezioneService.RUOLO_STAFF);
+        aiuto = userService.save(aiuto, "password1");
+        Sezione corni = new Sezione("Corni staff prova", 1);
+        corni.setStaffPrincipale(capo);
+        corni.setStaff(new java.util.HashSet<>(Set.of(capo)));
+        Sezione doppia = corni;
+        assertThrows(IllegalArgumentException.class, () -> sezioneService.salva(doppia), "principale anche nell'altro staff");
+        corni.setStaff(new java.util.HashSet<>(Set.of(aiuto)));
+        corni = sezioneService.salva(corni);
+        try {
+            User principale = capo;
+            User altro = aiuto;
+            assertEquals(java.util.List.of(principale, altro), corni.getStaffInOrdine());
+            assertTrue(corni.haStaff("capo.sezioneprova"));
+            assertTrue(corni.haStaff("aiuto.sezioneprova"));
+            Long id = corni.getId();
+            assertTrue(sezioneService.delloStaff("capo.sezioneprova").stream().anyMatch(s -> s.getId().equals(id)));
+
+            // Senza il ruolo Staff non può essere principale
+            User admin = userRepository.findByUsername("admin").orElseThrow();
+            corni.setStaffPrincipale(admin);
+            Sezione senzaRuolo = corni;
+            assertThrows(IllegalArgumentException.class, () -> sezioneService.salva(senzaRuolo));
+        } finally {
+            Sezione salvata = sezioneService.trova(corni.getId());
+            salvata.setStaffPrincipale(null);
+            salvata.setStaff(new java.util.HashSet<>());
+            sezioneService.salva(salvata);
+            sezioneService.elimina(salvata.getId());
+            userRepository.deleteById(capo.getId());
+            userRepository.deleteById(aiuto.getId());
+        }
+    }
 }

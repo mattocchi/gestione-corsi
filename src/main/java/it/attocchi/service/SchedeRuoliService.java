@@ -157,7 +157,12 @@ public class SchedeRuoliService {
             genitoreRepository.delete(genitore);
         });
         // Staff di qualche sezione: lo si toglie
-        sezioneRepository.findAll().forEach(sezione -> sezione.getStaff().removeIf(u -> u.getId().equals(userId)));
+        sezioneRepository.findAll().forEach(sezione -> {
+            sezione.getStaff().removeIf(u -> u.getId().equals(userId));
+            if (sezione.getStaffPrincipale() != null && sezione.getStaffPrincipale().getId().equals(userId)) {
+                sezione.setStaffPrincipale(null);
+            }
+        });
         sezioneRepository.flush();
         recuperoPasswordRepository.deleteByUserId(userId);
         userRepository.deleteById(userId);

@@ -30,7 +30,7 @@ Una sezione può avere uno staff principale e altri secondari. Voce `[F-2026-12-
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `Sezione.staffPrincipale`, `haStaff` con il principale, validazione, eliminazione utente; dialog e colonna in Impostazioni › Sezioni; dati demo | `Sezione`, `SezioneService`, `SchedeRuoliService`, `SezioniScheda`, `DatiDemoBanda` | `SezioneServiceTest`, `./mvnw test` | [ ] |
+| 1 | `Sezione.staffPrincipale`, `haStaff` con il principale, validazione, eliminazione utente; dialog e colonna in Impostazioni › Sezioni; dati demo | `Sezione`, `SezioneService`, `SchedeRuoliService`, `SezioniScheda`, `DatiDemoBanda` | `SezioneServiceTest`, `./mvnw test` | [x] |
 | 2 | Staff della sezione nel profilo del musicista | `ProfiloView` | `BandaViewTest` | [ ] |
 | 3 | Guide, CLAUDE.md, Registro; voce completata | `guida/*.md`, `CLAUDE.md`, `FUNZIONALITA.md` | `./mvnw test` | [ ] |
 

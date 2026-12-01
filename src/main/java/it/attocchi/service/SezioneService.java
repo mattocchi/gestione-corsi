@@ -94,7 +94,10 @@ public class SezioneService {
         return usi.stream().anyMatch(u -> u.usa(sezioneId));
     }
 
-    /** Crea o modifica una sezione: nome obbligatorio e unico, minimo non negativo, staff solo utenti STAFF. */
+    /**
+     * Crea o modifica una sezione: nome obbligatorio e unico, minimo non negativo, staff (principale e altro) solo utenti
+     * STAFF, il principale non anche nell'altro staff.
+     */
     @Transactional
     public Sezione salva(Sezione sezione) {
         String nome = sezione.getNome() == null ? "" : sezione.getNome().strip();
@@ -115,6 +118,16 @@ public class SezioneService {
         sezione.getStaff().stream().filter(u -> !u.getRoles().contains(RUOLO_STAFF)).findFirst().ifPresent(u -> {
             throw new IllegalArgumentException(u.getNomeCompleto() + " non ha il ruolo Staff");
         });
+        User principale = sezione.getStaffPrincipale();
+        if (principale != null) {
+            if (!principale.getRoles().contains(RUOLO_STAFF)) {
+                throw new IllegalArgumentException(principale.getNomeCompleto() + " non ha il ruolo Staff");
+            }
+            if (sezione.getStaff().stream().anyMatch(u -> u.getId().equals(principale.getId()))) {
+                throw new IllegalArgumentException(principale.getNomeCompleto()
+                    + " è già lo staff principale: toglilo dall'altro staff");
+            }
+        }
         sezione.setNome(nome);
         if (sezione.getOrdine() == null) {
             // Una sezione nuova va in fondo

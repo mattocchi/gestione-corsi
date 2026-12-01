@@ -70,9 +70,9 @@ class DatiDemoBanda {
 
         utente("Roberto", "Bassi", Set.of("MAESTRO"));
         Musicista marta = musicista("Marta", "Lodi", clarinetti, null, true, Set.of("STAFF"));
-        clarinetti.setStaff(new HashSet<>(Set.of(marta.getUser())));
+        clarinetti.setStaffPrincipale(marta.getUser());
         sezioneService.salva(clarinetti);
-        flauti.setStaff(new HashSet<>(Set.of(marta.getUser())));
+        flauti.setStaffPrincipale(marta.getUser());
         sezioneService.salva(flauti);
 
         Musicista luigi = musicista("Luigi", "Berti", clarinetti, null, true, Set.of());

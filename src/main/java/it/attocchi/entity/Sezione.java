@@ -10,7 +10,8 @@ import java.util.Set;
 /**
  * Sezione della banda (Clarinetti, Trombe, Percussioni…): ogni musicista ha una sezione principale e, se serve, altre
  * secondarie. {@code minimo} è il numero di musicisti sotto il quale un evento è a rischio (predefinito, modificabile
- * nel singolo evento). Gli utenti con il ruolo STAFF associati alla sezione ne vedono e correggono le adesioni.
+ * nel singolo evento). Gli utenti con il ruolo STAFF associati alla sezione ne vedono e correggono le adesioni: lo
+ * {@code staffPrincipale} (facoltativo, il responsabile) e l'altro {@code staff}, con gli stessi permessi.
  * {@code ordine} è la posizione scelta in Impostazioni › Sezioni, usata in tutti gli elenchi ({@link #PER_ORDINE}).
  */
 @Entity
@@ -45,6 +46,11 @@ public class Sezione {
     @JoinTable(name = "sezione_staff", joinColumns = @JoinColumn(name = "sezione_id"),
         inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> staff = new HashSet<>();
+
+    /** Responsabile della sezione (facoltativo), mai anche nell'altro {@link #staff}. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "staff_principale_id")
+    private User staffPrincipale;
 
     public Sezione() {
     }
@@ -98,9 +104,29 @@ public class Sezione {
         this.staff = staff;
     }
 
-    /** Se l'utente è staff di questa sezione. */
+    public User getStaffPrincipale() {
+        return staffPrincipale;
+    }
+
+    public void setStaffPrincipale(User staffPrincipale) {
+        this.staffPrincipale = staffPrincipale;
+    }
+
+    /** Tutto lo staff: prima il principale, poi gli altri per nome. */
+    public java.util.List<User> getStaffInOrdine() {
+        java.util.List<User> tutti = new java.util.ArrayList<>();
+        if (staffPrincipale != null) {
+            tutti.add(staffPrincipale);
+        }
+        staff.stream().filter(u -> staffPrincipale == null || !u.getId().equals(staffPrincipale.getId()))
+            .sorted(Comparator.comparing(User::getNomeCompleto, String.CASE_INSENSITIVE_ORDER)).forEach(tutti::add);
+        return tutti;
+    }
+
+    /** Se l'utente è staff di questa sezione (principale o altro). */
     public boolean haStaff(String username) {
-        return staff.stream().anyMatch(u -> u.getUsername().equals(username));
+        return (staffPrincipale != null && staffPrincipale.getUsername().equals(username))
+            || staff.stream().anyMatch(u -> u.getUsername().equals(username));
     }
 
     @Override
