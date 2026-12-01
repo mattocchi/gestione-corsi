@@ -28,4 +28,4 @@ Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, 
 
 ## Profilo
 
-**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, il numero di registro, le tue sezioni e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.
+**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, il numero di registro, le tue sezioni, lo staff della tua sezione (il principale per primo: è chi contattare) e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.

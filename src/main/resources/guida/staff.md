@@ -74,7 +74,7 @@ Negli elenchi filtri e *Cerca* restano nell'indirizzo della pagina: ricaricando,
 ## Impostazioni e profilo
 
 **[Impostazioni](impostazioni)**: anni scolastici, luoghi, festività, documenti, sezioni e quote associative della banda, in sei schede.
-- *Sezioni*: le sezioni della banda, nell'ordine che cambi con le frecce *Sposta su* / *Sposta giù* (vale in tutta l'app: eventi, elenco Musicisti), con il numero minimo per un evento (modificabile nel singolo evento) e lo *Staff* che le segue (utenti con il ruolo STAFF).
+- *Sezioni*: le sezioni della banda, nell'ordine che cambi con le frecce *Sposta su* / *Sposta giù* (vale in tutta l'app: eventi, elenco Musicisti), con il numero minimo per un evento (modificabile nel singolo evento), lo *Staff principale* (facoltativo, il responsabile) e l'*Altro staff* che le segue (utenti con il ruolo STAFF; tutti vedono e correggono le adesioni della sezione, il principale compare per primo).
 - *Quote associative*: l'importo della quota associativa per anno, uguale per tutti i musicisti (*Nuova quota* propone l'anno dopo con lo stesso importo). Un anno senza importo usa quello dell'anno precedente.
 - *Anni scolastici*: con *Modifica* (matita) imposti le scadenze di pagamento dell'anno, usate dalle conferme dei corsi che non hanno scadenze proprie.
 - Dopo aver cambiato le festività, l'app propone di aggiornare le lezioni dei corsi.
