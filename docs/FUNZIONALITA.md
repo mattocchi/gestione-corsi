@@ -706,7 +706,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-12-01: Su smartphone un elenco unico con un titolo per sezione (nome, presenti, badge del minimo) e righe compatte dei musicisti (numero, nome, nota, risposta da toccare a destra); con più date una scheda per data; tocco sul nome = menu con Correggi e Link personale. La tabella su computer resta com'è._
 * [x] Nella scheda evento aggiungi un link per vedere l'evento in modalità maestro in sola lettura, quindi un riepilogo in cui si vede tutto e le presenze, che si possa condividere via WhatsApp senza richiedere accesso. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Link con codice segreto per evento (diverso da quello per rispondere), "Nuovo link" annulla il precedente, scade 7 giorni dopo l'ultima data. Mostra tutto come al maestro (sezioni con conteggi e minimo, musicisti con numero, nome, risposta e nota) senza telefoni né pulsanti. Lo creano admin, segreteria e maestro._
-* [ ] Vicino ai link generati degli eventi, oltre al pulsante "WhatsApp", anche un piccolo pulsante COPIA per copiare negli appunti l'url.
+* [x] Vicino ai link generati degli eventi, oltre al pulsante "WhatsApp", anche un piccolo pulsante COPIA per copiare negli appunti l'url. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Pulsante "Copia" accanto a WhatsApp per il link del gruppo, il link personale e il link al riepilogo; copia solo l'indirizzo e mostra "Copiato" per due secondi._
 
 ### SEZIONI
