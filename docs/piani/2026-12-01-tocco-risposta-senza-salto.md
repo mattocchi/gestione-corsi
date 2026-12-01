@@ -19,10 +19,15 @@ deve aggiornare solo ciò che cambia, senza ricaricare né scorrere.
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | Dopo un tocco `RisposteCompatte.aggiorna` cambia solo i titoli delle sezioni (stesse righe e stesso badge); i promemoria si riscrivono dentro un contenitore fisso | `RisposteCompatte`, `EventoView` | `BandaViewTest` (la riga toccata resta lo stesso componente), `./mvnw test` | [x] |
-| 2 | Registro | piano | — | [ ] |
+| 2 | Registro | piano | — | [x] |
 
 ## Fuori ambito
 
 - Il cambio di data dalle schede ridisegna ancora l'elenco (si tocca in cima alla lista).
 
 ## Registro
+
+- `./mvnw test`: 438 test, tutti verdi; `BandaViewTest.segreteria_risposteCompatte…` verifica che dopo il tocco la riga
+  sia lo stesso componente ancora nella pagina e che il titolo della sezione si aggiorni.
+- Nessuna chiamata ricarica la pagina: è sempre stata una richiesta al server; ora cambia solo ciò che serve.
+- Non verificato su uno smartphone vero che la posizione resti ferma (i test browserless non scorrono la pagina).
