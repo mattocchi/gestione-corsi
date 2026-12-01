@@ -318,9 +318,12 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("0/\\d+ presenti")).exists());
             java.util.function.Supplier<RispostaTocco> luigi = () -> find(RispostaTocco.class).from(compatte).all().stream()
                 .filter(t -> t.getElement().getAttribute("aria-label").startsWith("Luigi Berti")).findFirst().orElseThrow();
-            // Prima data: un tocco → Presente, solo per quella data
-            tocca(luigi.get());
-            assertEquals(Risposta.PRESENTE, luigi.get().getRisposta());
+            // Prima data: un tocco → Presente, solo per quella data; la riga non si ridisegna (la pagina non salta)
+            RispostaTocco toccato = luigi.get();
+            tocca(toccato);
+            assertEquals(Risposta.PRESENTE, toccato.getRisposta());
+            org.junit.jupiter.api.Assertions.assertSame(toccato, luigi.get());
+            assertTrue(toccato.isAttached());
             assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("1/\\d+ presenti")).exists());
             // Seconda data dalle schede: ancora senza risposta
             it.attocchi.views.Schede<it.attocchi.entity.EventoData> date =

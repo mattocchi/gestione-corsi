@@ -78,7 +78,8 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private final String username;
     private Evento evento;
     /** Promemoria, sostituiti quando cambia una risposta con un tocco. */
-    private Component condivisione;
+    /** Contenitore fisso dei promemoria: dopo un tocco se ne riscrive il contenuto, senza sostituirlo nella pagina. */
+    private final Div condivisione = new Div();
 
     public EventoView(EventoService eventoService, AdesioneService adesioneService, MusicistaService musicistaService,
                       PermessiBanda permessi, LinkAdesioneService linkAdesioneService,
@@ -136,7 +137,9 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         }
         if (permessi.vedeAdesioni(username)) {
             Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
-            condivisione = condividi(prospetto, oggi);
+            condivisione.removeAll();
+            condivisione.addClassNames("w-full");
+            condivisione.add(condividi(prospetto, oggi));
             Span aiuto = new Span("Per ogni sezione presenti, incerti e assenti con il minimo; sotto i suoi musicisti. "
                 + "Tocca una risposta per cambiarla: Presente, Incerto, Assente. Con la matita la nota e la sezione.");
             aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
@@ -266,10 +269,9 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     private void aggiornaProspetto() {
         Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
         caricaVoci(prospetto);
-        risposteCompatte.mostra(prospetto);
-        Component nuovaCondivisione = condividi(prospetto, LocalDate.now());
-        replace(condivisione, nuovaCondivisione);
-        condivisione = nuovaCondivisione;
+        risposteCompatte.aggiorna(prospetto);
+        condivisione.removeAll();
+        condivisione.add(condividi(prospetto, LocalDate.now()));
     }
 
     /**

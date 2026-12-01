@@ -45,6 +45,11 @@ public class RisposteCompatte extends Div {
     private final Azioni azioni;
     private final Div elenco = new Div();
     private final Map<Long, ContextMenu> menu = new HashMap<>();
+    /** Conteggio e badge del minimo nel titolo di ogni sezione, aggiornati dopo un tocco senza ridisegnare. */
+    private final Map<Long, Titolo> titoli = new HashMap<>();
+
+    private record Titolo(Span conteggio, Div minimo) {
+    }
     private EventoData data;
     private Prospetto prospetto;
 
@@ -64,10 +69,24 @@ public class RisposteCompatte extends Div {
         add(elenco);
     }
 
-    /** Mostra (o aggiorna dopo un tocco) le risposte del prospetto, per la data scelta. */
+    /** Mostra le risposte del prospetto, per la data scelta (ridisegna l'elenco). */
     public void mostra(Prospetto prospetto) {
         this.prospetto = prospetto;
         disegna();
+    }
+
+    /**
+     * Dopo un tocco su una risposta: cambia solo conteggi e minimo nei titoli delle sezioni. Le righe restano quelle
+     * (il badge toccato si è già aggiornato), così la pagina non si sposta; si ridisegna solo se cambiano le sezioni.
+     */
+    public void aggiorna(Prospetto prospetto) {
+        this.prospetto = prospetto;
+        if (!prospetto.sezioni().stream().allMatch(r -> titoli.containsKey(r.sezione().getId()))
+            || prospetto.sezioni().size() != titoli.size()) {
+            disegna();
+            return;
+        }
+        prospetto.sezioni().forEach(r -> scriviConteggio(r, titoli.get(r.sezione().getId())));
     }
 
     /** Menu del musicista (Correggi, Link personale), {@code null} se non lo si può correggere; usato nei test. */
@@ -78,6 +97,7 @@ public class RisposteCompatte extends Div {
     private void disegna() {
         elenco.removeAll();
         menu.clear();
+        titoli.clear();
         if (prospetto == null) {
             return;
         }
@@ -107,21 +127,31 @@ public class RisposteCompatte extends Div {
         titolo.addClassNames("flex flex-wrap items-center gap-x-2 gap-y-1 pt-5 pb-1"
             + " border-b-2 border-(--vaadin-border-color)");
         if (riepilogo != null) {
-            Conteggio c = riepilogo.conteggio(data);
-            int totale = c.presenti() + c.incerti() + c.assenti() + c.senzaRisposta();
-            Span conteggio = new Span(c.presenti() + "/" + totale + " presenti"
-                + (c.incerti() > 0 ? " · " + c.incerti() + (c.incerti() == 1 ? " incerto" : " incerti") : ""));
+            Span conteggio = new Span();
             conteggio.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
-            boolean sotto = riepilogo.sottoMinimo(data);
-            Badge minimo = sotto ? new Badge("Min " + riepilogo.minimo(), VaadinIcon.WARNING.create())
-                : new Badge("Min " + riepilogo.minimo(), VaadinIcon.CHECK.create());
-            minimo.addThemeVariants(sotto ? BadgeVariant.ERROR : BadgeVariant.SUCCESS);
-            minimo.getElement().setAttribute("title", sotto ? "Sotto il minimo di " + riepilogo.minimo()
-                : "Minimo di " + riepilogo.minimo() + " raggiunto");
+            Div minimo = new Div();
             minimo.addClassNames("ms-auto");
+            Titolo parti = new Titolo(conteggio, minimo);
+            scriviConteggio(riepilogo, parti);
+            titoli.put(riepilogo.sezione().getId(), parti);
             titolo.add(conteggio, minimo);
         }
         return titolo;
+    }
+
+    private void scriviConteggio(RiepilogoSezione riepilogo, Titolo titolo) {
+        Conteggio c = riepilogo.conteggio(data);
+        int totale = c.presenti() + c.incerti() + c.assenti() + c.senzaRisposta();
+        titolo.conteggio().setText(c.presenti() + "/" + totale + " presenti"
+            + (c.incerti() > 0 ? " · " + c.incerti() + (c.incerti() == 1 ? " incerto" : " incerti") : ""));
+        boolean sotto = riepilogo.sottoMinimo(data);
+        Badge minimo = sotto ? new Badge("Min " + riepilogo.minimo(), VaadinIcon.WARNING.create())
+            : new Badge("Min " + riepilogo.minimo(), VaadinIcon.CHECK.create());
+        minimo.addThemeVariants(sotto ? BadgeVariant.ERROR : BadgeVariant.SUCCESS);
+        minimo.getElement().setAttribute("title", sotto ? "Sotto il minimo di " + riepilogo.minimo()
+            : "Minimo di " + riepilogo.minimo() + " raggiunto");
+        titolo.minimo().removeAll();
+        titolo.minimo().add(minimo);
     }
 
     /** Numero, nome e nota a sinistra (tocco = menu), risposta a destra. */

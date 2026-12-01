@@ -18,7 +18,7 @@ deve aggiornare solo ciò che cambia, senza ricaricare né scorrere.
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Dopo un tocco `RisposteCompatte.aggiorna` cambia solo i titoli delle sezioni (stesse righe e stesso badge); i promemoria si riscrivono dentro un contenitore fisso | `RisposteCompatte`, `EventoView` | `BandaViewTest` (la riga toccata resta lo stesso componente), `./mvnw test` | [ ] |
+| 1 | Dopo un tocco `RisposteCompatte.aggiorna` cambia solo i titoli delle sezioni (stesse righe e stesso badge); i promemoria si riscrivono dentro un contenitore fisso | `RisposteCompatte`, `EventoView` | `BandaViewTest` (la riga toccata resta lo stesso componente), `./mvnw test` | [x] |
 | 2 | Registro | piano | — | [ ] |
 
 ## Fuori ambito
