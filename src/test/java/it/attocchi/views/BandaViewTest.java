@@ -394,7 +394,7 @@ class BandaViewTest extends SpringBrowserlessTest {
                 find(it.attocchi.views.banda.RisposteCompatte.class).single();
             // Titolo della sezione con presenti sul totale e badge del minimo
             assertTrue(find(Span.class).from(compatte).withText("Clarinetti").exists());
-            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("0/\\d+ presenti")).exists());
+            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getElement().getTextRecursively().matches("0/\\d+ presenti")).exists());
             java.util.function.Supplier<RispostaTocco> luigi = () -> find(RispostaTocco.class).from(compatte).all().stream()
                 .filter(t -> t.getElement().getAttribute("aria-label").startsWith("Luigi Berti")).findFirst().orElseThrow();
             // Prima data: un tocco → Presente, solo per quella data; la riga non si ridisegna (la pagina non salta)
@@ -403,7 +403,10 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertEquals(Risposta.PRESENTE, toccato.getRisposta());
             org.junit.jupiter.api.Assertions.assertSame(toccato, luigi.get());
             assertTrue(toccato.isAttached());
-            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getText().matches("1/\\d+ presenti")).exists());
+            assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getElement().getTextRecursively().matches("1/\\d+ presenti")).exists());
+            // Il numero dei presenti è uno Span a sé, con il peso del nome della sezione
+            assertTrue(find(Span.class).from(compatte).withText("1")
+                .withCondition(t -> t.hasClassName("font-(--aura-font-weight-semibold)")).exists());
             // Seconda data dalle schede: ancora senza risposta
             it.attocchi.views.Schede<it.attocchi.entity.EventoData> date =
                 find(it.attocchi.views.Schede.class).from(compatte).single();

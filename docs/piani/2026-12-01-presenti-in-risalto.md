@@ -18,7 +18,7 @@
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Numero dei presenti in risalto nel titolo della sezione | `RisposteCompatte`, `BandaViewTest` | `./mvnw test` | [ ] |
+| 1 | Numero dei presenti in risalto nel titolo della sezione | `RisposteCompatte`, `BandaViewTest` | `./mvnw test` | [x] |
 | 2 | Registro | piano | — | [ ] |
 
 ## Fuori ambito

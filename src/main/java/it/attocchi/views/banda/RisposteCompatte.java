@@ -48,7 +48,8 @@ public class RisposteCompatte extends Div {
     /** Conteggio e badge del minimo nel titolo di ogni sezione, aggiornati dopo un tocco senza ridisegnare. */
     private final Map<Long, Titolo> titoli = new HashMap<>();
 
-    private record Titolo(Span conteggio, Div minimo) {
+    /** {@code presenti} è il numero in risalto, {@code resto} "/6 presenti · 1 incerto". */
+    private record Titolo(Span presenti, Span resto, Div minimo) {
     }
     private EventoData data;
     private Prospetto prospetto;
@@ -119,7 +120,7 @@ public class RisposteCompatte extends Div {
         }
     }
 
-    /** "CLARINETTI  4/6 presenti · 1 incerto" con il badge del minimo. */
+    /** "CLARINETTI  <b>4</b>/6 presenti · 1 incerto" con il badge del minimo (il numero dei presenti in risalto). */
     private Component titolo(String nome, RiepilogoSezione riepilogo) {
         Span sezione = new Span(nome);
         sezione.addClassNames("uppercase tracking-wide text-(length:--aura-font-size-s) font-(--aura-font-weight-semibold)");
@@ -127,11 +128,15 @@ public class RisposteCompatte extends Div {
         titolo.addClassNames("flex flex-wrap items-center gap-x-2 gap-y-1 pt-5 pb-1"
             + " border-b-2 border-(--vaadin-border-color)");
         if (riepilogo != null) {
-            Span conteggio = new Span();
-            conteggio.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
+            // Il numero dei presenti grande come il nome della sezione, il resto secondario
+            Span presenti = new Span();
+            presenti.addClassNames("text-(length:--aura-font-size-s) font-(--aura-font-weight-semibold) tabular-nums");
+            Span resto = new Span();
+            resto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
+            Span conteggio = new Span(presenti, resto);
             Div minimo = new Div();
             minimo.addClassNames("ms-auto");
-            Titolo parti = new Titolo(conteggio, minimo);
+            Titolo parti = new Titolo(presenti, resto, minimo);
             scriviConteggio(riepilogo, parti);
             titoli.put(riepilogo.sezione().getId(), parti);
             titolo.add(conteggio, minimo);
@@ -142,7 +147,8 @@ public class RisposteCompatte extends Div {
     private void scriviConteggio(RiepilogoSezione riepilogo, Titolo titolo) {
         Conteggio c = riepilogo.conteggio(data);
         int totale = c.presenti() + c.incerti() + c.assenti() + c.senzaRisposta();
-        titolo.conteggio().setText(c.presenti() + "/" + totale + " presenti"
+        titolo.presenti().setText(String.valueOf(c.presenti()));
+        titolo.resto().setText("/" + totale + " presenti"
             + (c.incerti() > 0 ? " · " + c.incerti() + (c.incerti() == 1 ? " incerto" : " incerti") : ""));
         boolean sotto = riepilogo.sottoMinimo(data);
         Badge minimo = sotto ? new Badge("Min " + riepilogo.minimo(), VaadinIcon.WARNING.create())
