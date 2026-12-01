@@ -708,3 +708,4 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### SEZIONI
 
 * [ ] Una sezione può avere uno staff principale ed altri secondari.
+  _Chiarimento 2026-12-01: Stessi permessi, il principale è il responsabile e compare per primo; facoltativo, scelto nel dialog della sezione ("Staff principale" e "Altro staff", mai la stessa persona in entrambi); lo staff attuale resta come altro staff. Si vede in Impostazioni › Sezioni e nel profilo del musicista (staff della sua sezione), non nella pagina dell'evento._
