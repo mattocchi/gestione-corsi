@@ -318,7 +318,7 @@ public class HomeView extends VerticalLayout {
             etichetta.addClassNames(Stili.TESTO_SECONDARIO, "grow min-w-0");
             RispostaTocco tocco = new RispostaTocco("La tua risposta per " + evento.getNome() + ", " + quando,
                 mia == null ? null : mia.risposta(data),
-                () -> adesioneService.cambiaMiaRisposta(evento.getId(), username, data.getId(), LocalDate.now()), null);
+                r -> adesioneService.impostaMiaRisposta(evento.getId(), username, data.getId(), r, LocalDate.now()), null);
             Div riga = new Div(etichetta, tocco);
             riga.addClassNames("flex items-center gap-2");
             risposte.add(riga);

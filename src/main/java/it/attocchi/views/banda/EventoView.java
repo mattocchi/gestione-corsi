@@ -220,7 +220,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             return BandaUI.badge(riga.risposta(data));
         }
         return new RispostaTocco(riga.musicista().getNomeCompleto() + ", " + BandaUI.data(data), riga.risposta(data),
-            () -> adesioneService.cambiaRisposta(evento.getId(), riga.musicista().getId(), data.getId(), username),
+            r -> adesioneService.impostaRisposta(evento.getId(), riga.musicista().getId(), data.getId(), r, username),
             r -> aggiornaProspetto());
     }
 

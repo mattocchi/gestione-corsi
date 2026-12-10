@@ -180,39 +180,41 @@ public class AdesioneService implements EventoService.DateEliminate {
 
     /**
      * Correzione con un tocco (staff delle sue sezioni, maestro, admin, segreteria, anche dopo la chiusura): la risposta
-     * del musicista per la data passa alla successiva ({@link Risposta#successiva}); restituisce quella nuova.
+     * del musicista per la data diventa quella scelta (il ciclo Presente → Incerto → Assente lo fa il browser, vedi
+     * {@code views.Tocco}); le altre date e la nota restano.
      */
     @Transactional
-    public Risposta cambiaRisposta(Long eventoId, Long musicistaId, Long dataId, String username) {
+    public void impostaRisposta(Long eventoId, Long musicistaId, Long dataId, Risposta risposta, String username) {
         Evento evento = evento(eventoId);
         Musicista musicista = musicistaRepository.findById(musicistaId).orElseThrow();
         verificaCorrezione(username, sezioneIn(evento, musicista));
-        return cicla(evento, musicista, dataId, username);
+        imposta(evento, musicista, dataId, risposta, username);
     }
 
     /** Il musicista collegato cambia con un tocco la sua risposta per una data, con le regole di {@link #rispondi}. */
     @Transactional
-    public Risposta cambiaMiaRisposta(Long eventoId, String username, Long dataId, LocalDate oggi) {
+    public void impostaMiaRisposta(Long eventoId, String username, Long dataId, Risposta risposta, LocalDate oggi) {
         Evento evento = evento(eventoId);
         Optional<Musicista> musicista = musicistaRepository.findByUserUsername(username);
         String motivo = motivoPerNonRispondere(evento, musicista, oggi);
         if (motivo != null) {
             throw new IllegalStateException(motivo);
         }
-        return cicla(evento, musicista.get(), dataId, username);
+        imposta(evento, musicista.get(), dataId, risposta, username);
     }
 
-    private Risposta cicla(Evento evento, Musicista musicista, Long dataId, String autore) {
+    private void imposta(Evento evento, Musicista musicista, Long dataId, Risposta risposta, String autore) {
+        if (risposta == null) {
+            throw new IllegalArgumentException("Risposta mancante");
+        }
         if (evento.getDate().stream().noneMatch(d -> d.getId().equals(dataId))) {
             throw new IllegalArgumentException("Data non dell'evento");
         }
         Adesione adesione = adesioneRepository.findByEventoIdAndMusicistaId(evento.getId(), musicista.getId())
             .orElseGet(() -> new Adesione(evento, musicista));
-        Risposta nuova = Risposta.successiva(adesione.getRisposte().get(dataId));
-        adesione.getRisposte().put(dataId, nuova);
+        adesione.getRisposte().put(dataId, risposta);
         adesione.aggiornata(autore, LocalDateTime.now());
         adesioneRepository.save(adesione);
-        return nuova;
     }
 
     /**

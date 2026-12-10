@@ -58,16 +58,17 @@ public class RegistroCompatto extends Div {
 
     private Div rigaTocco(Presenza presenza) {
         StatoPresenza iniziale = presenza.getStato() != null ? presenza.getStato() : StatoPresenza.PRESENTE;
-        Tocco area = new Tocco(Arrays.stream(StatoPresenza.values()).map(Enum::name).toList(), iniziale.name(),
-            nuovo -> salva(presenza, p -> p.setStato(StatoPresenza.valueOf(nuovo))));
+        Tocco area = new Tocco(Arrays.stream(StatoPresenza.values()).map(RegistroCompatto::stato).toList(), stato(iniziale),
+            nuovo -> salva(presenza, p -> p.setStato(Arrays.stream(StatoPresenza.values())
+                .filter(s -> stato(s).equals(nuovo)).findFirst().orElseThrow())));
         area.addClassNames("flex items-center gap-2 grow min-w-0");
         // Un badge per stato, mostrato solo con il suo stato: il tocco lo cambia subito nel browser (Tocco)
         Badge presente = badge(StatoPresenza.PRESENTE);
         presente.addClassNames("hidden group-data-[stato=PRESENTE]:inline-flex");
         Badge giustificata = badge(StatoPresenza.ASSENTE_GIUSTIFICATA);
-        giustificata.addClassNames("hidden group-data-[stato=ASSENTE_GIUSTIFICATA]:inline-flex");
+        giustificata.addClassNames("hidden group-data-[stato=GIUSTIFICATA]:inline-flex");
         Badge ingiustificata = badge(StatoPresenza.ASSENTE_INGIUSTIFICATA);
-        ingiustificata.addClassNames("hidden group-data-[stato=ASSENTE_INGIUSTIFICATA]:inline-flex");
+        ingiustificata.addClassNames("hidden group-data-[stato=INGIUSTIFICATA]:inline-flex");
         area.add(nome(presenza), presente, giustificata, ingiustificata);
         aggiornaEtichetta(presenza, area);
         area.addSalvatoListener(nuovo -> {
@@ -81,6 +82,15 @@ public class RegistroCompatto extends Div {
         Span nome = new Span(presenza.getAllievo().getNomeCompleto());
         nome.addClassNames("grow min-w-0 truncate");
         return nome;
+    }
+
+    /** Nome dello stato in {@code data-stato}: senza "_", che nelle classi Tailwind diventa uno spazio. */
+    private static String stato(StatoPresenza stato) {
+        return switch (stato) {
+            case PRESENTE -> "PRESENTE";
+            case ASSENTE_GIUSTIFICATA -> "GIUSTIFICATA";
+            case ASSENTE_INGIUSTIFICATA -> "INGIUSTIFICATA";
+        };
     }
 
     private static Badge badge(StatoPresenza stato) {

@@ -15,9 +15,4 @@ public enum Risposta {
     public String getEtichetta() {
         return etichetta;
     }
-
-    /** Stato dopo un tocco: Presente → Incerto → Assente → Presente; senza risposta Presente. */
-    public static Risposta successiva(Risposta risposta) {
-        return risposta == null ? PRESENTE : values()[(risposta.ordinal() + 1) % values().length];
-    }
 }

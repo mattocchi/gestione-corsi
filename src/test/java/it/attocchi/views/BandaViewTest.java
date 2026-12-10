@@ -329,9 +329,10 @@ class BandaViewTest extends SpringBrowserlessTest {
                 find(com.vaadin.flow.component.treegrid.TreeGrid.class).single());
     }
 
-    private static void tocca(com.vaadin.flow.component.Component componente) {
-        com.vaadin.flow.component.ComponentUtil.fireEvent(componente,
-            new com.vaadin.flow.component.ClickEvent<>(componente));
+    /** Un tocco su un {@link it.attocchi.views.Tocco}: lo stato successivo, come lo manda il browser. */
+    private static void tocca(it.attocchi.views.Tocco tocco) {
+        com.vaadin.flow.component.ComponentUtil.fireEvent(tocco,
+            new it.attocchi.views.Tocco.ToccoEvent(tocco, true, tocco.getSuccessivo()));
     }
 
     @Test

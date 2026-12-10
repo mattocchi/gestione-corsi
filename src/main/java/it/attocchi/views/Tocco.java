@@ -66,7 +66,8 @@ public class Tocco extends Div {
     private final List<SerializableConsumer<String>> salvati = new ArrayList<>();
 
     /**
-     * @param ordine  gli stati nell'ordine in cui si susseguono (senza spazi); dopo l'ultimo torna il primo, da uno
+     * @param ordine  gli stati nell'ordine in cui si susseguono (senza spazi né "_", che nelle classi Tailwind
+     *                {@code group-data-[stato=…]} diventa uno spazio); dopo l'ultimo torna il primo, da uno
      *                stato fuori elenco (es. "nessuna risposta") si passa al primo
      * @param iniziale lo stato mostrato all'inizio
      * @param salva   salva lo stato scelto; {@code false} o un'eccezione = non salvato, la pagina si ricarica

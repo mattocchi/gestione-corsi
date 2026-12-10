@@ -5281,7 +5281,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 .findFirst().orElseThrow();
             tocca(area);
             assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
-            assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA.name(), area.getStato());
+            assertEquals("GIUSTIFICATA", area.getStato());
             tocca(area);
             assertEquals(StatoPresenza.ASSENTE_INGIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
             long assenti = presenze.size() - presenti + (prima.getStato() == StatoPresenza.PRESENTE ? 1 : 0);

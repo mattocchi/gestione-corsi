@@ -162,36 +162,39 @@ class AdesioneServiceTest {
     }
 
     @Test
-    void cambiaRisposta_unToccoCiclaPresenteIncertoAssenteETieneIlResto() {
+    void impostaRisposta_unToccoSalvaLaRispostaSceltaETieneIlResto() {
         List<EventoData> date = eventoService.trova(evento.getId()).getDate();
         Long prima = date.get(0).getId();
         Long seconda = date.get(1).getId();
         adesioneService.rispondi(evento.getId(), "carlo.adesioni", risposte(null, Risposta.ASSENTE), "nota", OGGI);
 
-        // Correzione: senza risposta → Presente → Incerto → Assente → Presente; l'altra data e la nota restano
-        assertEquals(Risposta.PRESENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "staff.adesioni"));
-        assertEquals(Risposta.INCERTO, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "staff.adesioni"));
-        assertEquals(Risposta.ASSENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "admin"));
-        assertEquals(Risposta.PRESENTE, adesioneService.cambiaRisposta(evento.getId(), carlo.getId(), prima, "admin"));
+        // Correzione: la risposta scelta (anche la stessa due volte, es. tocchi ripetuti); l'altra data e la nota restano
+        adesioneService.impostaRisposta(evento.getId(), carlo.getId(), prima, Risposta.INCERTO, "staff.adesioni");
+        adesioneService.impostaRisposta(evento.getId(), carlo.getId(), prima, Risposta.PRESENTE, "admin");
+        adesioneService.impostaRisposta(evento.getId(), carlo.getId(), prima, Risposta.PRESENTE, "admin");
         var adesione = adesioneService.mia(evento.getId(), "carlo.adesioni").orElseThrow();
+        assertEquals(Risposta.PRESENTE, adesione.getRisposte().get(prima));
         assertEquals(Risposta.ASSENTE, adesione.getRisposte().get(seconda));
         assertEquals("nota", adesione.getNota());
         assertEquals("admin", adesione.getAggiornataDa());
+        assertThrows(IllegalArgumentException.class,
+            () -> adesioneService.impostaRisposta(evento.getId(), carlo.getId(), prima, null, "admin"));
         // Lo staff solo nelle sue sezioni, il musicista non corregge gli altri
         assertThrows(IllegalStateException.class,
-            () -> adesioneService.cambiaRisposta(evento.getId(), sara.getId(), prima, "staff.adesioni"));
+            () -> adesioneService.impostaRisposta(evento.getId(), sara.getId(), prima, Risposta.PRESENTE, "staff.adesioni"));
         assertThrows(IllegalStateException.class,
-            () -> adesioneService.cambiaRisposta(evento.getId(), sara.getId(), prima, "carlo.adesioni"));
+            () -> adesioneService.impostaRisposta(evento.getId(), sara.getId(), prima, Risposta.PRESENTE, "carlo.adesioni"));
 
         // Il musicista per sé, fino alla chiusura; l'inattivo no
-        assertEquals(Risposta.PRESENTE, adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, OGGI));
-        assertEquals(Risposta.INCERTO, adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, OGGI));
+        adesioneService.impostaMiaRisposta(evento.getId(), "sara.adesioni", seconda, Risposta.INCERTO, OGGI);
+        assertEquals(Risposta.INCERTO, adesioneService.mia(evento.getId(), "sara.adesioni").orElseThrow()
+            .getRisposte().get(seconda));
         assertThrows(IllegalStateException.class,
-            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", seconda, SECONDA));
+            () -> adesioneService.impostaMiaRisposta(evento.getId(), "sara.adesioni", seconda, Risposta.PRESENTE, SECONDA));
         assertThrows(IllegalStateException.class,
-            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "ivo.adesioni", seconda, OGGI));
+            () -> adesioneService.impostaMiaRisposta(evento.getId(), "ivo.adesioni", seconda, Risposta.PRESENTE, OGGI));
         assertThrows(IllegalArgumentException.class,
-            () -> adesioneService.cambiaMiaRisposta(evento.getId(), "sara.adesioni", -1L, OGGI));
+            () -> adesioneService.impostaMiaRisposta(evento.getId(), "sara.adesioni", -1L, Risposta.PRESENTE, OGGI));
     }
 
     @Test
