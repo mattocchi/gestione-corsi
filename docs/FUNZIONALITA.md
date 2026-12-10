@@ -721,5 +721,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### TOCCO
 
 * [ ] Nelle nuove operazioni di segnare la presenza su interfaccia ottimizzata con tap sulla presenza, sia delle lezioni che degli eventi, rilevo che c'è un certo ritardo nella risposta: aggiornare il badge subito nel browser (punto 1 della proposta).
+  _Chiarimento 2026-12-10: Solo i badge da toccare (registro vista Tocco, risposte nella pagina dell'evento su computer e telefono, card degli eventi in Home); i pulsanti a scelta restano come sono. Il riepilogo "N presenti · N assenti" e i conteggi delle sezioni si aggiornano alla risposta del server. Se il salvataggio fallisce la pagina si ricarica. Niente API stateless/JWT: resta la sessione._
 * [ ] Eventi: dopo un tocco aggiornare solo i conteggi, senza ricaricare tutto il prospetto e ridisegnare tabella e "Condividi" (punto 2 della proposta).
+  _Chiarimento 2026-12-10: Dopo un tocco si rilegge il prospetto (economico dopo il punto 3) e si aggiornano solo le righe e i conteggi cambiati, anche quelli cambiati da altri; "Condividi e promemoria" si ridisegna solo se cambiano i musicisti da sollecitare o da ricordare._
 * [ ] Eventi: eliminare le query ripetute per ogni musicista nel prospetto (punto 3 della proposta).
