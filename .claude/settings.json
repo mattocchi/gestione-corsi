@@ -10,5 +10,9 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "vaadin-skills@vaadin-marketplace": true,
+    "vaadin-agent-tools@vaadin-marketplace": true
   }
 }

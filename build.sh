@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-JAR=gestione-corsi-1.1.0.jar
+JAR=gestione-corsi.jar
 
 # File frontend generati da zero: se un dev server o ./mvnw test li ha riscritti in modalità sviluppo,
 # Copilot finirebbe nel bundle di produzione e la pagina resterebbe vuota (./mvnw clean non li cancella)
