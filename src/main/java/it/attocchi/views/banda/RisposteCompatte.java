@@ -47,6 +47,10 @@ public class RisposteCompatte extends Div {
     private final Map<Long, ContextMenu> menu = new HashMap<>();
     /** Conteggio e badge del minimo nel titolo di ogni sezione, aggiornati dopo un tocco senza ridisegnare. */
     private final Map<Long, Titolo> titoli = new HashMap<>();
+    /** Risposta mostrata per ogni musicista (data scelta), per aggiornarla senza ridisegnare la riga. */
+    private final Map<Long, Component> risposte = new HashMap<>();
+    /** Musicisti nell'ordine disegnato, per capire se dopo un tocco basta aggiornare. */
+    private List<Long> disegnati = List.of();
 
     /** {@code presenti} è il numero in risalto, {@code resto} "/6 presenti · 1 incerto". */
     private record Titolo(Span presenti, Span resto, Div minimo) {
@@ -77,17 +81,35 @@ public class RisposteCompatte extends Div {
     }
 
     /**
-     * Dopo un tocco su una risposta: cambia solo conteggi e minimo nei titoli delle sezioni. Le righe restano quelle
-     * (il badge toccato si è già aggiornato), così la pagina non si sposta; si ridisegna solo se cambiano le sezioni.
+     * Dopo un tocco su una risposta: cambia solo conteggi e minimo nei titoli delle sezioni e i badge delle risposte
+     * cambiate altrove (es. nella tabella o da un altro utente). Le righe restano quelle (il badge toccato si è già
+     * aggiornato), così la pagina non si sposta; si ridisegna solo se cambiano sezioni o musicisti.
      */
     public void aggiorna(Prospetto prospetto) {
         this.prospetto = prospetto;
         if (!prospetto.sezioni().stream().allMatch(r -> titoli.containsKey(r.sezione().getId()))
-            || prospetto.sezioni().size() != titoli.size()) {
+            || prospetto.sezioni().size() != titoli.size() || !ordine(prospetto).equals(disegnati)) {
             disegna();
             return;
         }
         prospetto.sezioni().forEach(r -> scriviConteggio(r, titoli.get(r.sezione().getId())));
+        for (RigaMusicista riga : prospetto.righe()) {
+            if (risposte.get(riga.musicista().getId()) instanceof RispostaTocco tocco
+                && tocco.getRisposta() != riga.risposta(data)) {
+                tocco.imposta(riga.risposta(data));
+            }
+        }
+    }
+
+    /** I musicisti nell'ordine in cui {@link #disegna} li mostra (per sezione, poi senza sezione). */
+    private static List<Long> ordine(Prospetto prospetto) {
+        List<Long> ordine = new java.util.ArrayList<>();
+        for (RiepilogoSezione riepilogo : prospetto.sezioni()) {
+            prospetto.righe().stream().filter(r -> riepilogo.sezione().equals(r.sezione()))
+                .forEach(r -> ordine.add(r.musicista().getId()));
+        }
+        prospetto.righe().stream().filter(r -> r.sezione() == null).forEach(r -> ordine.add(r.musicista().getId()));
+        return ordine;
     }
 
     /** Menu del musicista (Correggi, Link personale), {@code null} se non lo si può correggere; usato nei test. */
@@ -99,9 +121,12 @@ public class RisposteCompatte extends Div {
         elenco.removeAll();
         menu.clear();
         titoli.clear();
+        risposte.clear();
         if (prospetto == null) {
+            disegnati = List.of();
             return;
         }
+        disegnati = ordine(prospetto);
         for (RiepilogoSezione riepilogo : prospetto.sezioni()) {
             List<RigaMusicista> righe = prospetto.righe().stream()
                 .filter(r -> riepilogo.sezione().equals(r.sezione())).toList();
@@ -198,6 +223,7 @@ public class RisposteCompatte extends Div {
             menu.put(riga.musicista().getId(), scelte);
         }
         Component risposta = azioni.risposta(riga, data);
+        risposte.put(riga.musicista().getId(), risposta);
         risposta.getElement().getClassList().add("flex-none");
         Div div = new Div(area, risposta);
         div.addClassNames("flex items-center gap-2 py-1 min-h-11 border-b border-(--vaadin-border-color-secondary)");

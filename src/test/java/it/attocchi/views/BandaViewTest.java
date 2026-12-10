@@ -356,9 +356,16 @@ class BandaViewTest extends SpringBrowserlessTest {
             };
             assertTrue(badge.get().getElement().getAttribute("aria-label").startsWith(luigi));
             assertTrue(badge.get().getElement().getAttribute("aria-label").contains("nessuna risposta"));
-            tocca(badge.get());
-            tocca(badge.get());
+            RispostaTocco toccato = badge.get();
+            tocca(toccato);
+            tocca(toccato);
             assertEquals(Risposta.INCERTO, badge.get().getRisposta());
+            // La riga toccata non si ridisegna (tocchi rapidi sullo stesso badge), l'elenco su smartphone si allinea
+            org.junit.jupiter.api.Assertions.assertSame(toccato, badge.get());
+            assertEquals(Risposta.INCERTO, find(RispostaTocco.class)
+                .from(find(it.attocchi.views.banda.RisposteCompatte.class).single()).all().stream()
+                .filter(t -> t.getElement().getAttribute("aria-label").startsWith(luigi)).findFirst().orElseThrow()
+                .getRisposta());
             Long luigiId = musicistaRepository.findAll().stream()
                 .filter(m -> "luigi.berti".equals(m.getUser().getUsername())).findFirst().orElseThrow().getId();
             assertEquals(Risposta.INCERTO, adesioneService.adesione(evento.getId(), luigiId).orElseThrow()
@@ -402,6 +409,16 @@ class BandaViewTest extends SpringBrowserlessTest {
             RispostaTocco toccato = luigi.get();
             tocca(toccato);
             assertEquals(Risposta.PRESENTE, toccato.getRisposta());
+            // La tabella su computer si allinea
+            var tabella = tabellaRisposte();
+            boolean allineata = false;
+            for (int i = 0; i < tabella.size(); i++) {
+                RisposteTabella.Voce voce = tabella.getRow(i);
+                if (!voce.isSezione() && voce.riga().musicista().getUser().getUsername().equals("luigi.berti")) {
+                    allineata = ((RispostaTocco) tabella.getCellComponent(i, 1)).getRisposta() == Risposta.PRESENTE;
+                }
+            }
+            assertTrue(allineata);
             org.junit.jupiter.api.Assertions.assertSame(toccato, luigi.get());
             assertTrue(toccato.isAttached());
             assertTrue(find(Span.class).from(compatte).withCondition(t -> t.getElement().getTextRecursively().matches("1/\\d+ presenti")).exists());

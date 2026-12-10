@@ -38,9 +38,29 @@ public class RisposteTabella extends Div {
 
     /**
      * Riga della tabella: una sezione (con il suo riepilogo; {@code riepilogo} null = "Senza sezione") oppure un
-     * musicista sotto la sua sezione.
+     * musicista sotto la sua sezione. L'identità è la sezione o il musicista, non i dati: dopo un tocco
+     * {@link #aggiorna} cambia i dati e ridisegna solo le righe cambiate.
      */
-    public record Voce(RiepilogoSezione riepilogo, RigaMusicista riga) {
+    public static final class Voce {
+
+        private final String chiave;
+        private RiepilogoSezione riepilogo;
+        private RigaMusicista riga;
+
+        Voce(RiepilogoSezione riepilogo, RigaMusicista riga) {
+            this.riepilogo = riepilogo;
+            this.riga = riga;
+            this.chiave = riga != null ? "M" + riga.musicista().getId()
+                : "S" + (riepilogo == null ? "-" : riepilogo.sezione().getId());
+        }
+
+        public RiepilogoSezione riepilogo() {
+            return riepilogo;
+        }
+
+        public RigaMusicista riga() {
+            return riga;
+        }
 
         public boolean isSezione() {
             return riga == null;
@@ -58,6 +78,16 @@ public class RisposteTabella extends Div {
             Integer numero = riga.musicista().getNumeroRegistro();
             String nome = (riga.musicista().getUser().getCognome() + " " + riga.musicista().getUser().getNome()).strip();
             return numero == null ? nome : numero + " · " + nome;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Voce v && chiave.equals(v.chiave);
+        }
+
+        @Override
+        public int hashCode() {
+            return chiave.hashCode();
         }
     }
 
@@ -122,6 +152,50 @@ public class RisposteTabella extends Div {
         }
         grid.setItems(sezioni, v -> musicistiDi.getOrDefault(v, List.of()));
         grid.expand(sezioni.stream().filter(v -> !chiuse.contains(v.chiave())).toList());
+    }
+
+    /**
+     * Dopo un tocco: se sezioni e musicisti sono gli stessi ridisegna solo le righe cambiate (conteggi della sezione,
+     * risposte cambiate anche da altri), tranne quella del musicista {@code toccato} qui, il cui badge è già giusto;
+     * altrimenti {@link #mostra}.
+     *
+     * @param toccato musicista appena toccato in questa tabella, {@code null} se il tocco era altrove
+     */
+    public void aggiorna(Prospetto prospetto, Long toccato) {
+        Map<Voce, List<Voce>> nuove = new java.util.LinkedHashMap<>();
+        for (RiepilogoSezione riepilogo : prospetto.sezioni()) {
+            nuove.put(new Voce(riepilogo, null), prospetto.righe().stream()
+                .filter(r -> riepilogo.sezione().equals(r.sezione())).map(r -> new Voce(null, r)).toList());
+        }
+        List<Voce> senza = prospetto.righe().stream().filter(r -> r.sezione() == null).map(r -> new Voce(null, r)).toList();
+        if (!senza.isEmpty()) {
+            nuove.put(new Voce(null, null), senza);
+        }
+        boolean stesse = caricata && List.copyOf(nuove.keySet()).equals(sezioni)
+            && sezioni.stream().allMatch(v -> nuove.get(v).equals(musicistiDi.get(v)));
+        if (!stesse) {
+            mostra(prospetto);
+            return;
+        }
+        for (Voce sezione : sezioni) {
+            Voce nuova = nuove.keySet().stream().filter(sezione::equals).findFirst().orElseThrow();
+            if (!Objects.equals(sezione.riepilogo, nuova.riepilogo)) {
+                sezione.riepilogo = nuova.riepilogo;
+                grid.getDataProvider().refreshItem(sezione, false);
+            }
+            List<Voce> attuali = musicistiDi.get(sezione);
+            List<Voce> aggiornate = nuove.get(sezione);
+            for (int i = 0; i < attuali.size(); i++) {
+                Voce voce = attuali.get(i);
+                RigaMusicista riga = aggiornate.get(i).riga;
+                if (!voce.riga.equals(riga)) {
+                    voce.riga = riga;
+                    if (!riga.musicista().getId().equals(toccato)) {
+                        grid.getDataProvider().refreshItem(voce, false);
+                    }
+                }
+            }
+        }
     }
 
     /** Riga di una sezione: per data presenti/incerti/assenti e minimo; nella riga di un musicista la risposta. */

@@ -143,9 +143,11 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         }
         if (permessi.vedeAdesioni(username)) {
             Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
+            this.prospetto = prospetto;
             condivisione.removeAll();
             condivisione.addClassNames("w-full");
             condivisione.add(condividi(prospetto, oggi));
+            firmaCondivisione = firmaCondivisione(prospetto, oggi);
             Span aiuto = new Span("Per ogni sezione presenti, incerti e assenti con il minimo; sotto i suoi musicisti. "
                 + "Tocca una risposta per cambiarla: Presente, Incerto, Assente. Con la matita la nota e la sezione.");
             aiuto.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
@@ -199,29 +201,56 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
 
     private RisposteTabella tabellaRisposte;
     private RisposteCompatte risposteCompatte;
+    /** Il prospetto mostrato, riletto dopo ogni tocco. */
+    private Prospetto prospetto;
+    /** Chi sollecitare e a chi ricordare (con le risposte): "Condividi e promemoria" si ridisegna solo se cambia. */
+    private Object firmaCondivisione;
 
     /**
-     * Dopo una risposta cambiata con un tocco: sezioni, musicisti e promemoria ricalcolati senza ricostruire la pagina;
-     * le sezioni chiuse restano chiuse.
+     * Dopo una risposta cambiata con un tocco: il prospetto riletto (vede anche le modifiche di altri) e nella pagina
+     * solo ciò che è cambiato: conteggi delle sezioni, risposte cambiate, promemoria se cambiano i musicisti; le
+     * sezioni chiuse restano chiuse.
+     *
+     * @param toccato musicista toccato nella tabella su computer ({@code null} se il tocco era nell'elenco compatto)
      */
-    private void aggiornaProspetto() {
-        Prospetto prospetto = adesioneService.prospetto(evento.getId(), username);
-        tabellaRisposte.mostra(prospetto);
+    private void aggiornaProspetto(Long toccato) {
+        prospetto = adesioneService.prospetto(evento.getId(), username);
+        tabellaRisposte.aggiorna(prospetto, toccato);
         risposteCompatte.aggiorna(prospetto);
-        condivisione.removeAll();
-        condivisione.add(condividi(prospetto, LocalDate.now()));
+        LocalDate oggi = LocalDate.now();
+        Object firma = firmaCondivisione(prospetto, oggi);
+        if (!firma.equals(firmaCondivisione)) {
+            firmaCondivisione = firma;
+            condivisione.removeAll();
+            condivisione.add(condividi(prospetto, oggi));
+        }
+    }
+
+    private static Object firmaCondivisione(Prospetto prospetto, LocalDate oggi) {
+        return List.of(AdesioneService.daSollecitare(prospetto, oggi).stream().map(r -> r.musicista().getId()).toList(),
+            AdesioneService.daRicordare(prospetto, oggi).stream().map(r -> List.of(r.musicista().getId(), r.risposte()))
+                .toList());
+    }
+
+    /** La riga del musicista nel prospetto attuale (quella di un menu o di un pulsante può essere di prima di un tocco). */
+    private RigaMusicista rigaAttuale(RigaMusicista riga) {
+        return prospetto == null ? riga : prospetto.righe().stream()
+            .filter(r -> r.musicista().getId().equals(riga.musicista().getId())).findFirst().orElse(riga);
     }
 
     /**
      * Risposta di un musicista per una data: chi può correggerlo la cambia con un tocco, gli altri la vedono e basta.
+     *
+     * @param inTabella nella tabella su computer (altrimenti nell'elenco compatto su smartphone)
      */
-    private Component risposta(RigaMusicista riga, EventoData data) {
+    private Component risposta(RigaMusicista riga, EventoData data, boolean inTabella) {
         if (!permessi.puoCorreggere(username, riga.sezione())) {
             return BandaUI.badge(riga.risposta(data));
         }
+        Long musicistaId = riga.musicista().getId();
         return new RispostaTocco(riga.musicista().getNomeCompleto() + ", " + BandaUI.data(data), riga.risposta(data),
-            r -> adesioneService.impostaRisposta(evento.getId(), riga.musicista().getId(), data.getId(), r, username),
-            r -> aggiornaProspetto());
+            r -> adesioneService.impostaRisposta(evento.getId(), musicistaId, data.getId(), r, username),
+            r -> aggiornaProspetto(inTabella ? musicistaId : null));
     }
 
     /**
@@ -229,14 +258,14 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
      * i suoi musicisti (numero di registro e cognome) con le risposte da toccare, la nota e le azioni.
      */
     private Component risposte(Prospetto prospetto) {
-        tabellaRisposte = new RisposteTabella(evento, this::risposta, this::azioni);
+        tabellaRisposte = new RisposteTabella(evento, (riga, data) -> risposta(riga, data, true), this::azioni);
         tabellaRisposte.mostra(prospetto);
         // Su computer la tabella a gruppi, su smartphone l'elenco compatto (RisposteCompatte)
         tabellaRisposte.addClassNames("hidden sm:flex");
         risposteCompatte = new RisposteCompatte(evento, new RisposteCompatte.Azioni() {
             @Override
             public Component risposta(RigaMusicista riga, EventoData data) {
-                return EventoView.this.risposta(riga, data);
+                return EventoView.this.risposta(riga, data, false);
             }
 
             @Override
@@ -451,7 +480,8 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
     }
 
     /** Correzione delle risposte, della nota e della sezione nell'evento di un musicista. */
-    private void correggi(RigaMusicista riga) {
+    private void correggi(RigaMusicista daMenu) {
+        RigaMusicista riga = rigaAttuale(daMenu);
         Musicista musicista = riga.musicista();
         Dialog dialog = ViewSupport.dialog(musicista.getNomeCompleto(), "460px");
         VerticalLayout contenuto = new VerticalLayout();
