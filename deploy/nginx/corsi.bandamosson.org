@@ -1,0 +1,36 @@
+# Redirect HTTP -> HTTPS
+server {
+    listen 80;
+    listen [::]:80;
+    server_name corsi.bandamosson.org test-corsi.bandamosson.org;
+
+    return 301 https://$host$request_uri;
+}
+# HTTPS - corsi.bandamosson.org
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name corsi.bandamosson.org;
+
+    ssl_certificate /etc/letsencrypt/live/corsi.bandamosson.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    location / {
+        include /etc/nginx/snippets/proxy-8080.conf;
+    }
+}
+# HTTPS - test-corsi.bandamosson.org
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name test-corsi.bandamosson.org;
+
+    ssl_certificate /etc/letsencrypt/live/corsi.bandamosson.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    location / {
+        include /etc/nginx/snippets/proxy-8081.conf;
+    }
+}
