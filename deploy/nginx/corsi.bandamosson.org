@@ -1,3 +1,24 @@
+# Siti dell'app (produzione 8080, test 8081). Istruzioni in deploy/nginx/README.md.
+
+# Connessioni tenute aperte verso l'app: nginx le riusa invece di aprirne una per ogni richiesta
+# (ogni tocco su una presenza è una richiesta). I nomi sono propri di questo sito per non scontrarsi con altri.
+upstream corsi_mosson_8080 {
+    server 127.0.0.1:8080;
+    keepalive 16;
+}
+
+upstream corsi_mosson_8081 {
+    server 127.0.0.1:8081;
+    keepalive 8;
+}
+
+# Header Connection verso l'app: vuoto (= connessione riusata), "upgrade" solo per una WebSocket
+# (oggi l'app non ne usa: è pronto se un giorno si attiva @Push)
+map $http_upgrade $corsi_mosson_connection {
+    default upgrade;
+    ''      '';
+}
+
 # Redirect HTTP -> HTTPS
 server {
     listen 80;
@@ -6,6 +27,7 @@ server {
 
     return 301 https://$host$request_uri;
 }
+
 # HTTPS - corsi.bandamosson.org
 server {
     listen 443 ssl http2;
@@ -16,10 +38,13 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
 
+    include /etc/nginx/snippets/corsi-gzip.conf;
+
     location / {
         include /etc/nginx/snippets/proxy-8080.conf;
     }
 }
+
 # HTTPS - test-corsi.bandamosson.org
 server {
     listen 443 ssl http2;
@@ -29,6 +54,8 @@ server {
     ssl_certificate /etc/letsencrypt/live/corsi.bandamosson.org/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    include /etc/nginx/snippets/corsi-gzip.conf;
 
     location / {
         include /etc/nginx/snippets/proxy-8081.conf;

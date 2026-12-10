@@ -41,8 +41,8 @@ rapidi restano coerenti) e non rimanda l'attributo (niente rimbalzi); quando lo 
 | 2 | `RispostaTocco` su `Tocco`, servizio che imposta la risposta scelta (pagina evento, Home) | `views/banda/RispostaTocco`, `AdesioneService`, `EventoView`, `HomeView`, test | `./mvnw test`, browser | [x] |
 | 3 | Prospetto dell'evento senza query ripetute per musicista | entità `Musicista`, `Sezione`, `User` (`@BatchSize`) | misura query, `./mvnw test` | [x] |
 | 4 | Pagina evento: dopo un tocco solo righe e conteggi cambiati | `EventoView`, `RisposteTabella`, `RisposteCompatte`, test | `./mvnw test`, browser | [x] |
-| 5 | File nginx attuali nel repository (così come sono) | `deploy/nginx/*` | - | [ ] |
-| 6 | nginx ottimizzato (keepalive verso l'app, gzip, WebSocket pronto) + README | `deploy/nginx/*` | revisione | [ ] |
+| 5 | File nginx attuali nel repository (così come sono) | `deploy/nginx/*` | - | [x] |
+| 6 | nginx ottimizzato (keepalive verso l'app, gzip, WebSocket pronto) + README | `deploy/nginx/*`, `deploy/README.md` | revisione (`nginx -t` da fare sul server: nessun nginx locale) | [x] |
 | 7 | Registro | piano | - | [ ] |
 
 ## Fuori ambito

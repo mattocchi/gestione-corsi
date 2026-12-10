@@ -70,6 +70,11 @@ a ricevute e conferme (e l'IBAN per il bonifico) sono le variabili `ASSOCIAZIONE
 la ricevuta lo riporta. Dopo averle cambiate:
 `pm2 reload ecosystem.config.js --update-env`.
 
+### nginx
+
+Proxy HTTPS verso le porte 8080 (produzione) e 8081 (test): file, modifiche e passi per applicarli in
+[`nginx/README.md`](nginx/README.md).
+
 ### Monitoraggio
 
 Health check per uno strumento di monitoraggio (UptimeRobot, Uptime Kuma, …): `GET /actuator/health`, senza login.
