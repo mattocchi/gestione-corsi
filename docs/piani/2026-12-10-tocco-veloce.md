@@ -43,7 +43,7 @@ rapidi restano coerenti) e non rimanda l'attributo (niente rimbalzi); quando lo 
 | 4 | Pagina evento: dopo un tocco solo righe e conteggi cambiati | `EventoView`, `RisposteTabella`, `RisposteCompatte`, test | `./mvnw test`, browser | [x] |
 | 5 | File nginx attuali nel repository (così come sono) | `deploy/nginx/*` | - | [x] |
 | 6 | nginx ottimizzato (keepalive verso l'app, gzip, WebSocket pronto) + README | `deploy/nginx/*`, `deploy/README.md` | revisione (`nginx -t` da fare sul server: nessun nginx locale) | [x] |
-| 7 | Registro | piano | - | [ ] |
+| 7 | Registro | piano | - | [x] |
 
 ## Fuori ambito
 
@@ -52,3 +52,21 @@ rapidi restano coerenti) e non rimanda l'attributo (niente rimbalzi); quando lo 
 - Merge su `develop` e push: su richiesta.
 
 ## Registro
+
+- Test: `./mvnw test` 444 test, 0 errori dopo ogni passo (uno in meno: il test del ciclo lato server è diventato
+  quello della risposta scelta). Nuove verifiche in `BandaViewTest`: la riga toccata non si ridisegna, tabella ed
+  elenco compatto si allineano.
+- Query (statistiche Hibernate, dati demo, 9 musicisti attivi): prospetto da 33 a 17 query, costante al crescere dei
+  musicisti; tocco sul registro invariato (3-4 query).
+- Browser (dev, Chrome): registro vista Tocco e pagina evento (tabella ed elenco compatto) cambiano il badge al
+  tocco; due-tre tocchi rapidi salvati tutti; conteggi, gemello nell'altra vista ed etichette aggiornati alla risposta
+  del server; generate le classi `group-data-[stato=…]`.
+- Problema trovato e risolto: nelle classi Tailwind `_` diventa uno spazio, quindi gli stati del registro sono
+  `PRESENTE`/`GIUSTIFICATA`/`INGIUSTIFICATA` invece dei nomi dell'enum.
+- Problema trovato (risolto dal passo 4): prima, il ridisegno della tabella dopo un tocco staccava il badge e i tocchi
+  rapidi successivi andavano persi.
+- Non verificato: il ricaricamento della pagina dopo un errore di salvataggio (non riproducibile nei test
+  browserless). nginx: sintassi da controllare con `nginx -t` sul server (nessun nginx locale, immagine Docker non
+  scaricata).
+- Branch `feature/tocco-veloce`, non unito a `develop` né pubblicato.
+
