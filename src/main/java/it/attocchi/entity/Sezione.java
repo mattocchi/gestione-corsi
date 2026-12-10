@@ -1,5 +1,6 @@
 package it.attocchi.entity;
 
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
@@ -43,6 +44,7 @@ public class Sezione {
     private Integer ordine;
 
     @ManyToMany(fetch = FetchType.EAGER)
+    @BatchSize(size = 100)
     @JoinTable(name = "sezione_staff", joinColumns = @JoinColumn(name = "sezione_id"),
         inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> staff = new HashSet<>();

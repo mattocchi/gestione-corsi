@@ -1,5 +1,6 @@
 package it.attocchi.entity;
 
+import org.hibernate.annotations.BatchSize;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
@@ -16,6 +17,7 @@ import java.util.Set;
  * storico. Nell'evento conta la sezione principale, salvo che staff o maestro lo spostino in una secondaria.
  */
 @Entity
+@BatchSize(size = 100)
 @Table(name = "musicisti")
 public class Musicista implements Anagrafica {
 
@@ -37,12 +39,14 @@ public class Musicista implements Anagrafica {
     private Sezione sezionePrincipale;
 
     @ManyToMany(fetch = FetchType.EAGER)
+    @BatchSize(size = 100)
     @JoinTable(name = "musicista_sezioni", joinColumns = @JoinColumn(name = "musicista_id"),
         inverseJoinColumns = @JoinColumn(name = "sezione_id"))
     private Set<Sezione> sezioniSecondarie = new HashSet<>();
 
     /** Anni (solari) in cui è tesserato, con la quota associativa versata o no. */
     @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 100)
     @CollectionTable(name = "musicista_tesseramenti", joinColumns = @JoinColumn(name = "musicista_id"))
     @MapKeyColumn(name = "anno")
     private Map<Integer, Tesseramento> tesseramenti = new HashMap<>();
