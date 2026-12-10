@@ -715,3 +715,11 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 * [x] Una sezione può avere uno staff principale ed altri secondari. _(completata 2026-12-01)_
   _Chiarimento 2026-12-01: Stessi permessi, il principale è il responsabile e compare per primo; facoltativo, scelto nel dialog della sezione ("Staff principale" e "Altro staff", mai la stessa persona in entrambi); lo staff attuale resta come altro staff. Si vede in Impostazioni › Sezioni e nel profilo del musicista (staff della sua sezione), non nella pagina dell'evento._
+
+## FUNZIONALITA del 10-12-2026
+
+### TOCCO
+
+* [ ] Nelle nuove operazioni di segnare la presenza su interfaccia ottimizzata con tap sulla presenza, sia delle lezioni che degli eventi, rilevo che c'è un certo ritardo nella risposta: aggiornare il badge subito nel browser (punto 1 della proposta).
+* [ ] Eventi: dopo un tocco aggiornare solo i conteggi, senza ricaricare tutto il prospetto e ridisegnare tabella e "Condividi" (punto 2 della proposta).
+* [ ] Eventi: eliminare le query ripetute per ogni musicista nel prospetto (punto 3 della proposta).
