@@ -37,7 +37,7 @@ rapidi restano coerenti) e non rimanda l'attributo (niente rimbalzi); quando lo 
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Componente `Tocco` e registro vista Tocco che lo usa | `views/Tocco`, `views/RegistroCompatto`, test, CLAUDE.md | `./mvnw test` | [ ] |
+| 1 | Componente `Tocco` e registro vista Tocco che lo usa | `views/Tocco`, `views/RegistroCompatto`, test, CLAUDE.md | `./mvnw test` | [x] |
 | 2 | `RispostaTocco` su `Tocco`, servizio che imposta la risposta scelta (pagina evento, Home) | `views/banda/RispostaTocco`, `AdesioneService`, `EventoView`, `HomeView`, test | `./mvnw test` | [ ] |
 | 3 | Prospetto dell'evento senza query ripetute per musicista | repository, `AdesioneService` | misura query, `./mvnw test` | [ ] |
 | 4 | Pagina evento: dopo un tocco solo righe e conteggi cambiati | `EventoView`, `RisposteTabella`, `RisposteCompatte`, test | `./mvnw test` | [ ] |

@@ -4769,6 +4769,11 @@ class ViewAccessTest extends SpringBrowserlessTest {
      * Apre "Le mie lezioni" ricreandola: per insegnante1 e insegnante2 (un solo corso) la vista è già aperta
      * all'avvio del test, al posto della Home, con i dati di quel momento.
      */
+    /** Un tocco su un {@link Tocco}: lo stato successivo, come lo manda il browser. */
+    private static void tocca(Tocco tocco) {
+        ComponentUtil.fireEvent(tocco, new Tocco.ToccoEvent(tocco, true, tocco.getSuccessivo()));
+    }
+
     private void apriLezioni() {
         navigate(HomeView.class);
         navigate(LezioniInsegnanteView.class);
@@ -5271,17 +5276,18 @@ class ViewAccessTest extends SpringBrowserlessTest {
             RegistroCompatto registro = find(RegistroCompatto.class).single();
             assertTrue(find(Span.class).from(registro).all().stream()
                 .anyMatch(sp -> sp.getText().startsWith(presenti + (presenti == 1 ? " presente · " : " presenti · "))));
-            com.vaadin.flow.component.html.Div area = find(com.vaadin.flow.component.html.Div.class).from(registro).all().stream()
+            Tocco area = find(Tocco.class).from(registro).all().stream()
                 .filter(d -> String.valueOf(d.getElement().getAttribute("aria-label")).startsWith(nome + ":"))
                 .findFirst().orElseThrow();
-            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            tocca(area);
             assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
-            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            assertEquals(StatoPresenza.ASSENTE_GIUSTIFICATA.name(), area.getStato());
+            tocca(area);
             assertEquals(StatoPresenza.ASSENTE_INGIUSTIFICATA, presenzaService.findById(prima.getId()).getStato());
             long assenti = presenze.size() - presenti + (prima.getStato() == StatoPresenza.PRESENTE ? 1 : 0);
             assertTrue(find(Span.class).from(registro).all().stream()
                 .anyMatch(sp -> sp.getText().endsWith("· " + assenti + (assenti == 1 ? " assente" : " assenti"))));
-            ComponentUtil.fireEvent(area, new ClickEvent<>(area));
+            tocca(area);
             assertEquals(StatoPresenza.PRESENTE, presenzaService.findById(prima.getId()).getStato());
 
             // Cambio di vista dalle schede: il registro si ricostruisce nella vista attuale

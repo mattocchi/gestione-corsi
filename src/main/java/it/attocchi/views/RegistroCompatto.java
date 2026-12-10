@@ -16,6 +16,7 @@ import it.attocchi.entity.Presenza;
 import it.attocchi.entity.Presenza.StatoPresenza;
 import it.attocchi.service.PresenzaService;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,8 @@ import java.util.Map;
 /**
  * Elenco delle presenze di una lezione nella vista {@link VistaRegistro#TOCCO}: una riga per allievo, un tocco sul
  * nome fa passare lo stato Presente → Giustificata → Ingiustificata (salvato subito come nel registro normale), con il
- * riepilogo "N presenti · N assenti" in alto. La nota dell'allievo si scrive dall'icona a destra (piena se c'è già una
+ * riepilogo "N presenti · N assenti" in alto. Il badge cambia subito nel browser ({@link Tocco}), il riepilogo alla
+ * risposta del server. La nota dell'allievo si scrive dall'icona a destra (piena se c'è già una
  * nota).
  */
 public class RegistroCompatto extends Div {
@@ -55,24 +57,23 @@ public class RegistroCompatto extends Div {
     }
 
     private Div rigaTocco(Presenza presenza) {
-        Span nome = nome(presenza);
-        Badge badge = new Badge();
-        badge.addClassNames("flex-none");
-        Div area = new Div(nome, badge);
-        area.addClassNames("flex items-center gap-2 grow min-w-0 cursor-pointer select-none");
-        area.getElement().setAttribute("role", "button");
-        area.getElement().setAttribute("tabindex", "0");
-        aggiornaBadge(presenza, area, badge);
-        SerializableConsumer<Void> cambia = v -> {
-            StatoPresenza successivo = successivo(presenza.getStato());
-            if (salva(presenza, p -> p.setStato(successivo))) {
-                aggiornaBadge(presenza, area, badge);
-                aggiornaRiepilogo();
-            }
-        };
-        area.addClickListener(e -> cambia.accept(null));
-        area.getElement().addEventListener("keydown", e -> cambia.accept(null))
-            .setFilter("event.key === 'Enter' || event.key === ' '").preventDefault();
+        StatoPresenza iniziale = presenza.getStato() != null ? presenza.getStato() : StatoPresenza.PRESENTE;
+        Tocco area = new Tocco(Arrays.stream(StatoPresenza.values()).map(Enum::name).toList(), iniziale.name(),
+            nuovo -> salva(presenza, p -> p.setStato(StatoPresenza.valueOf(nuovo))));
+        area.addClassNames("flex items-center gap-2 grow min-w-0");
+        // Un badge per stato, mostrato solo con il suo stato: il tocco lo cambia subito nel browser (Tocco)
+        Badge presente = badge(StatoPresenza.PRESENTE);
+        presente.addClassNames("hidden group-data-[stato=PRESENTE]:inline-flex");
+        Badge giustificata = badge(StatoPresenza.ASSENTE_GIUSTIFICATA);
+        giustificata.addClassNames("hidden group-data-[stato=ASSENTE_GIUSTIFICATA]:inline-flex");
+        Badge ingiustificata = badge(StatoPresenza.ASSENTE_INGIUSTIFICATA);
+        ingiustificata.addClassNames("hidden group-data-[stato=ASSENTE_INGIUSTIFICATA]:inline-flex");
+        area.add(nome(presenza), presente, giustificata, ingiustificata);
+        aggiornaEtichetta(presenza, area);
+        area.addSalvatoListener(nuovo -> {
+            aggiornaEtichetta(presenza, area);
+            aggiornaRiepilogo();
+        });
         return new Div(area, pulsanteNota(presenza));
     }
 
@@ -82,24 +83,23 @@ public class RegistroCompatto extends Div {
         return nome;
     }
 
-    static StatoPresenza successivo(StatoPresenza stato) {
-        StatoPresenza[] stati = StatoPresenza.values();
-        return stato == null ? StatoPresenza.PRESENTE : stati[(stato.ordinal() + 1) % stati.length];
-    }
-
-    private static void aggiornaBadge(Presenza presenza, Div area, Badge badge) {
-        StatoPresenza stato = presenza.getStato() != null ? presenza.getStato() : StatoPresenza.PRESENTE;
-        badge.setText(switch (stato) {
+    private static Badge badge(StatoPresenza stato) {
+        Badge badge = new Badge(switch (stato) {
             case PRESENTE -> "Presente";
             case ASSENTE_GIUSTIFICATA -> "Giustificata";
             case ASSENTE_INGIUSTIFICATA -> "Ingiustificata";
         });
-        badge.removeThemeVariants(BadgeVariant.SUCCESS, BadgeVariant.WARNING, BadgeVariant.ERROR);
         badge.addThemeVariants(switch (stato) {
             case PRESENTE -> BadgeVariant.SUCCESS;
             case ASSENTE_GIUSTIFICATA -> BadgeVariant.WARNING;
             case ASSENTE_INGIUSTIFICATA -> BadgeVariant.ERROR;
         });
+        badge.addClassNames("flex-none");
+        return badge;
+    }
+
+    private static void aggiornaEtichetta(Presenza presenza, Tocco area) {
+        StatoPresenza stato = presenza.getStato() != null ? presenza.getStato() : StatoPresenza.PRESENTE;
         area.getElement().setAttribute("aria-label", presenza.getAllievo().getNomeCompleto() + ": "
             + stato.getDescrizione() + ". Tocca per cambiare");
     }
@@ -149,7 +149,10 @@ public class RegistroCompatto extends Div {
         nota.focus();
     }
 
-    /** Salva subito la modifica; in caso di errore un avviso e la presenza in memoria torna com'era. */
+    /**
+     * Salva subito la modifica; in caso di errore un avviso e la presenza in memoria torna com'era (per lo stato poi la
+     * pagina si ricarica, vedi {@link Tocco}).
+     */
     private boolean salva(Presenza presenza, SerializableConsumer<Presenza> modifica) {
         StatoPresenza stato = presenza.getStato();
         String note = presenza.getNote();
