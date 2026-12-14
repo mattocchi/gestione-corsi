@@ -68,5 +68,5 @@ rapidi restano coerenti) e non rimanda l'attributo (niente rimbalzi); quando lo 
 - Non verificato: il ricaricamento della pagina dopo un errore di salvataggio (non riproducibile nei test
   browserless). nginx: sintassi da controllare con `nginx -t` sul server (nessun nginx locale, immagine Docker non
   scaricata).
-- Branch `feature/tocco-veloce`, non unito a `develop` né pubblicato.
+- Branch `feature/tocco-veloce` unito a `develop` (fast-forward) il 2026-12-14, non pubblicato.
 
