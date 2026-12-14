@@ -54,8 +54,9 @@ module.exports = {
       min_uptime: '60s',
       max_restarts: 10,
       restart_delay: 10000,
-      watch: true,
-      ignore_watch : ["node_modules", "\\logs", "\\.git", "*.log", "*.sh"],
+      // Riavvio quando cambia il JAR (deploy.sh). Solo quello: nella stessa cartella c'è il JAR dello staging,
+      // e con tutta la cartella osservata ogni deploy di test faceva ripartire anche la produzione
+      watch: [APP_JAR || 'gestione-corsi.jar'],
 
       // Arresto ordinato: Spring chiude le richieste in corso (fino a 30 s) prima che pm2 forzi l'uscita
       kill_timeout: 35000,
