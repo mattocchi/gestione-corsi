@@ -40,7 +40,7 @@ controlli e passi da eseguire a mano sul server, per test e produzione.
 |---|---|---|---|---|
 | 1 | `server.forward-headers-strategy=native` in `application.properties` (tolta da `application-prod.properties`) | `application.properties`, `application-prod.properties` | `./mvnw -q compile`, test di `security/` | [x] |
 | 2 | HSTS nei due server HTTPS di nginx | `deploy/nginx/corsi.bandamosson.org` | revisione (`nginx -t` sul server) | [x] |
-| 3 | README nginx: sequenza dei passi in produzione (controlli prima, app, nginx, verifiche, ritorno indietro) | `deploy/nginx/README.md` | revisione | [ ] |
+| 3 | README nginx: sequenza dei passi in produzione (controlli prima, app, nginx, verifiche, ritorno indietro) | `deploy/nginx/README.md` | revisione | [x] |
 | 4 | Registro | piano | - | [ ] |
 
 ## Fuori ambito
