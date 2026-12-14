@@ -3,6 +3,9 @@
 #   pm2 start ecosystem-staging.config.js
 # Profilo "staging": dati di prova di dev in H2 in memoria, email sempre simulate.
 # chmod +x start-test.sh
+#
+# pm2 start /home/cloud/gestionecorsi/start-test.sh --name test-gestionecorsi --watch gestione-corsi-test.jar
+#
 set -euo pipefail
 cd "$(dirname "$0")"
 
