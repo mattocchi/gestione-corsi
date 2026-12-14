@@ -38,6 +38,10 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
 
+    # HSTS: il browser usa sempre https per questo nome (niente giro dal redirect della porta 80).
+    # Senza includeSubDomains: gli altri siti di bandamosson.org non sono toccati.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
     include /etc/nginx/snippets/corsi-gzip.conf;
 
     location / {
@@ -54,6 +58,10 @@ server {
     ssl_certificate /etc/letsencrypt/live/corsi.bandamosson.org/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/corsi.bandamosson.org/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
+
+    # HSTS: il browser usa sempre https per questo nome (niente giro dal redirect della porta 80).
+    # Senza includeSubDomains: gli altri siti di bandamosson.org non sono toccati.
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     include /etc/nginx/snippets/corsi-gzip.conf;
 
