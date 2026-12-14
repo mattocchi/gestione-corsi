@@ -41,7 +41,7 @@ controlli e passi da eseguire a mano sul server, per test e produzione.
 | 1 | `server.forward-headers-strategy=native` in `application.properties` (tolta da `application-prod.properties`) | `application.properties`, `application-prod.properties` | `./mvnw -q compile`, test di `security/` | [x] |
 | 2 | HSTS nei due server HTTPS di nginx | `deploy/nginx/corsi.bandamosson.org` | revisione (`nginx -t` sul server) | [x] |
 | 3 | README nginx: sequenza dei passi in produzione (controlli prima, app, nginx, verifiche, ritorno indietro) | `deploy/nginx/README.md` | revisione | [x] |
-| 4 | Registro | piano | - | [ ] |
+| 4 | Registro | piano | - | [x] |
 
 ## Fuori ambito
 
@@ -52,3 +52,8 @@ controlli e passi da eseguire a mano sul server, per test e produzione.
 
 ## Registro
 
+- Passo 1: `./mvnw -q compile` ok; `LoginTest`, `RicordamiTest`, `HealthCheckTest` 12 test, 0 errori (MockMvc non
+  passa dal valve di Tomcat: l'effetto reale si verifica solo sul server con i `curl` del README, punto 2).
+- Passi 2-3: solo revisione, nessun nginx locale; `nginx -t` da eseguire sul server.
+- Da fare a mano: build e deploy su test e produzione, poi nginx secondo `deploy/nginx/README.md`.
+- Aperti: `http2 on;` secondo la versione di nginx; cache dei file statici secondo il `Cache-Control` osservato.
