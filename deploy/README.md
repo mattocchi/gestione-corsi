@@ -70,6 +70,52 @@ a ricevute e conferme (e l'IBAN per il bonifico) sono le variabili `ASSOCIAZIONE
 la ricevuta lo riporta. Dopo averle cambiate:
 `pm2 reload ecosystem.config.js --update-env`.
 
+### Staging (test-corsi.bandamosson.org)
+
+Sulla porta 8081, nella stessa cartella della produzione, gira lo **staging**: lo stesso JAR con il profilo `staging`,
+cioè i dati di prova di dev (H2 in memoria, ricreati a **ogni** riavvio, utenti di prova con password = username,
+es. `admin`/`admin`) configurati come un server: niente console H2, email **sempre** simulate (anche se `MAIL_HOST`
+fosse impostata), link di recupero password e d'invito scritti nel log. Nessun dato reale, nessun MySQL.
+
+| File | Uso |
+|---|---|
+| `gestione-corsi-test.jar` | JAR dello staging, caricato da `bash deploy-test.sh` (o `/deploy-test`) |
+| `ecosystem-staging.config.js` | processo pm2 `staging-gestione-corsi`, osserva solo `gestione-corsi-test.jar` |
+| `gestione-corsi-staging.env` | variabili facoltative (porta, `APP_URL`, `REMEMBER_ME_KEY`, `JAVA_BIN`): vedi `.example` |
+| `start-test.sh` | avvio manuale senza pm2 |
+| `logs/staging-*.log` | log dello staging |
+
+Passaggio dal vecchio sito di test (una volta sola, sul server; prima copiare in `~/gestionecorsi` i file nuovi
+`ecosystem-staging.config.js`, `gestione-corsi-staging.env.example`, `start-test.sh`, `ecosystem.config.js`):
+
+```bash
+cd ~/gestionecorsi
+pm2 list                                   # nome del vecchio processo di test (finora test-gestionecorsi)
+pm2 delete test-gestionecorsi              # ferma il vecchio sito di test (profilo dev)
+
+cp gestione-corsi-staging.env.example gestione-corsi-staging.env
+chmod 600 gestione-corsi-staging.env
+nano gestione-corsi-staging.env            # JAVA_BIN giusto; REMEMBER_ME_KEY diversa da quella di produzione
+pm2 start ecosystem-staging.config.js
+
+# Produzione: con il nuovo ecosystem.config.js pm2 osserva solo gestione-corsi.jar (prima tutta la cartella,
+# quindi ripartiva anche a ogni deploy di test). Serve un delete/start perché watch cambi davvero.
+pm2 delete gestione-corsi && pm2 start ecosystem.config.js
+
+pm2 save                                   # ricorda i processi per il riavvio del server
+```
+
+Verifiche:
+
+```bash
+pm2 logs staging-gestione-corsi --lines 50 | grep -e 'profile is active' -e 'Started Application'   # "staging"
+curl -s https://test-corsi.bandamosson.org/actuator/health                                       # {"status":"UP"}
+curl -sI https://test-corsi.bandamosson.org/ | grep -i -e location -e set-cookie                 # https, Secure
+```
+
+Poi accesso nel browser con `admin`/`admin`. Un `/deploy-test` deve far ripartire solo lo staging:
+`pm2 list` mostra il contatore dei riavvii (↺) della produzione invariato.
+
 ### nginx
 
 Proxy HTTPS verso le porte 8080 (produzione) e 8081 (test): file, modifiche e passi per applicarli in
@@ -97,9 +143,9 @@ curl -s https://<indirizzo-app>/actuator/health    # {"status":"UP"}
 1. Backup del database (`mysqldump gestione_corsi > backup-AAAA-MM-GG.sql`).
 2. Eseguire gli script di `docs/migrazioni/` non ancora applicati, nell'ordine e come indicato in ciascuno
    (alcuni vanno eseguiti **prima** dell'avvio della nuova versione).
-3. Copiare il nuovo JAR come `gestione-corsi.jar`. Attenzione: oggi `deploy.sh` lo carica come
-   `gestione-corsi-1.0-SNAPSHOT.jar`: rinominarlo, oppure impostare `APP_JAR` con quel nome.
-4. `pm2 reload ecosystem.config.js --update-env`
+3. `bash deploy.sh` (o `/deploy`): carica il JAR come `gestione-corsi.jar`; pm2 osserva solo quel file e riavvia
+   l'app quando cambia.
+4. Se non ripartisse, o dopo aver cambiato `ecosystem.config.js`: `pm2 reload ecosystem.config.js --update-env`
 
 Dopo una modifica di `gestione-corsi.env` serve lo stesso comando del punto 4 (`pm2 restart gestione-corsi`
 riusa le variabili lette al primo avvio).
