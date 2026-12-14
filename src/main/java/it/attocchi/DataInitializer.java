@@ -19,10 +19,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Popola il database con dati di test. Attivo solo nel profilo {@code dev}.
+ * Popola il database con dati di test. Attivo nei profili {@code dev} e {@code staging}.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "staging"})
 @Order(0) // prima di AnniScolasticiIniziali
 public class DataInitializer implements CommandLineRunner {
 

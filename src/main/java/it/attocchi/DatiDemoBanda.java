@@ -36,7 +36,7 @@ import java.util.Set;
  * Password = username.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "staging"})
 class DatiDemoBanda {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DatiDemoBanda.class);

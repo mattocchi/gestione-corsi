@@ -107,9 +107,9 @@ public class RecuperoPasswordService {
             String corpo = documentiService.emailRecuperoPasswordHtml(saluto(user), user.getUsername(), link,
                 proprieta.validitaOre());
             var esito = emailService.inviaMessaggio(user.getEmail(), "Reimpostazione della password", corpo);
-            if (esito == Esito.SIMULATA && environment.acceptsProfiles(Profiles.of("dev"))) {
-                // Solo in sviluppo senza SMTP: il link nel log permette di provare la procedura
-                log.info("Link di recupero password per {} (solo dev): {}", user.getUsername(), link);
+            if (esito == Esito.SIMULATA && environment.acceptsProfiles(Profiles.of("dev | staging"))) {
+                // Solo in sviluppo e staging senza SMTP: il link nel log permette di provare la procedura
+                log.info("Link di recupero password per {} (solo dev e staging): {}", user.getUsername(), link);
             }
             inviati++;
         }
@@ -179,8 +179,8 @@ public class RecuperoPasswordService {
         if (esito == Esito.ERRORE) {
             throw new IllegalStateException("Invio dell'email non riuscito per " + user.getUsername());
         }
-        if (esito == Esito.SIMULATA && environment.acceptsProfiles(Profiles.of("dev"))) {
-            log.info("Link d'invito per {} (solo dev): {}", user.getUsername(), link);
+        if (esito == Esito.SIMULATA && environment.acceptsProfiles(Profiles.of("dev | staging"))) {
+            log.info("Link d'invito per {} (solo dev e staging): {}", user.getUsername(), link);
         }
         return tipo;
     }

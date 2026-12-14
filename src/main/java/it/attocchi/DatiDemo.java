@@ -37,7 +37,7 @@ import java.util.Set;
  * Persone e corsi sono nuovi: i dati di prova su cui si basano i test restano come sono.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "staging"})
 class DatiDemo {
 
     /** Chi segna le lezioni e crea lettere e invii. */
