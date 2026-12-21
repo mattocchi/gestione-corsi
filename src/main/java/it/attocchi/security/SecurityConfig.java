@@ -111,8 +111,10 @@ public class SecurityConfig {
             auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll();
         });
         http.rememberMe(ricordami -> ricordami.rememberMeServices(rememberMeServices));
-        // Sessioni senza limite di numero, registrate per poterle chiudere; una sessione chiusa torna all'accesso
-        http.sessionManagement(sessioni -> sessioni.maximumSessions(-1).sessionRegistry(sessionRegistry).expiredUrl("/login"));
+        // Sessioni senza limite di numero, registrate per poterle chiudere. Una sessione chiusa la gestisce Vaadin
+        // (VaadinExpiredSessionStrategy, dalla 25.4): la richiesta prosegue senza login, quindi le pagine portano
+        // all'accesso e l'interfaccia aperta mostra "sessione scaduta"
+        http.sessionManagement(sessioni -> sessioni.maximumSessions(-1).sessionRegistry(sessionRegistry));
         http.with(vaadin(), vaadin -> vaadin.loginView(LoginView.class));
         return http.build();
     }
