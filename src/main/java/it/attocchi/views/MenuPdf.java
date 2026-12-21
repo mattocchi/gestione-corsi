@@ -87,7 +87,7 @@ public final class MenuPdf {
     }
 
     private static Anchor anteprima(SerializableSupplier<Pdf> pdf, SerializableBiConsumer<Modalita, Pdf> dopo) {
-        Anchor anteprima = new Anchor(handler(pdf, Modalita.ANTEPRIMA, dopo).inline(), AttachmentType.INLINE, "");
+        Anchor anteprima = new Anchor(handler(pdf, Modalita.ANTEPRIMA, dopo), AttachmentType.INLINE, "");
         anteprima.setTarget("_blank");
         anteprima.add(VaadinIcon.EYE.create(), new Span("Anteprima in una nuova scheda"));
         anteprima.addClassNames("flex items-center gap-2 w-full no-underline text-inherit");
