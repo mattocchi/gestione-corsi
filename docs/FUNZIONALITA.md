@@ -731,10 +731,15 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 ### ASSOCIATI
 
 * [ ] Gestione migliorata degli associati: sulla sezione Musicisti di fatto vorrei gestire elenco Associati in cui possiamo eventualmente filtrare per attivi e non attivi, quelli che sono musicisti e non.
+  _Chiarimento 2026-12-22: La pagina Musicisti diventa Associati (stesse schede) con "Suona nella banda": chi non suona non ha sezioni né ruolo Musicista e non risponde agli eventi. Filtri Attivi/Non attivi (la casella Attivo esistente, per tutti) e Musicisti/Non musicisti. Gli associati che non suonano li vedono solo admin e segreteria._
 * [ ] Alcuni associati sono ad esempio soci onorari, e non versano la quota iscrizione ma accade che talvolta fanno comunque una donazione quindi anziché segnare quota di iscrizione versata segnamo un importo che hanno versato come donazione simbolica (a volte anche di più della quota associativa).
+  _Chiarimento 2026-12-22: Tipo di socio sulla scheda: Ordinario / Onorario / Sostenitore, valido per tutti gli anni; l'onorario non deve versare la quota. Nel tesseramento di ogni anno una Donazione (importo, data e mezzo) per qualsiasi socio, anche insieme alla quota; colonna, filtro e totali separati da quelli delle quote._
 * [ ] Verifica che nella sezione Musicisti possiamo gestire questi aspetti in vista della prossima gestione di assemblea associativa, che ci siano adeguati filtri in elenco per filtrare.
+  _Chiarimento 2026-12-22: Filtro "In regola" nell'anno: ordinari e sostenitori con la quota versata, onorari attivi sempre, con il conteggio; il resto della gestione dell'assemblea si farà dopo._
 * [ ] La partecipazione agli eventi riguarda soci attivi.
+  _Chiarimento 2026-12-22: Rispondono agli eventi gli associati attivi che suonano nella banda._
 
 ### EVENTI
 
 * [ ] Alcuni eventi potrebbero essere annullati: vorrei indicare gli eventi per cui abbiamo raccolto adesioni che poi vengono annullati o non confermati.
+  _Chiarimento 2026-12-22: Stato dell'evento: Da confermare → Confermato o Annullato; gli eventi esistenti diventano Confermati, i nuovi nascono Da confermare. Da confermare e Confermato raccolgono le risposte con badge diversi; Annullato chiude le risposte, esce da promemoria e solleciti, ha un messaggio WhatsApp pronto; le adesioni restano visibili. Lo cambia chi gestisce gli eventi._
