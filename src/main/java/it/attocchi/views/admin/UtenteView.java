@@ -120,7 +120,7 @@ public class UtenteView extends PaginaScheda {
                     return new Salvato(schedeRuoliService.salvaUtente(questo, password.getValue(), ViewSupport.utente()).getId(),
                         "Utente salvato con successo");
                 } catch (Exception ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                     return null;
                 }
             });
@@ -149,7 +149,7 @@ public class UtenteView extends PaginaScheda {
             Notification.show("Username allineati: " + cambiati.size());
             esciSenzaChiedere(() -> FiltriIndirizzo.torna(UtentiView.class, userId));
         } catch (RuntimeException ex) {
-            Notification.show("Allineamento non riuscito: " + ex.getMessage());
+            Notification.show("Allineamento non riuscito: " + ViewSupport.messaggio(ex));
         }
     }
 }

@@ -382,7 +382,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
                 updateGrid();
                 Notification.show("Scheda musicista eliminata");
             } catch (RuntimeException ex) {
-                Notification.show("Impossibile eliminare la scheda: " + ex.getMessage());
+                Notification.show("Impossibile eliminare la scheda: " + ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

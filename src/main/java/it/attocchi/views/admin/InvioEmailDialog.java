@@ -158,7 +158,7 @@ public final class InvioEmailDialog {
             }
             dialog.close();
         } catch (RuntimeException ex) {
-            Notification.show("Invio non possibile: " + ex.getMessage());
+            Notification.show("Invio non possibile: " + ViewSupport.messaggio(ex));
         }
         dopoInvio.run();
     }
@@ -216,7 +216,7 @@ public final class InvioEmailDialog {
                     + (r.datiMancanti() > 0 ? ", " + r.datiMancanti() + " senza data di nascita" : ""));
                 dopoInvio.run();
             } catch (RuntimeException ex) {
-                Notification.show("Invio non riuscito: " + ex.getMessage());
+                Notification.show("Invio non riuscito: " + ViewSupport.messaggio(ex));
             }
         });
         invia.addThemeVariants(ButtonVariant.PRIMARY);
@@ -243,7 +243,7 @@ public final class InvioEmailDialog {
         try {
             anteprima = costruisci.get();
         } catch (RuntimeException ex) {
-            Notification.show("Anteprima non disponibile: " + ex.getMessage());
+            Notification.show("Anteprima non disponibile: " + ViewSupport.messaggio(ex));
             return;
         }
         Dialog dialog = ViewSupport.dialog("Anteprima – " + tipo.getTitolo(), "760px");

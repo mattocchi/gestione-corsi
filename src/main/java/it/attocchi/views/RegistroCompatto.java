@@ -174,7 +174,7 @@ public class RegistroCompatto extends Div {
             presenza.setStato(stato);
             presenza.setNote(note);
             Notification.show("Errore nel salvataggio della presenza di "
-                + presenza.getAllievo().getNomeCompleto() + ": " + ex.getMessage());
+                + presenza.getAllievo().getNomeCompleto() + ": " + ViewSupport.messaggio(ex));
             return false;
         }
     }

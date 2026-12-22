@@ -86,7 +86,7 @@ public class NuovoAllievoRapidoDialog extends Dialog {
             try {
                 nuovo = allievoService.creaRapido(user.getNome(), user.getCognome(), user.getEmail(), user.getTelefono());
             } catch (RuntimeException ex) {
-                Notification.show("Errore nella creazione dell'allievo: " + ex.getMessage());
+                Notification.show("Errore nella creazione dell'allievo: " + ViewSupport.messaggio(ex));
                 return;
             }
             close();

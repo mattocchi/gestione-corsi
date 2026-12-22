@@ -200,7 +200,7 @@ public class UtentiView extends VerticalLayout implements BeforeEnterObserver {
             Notification.show("Username allineati: " + cambiati.size());
             updateGrid();
         } catch (RuntimeException ex) {
-            Notification.show("Allineamento non riuscito: " + ex.getMessage());
+            Notification.show("Allineamento non riuscito: " + ViewSupport.messaggio(ex));
         }
     }
 
@@ -272,7 +272,7 @@ public class UtentiView extends VerticalLayout implements BeforeEnterObserver {
                 updateGrid();
                 Notification.show("Utente eliminato");
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

@@ -33,7 +33,7 @@ public final class AggiornaLezioniDialog {
         try {
             anteprima = corsoService.anteprimaAggiornamento(corso.getId());
         } catch (RuntimeException ex) {
-            Notification.show("Impossibile aggiornare le lezioni: " + ex.getMessage());
+            Notification.show("Impossibile aggiornare le lezioni: " + ViewSupport.messaggio(ex));
             return;
         }
         if (!anteprima.cambia()) {
@@ -60,7 +60,7 @@ public final class AggiornaLezioniDialog {
                 Notification.show("Lezioni di " + corso.getNome() + " aggiornate");
                 dopo.run();
             } catch (RuntimeException ex) {
-                Notification.show("Aggiornamento non riuscito: " + ex.getMessage());
+                Notification.show("Aggiornamento non riuscito: " + ViewSupport.messaggio(ex));
             }
         });
         aggiorna.addThemeVariants(ButtonVariant.PRIMARY);
@@ -102,7 +102,7 @@ public final class AggiornaLezioniDialog {
                 dialog.close();
                 Notification.show("Lezioni aggiornate: " + corsi.size() + (corsi.size() == 1 ? " corso" : " corsi"));
             } catch (RuntimeException ex) {
-                Notification.show("Aggiornamento non riuscito: " + ex.getMessage());
+                Notification.show("Aggiornamento non riuscito: " + ViewSupport.messaggio(ex));
             }
         });
         aggiorna.addThemeVariants(ButtonVariant.PRIMARY);

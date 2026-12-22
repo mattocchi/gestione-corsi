@@ -116,7 +116,7 @@ public class EmailInviateView extends VerticalLayout implements BeforeEnterObser
                 aggiornaAperture();
                 conferma.close();
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

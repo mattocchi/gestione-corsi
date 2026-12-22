@@ -45,7 +45,7 @@ public class DocumentiScheda extends VerticalLayout {
                     pubblicazioneDocumentiService.imposta(tipo, e.getValue(), username);
                 } catch (RuntimeException ex) {
                     visibile.setValue(e.getOldValue());
-                    Notification.show(ex.getMessage());
+                    Notification.show(ViewSupport.messaggio(ex));
                 }
             });
             add(visibile);
@@ -85,7 +85,7 @@ public class DocumentiScheda extends VerticalLayout {
                 try {
                     pubblicazioneDocumentiService.pubblicaAttestazioni(anno.anno(), e.getValue(), LocalDate.now(), username);
                 } catch (RuntimeException ex) {
-                    Notification.show(ex.getMessage());
+                    Notification.show(ViewSupport.messaggio(ex));
                 }
                 aggiornaAnni();
             });

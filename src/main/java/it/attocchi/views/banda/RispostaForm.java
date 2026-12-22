@@ -1,5 +1,6 @@
 package it.attocchi.views.banda;
 
+import it.attocchi.views.ViewSupport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -37,7 +38,7 @@ public class RispostaForm extends Div {
             try {
                 salva.accept(risposte, nota.getValue());
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
             }
         };
         for (EventoData data : evento.getDate()) {

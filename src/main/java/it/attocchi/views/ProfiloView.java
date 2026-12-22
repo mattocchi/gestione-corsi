@@ -101,7 +101,7 @@ public class ProfiloView extends VerticalLayout {
                 musicistaService.aggiornaProfilo(username, musicista, user);
                 Notification.show("Profilo salvato");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del profilo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del profilo: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -177,7 +177,7 @@ public class ProfiloView extends VerticalLayout {
                 insegnanteService.aggiornaProfilo(username, insegnante, user);
                 Notification.show("Profilo salvato");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del profilo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del profilo: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -207,7 +207,7 @@ public class ProfiloView extends VerticalLayout {
                 genitoreService.aggiornaProfilo(username, genitore, user);
                 Notification.show("Profilo salvato");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del profilo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del profilo: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -255,7 +255,7 @@ public class ProfiloView extends VerticalLayout {
                     allievoService.aggiornaIntestazione(username, allievo);
                     Notification.show("Intestazione salvata");
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                 }
             });
             salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -277,7 +277,7 @@ public class ProfiloView extends VerticalLayout {
                 userService.aggiornaContatti(username, user);
                 Notification.show("Profilo salvato");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del profilo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del profilo: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -307,7 +307,7 @@ public class ProfiloView extends VerticalLayout {
                 conferma.clear();
                 Notification.show("Password cambiata");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel cambio della password: " + ex.getMessage());
+                Notification.show("Errore nel cambio della password: " + ViewSupport.messaggio(ex));
             }
         });
         VerticalLayout layout = new VerticalLayout(new FormLayout(nuova, conferma), cambia);

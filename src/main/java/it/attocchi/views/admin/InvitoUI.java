@@ -66,7 +66,7 @@ public final class InvitoUI {
         try {
             anteprima = service.anteprimaInvito(user.getId(), corrente);
         } catch (RuntimeException ex) {
-            Notification.show("Invio non possibile: " + ex.getMessage());
+            Notification.show("Invio non possibile: " + ViewSupport.messaggio(ex));
             return;
         }
         boolean reimposta = anteprima.tipo() == TipoInvito.REIMPOSTAZIONE;
@@ -93,7 +93,7 @@ public final class InvitoUI {
                 Notification.show((reimposta ? "Accesso reimpostato, link inviato a " : "Invito inviato a ") + user.getEmail());
                 dopoInvito.run();
             } catch (RuntimeException ex) {
-                Notification.show("Invio non riuscito: " + ex.getMessage());
+                Notification.show("Invio non riuscito: " + ViewSupport.messaggio(ex));
             }
         });
         invia.addThemeVariants(ButtonVariant.PRIMARY);

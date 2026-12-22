@@ -164,7 +164,7 @@ public class FigliView extends VerticalLayout {
                 dialog.close();
                 Notification.show("Dati salvati");
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);

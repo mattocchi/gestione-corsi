@@ -59,7 +59,7 @@ public class GruppoDialog extends Dialog {
             try {
                 corsoService.salvaGruppo(corso.getId(), gruppo);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del gruppo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del gruppo: " + ViewSupport.messaggio(ex));
                 return;
             }
             close();

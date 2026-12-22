@@ -223,7 +223,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
                 + ": non pubblicata, senza partecipanti");
             CorsoView.apri(copia.getId(), CorsoView.Scheda.DATI);
         } catch (RuntimeException ex) {
-            Notification.show("Duplicazione non riuscita: " + ex.getMessage());
+            Notification.show("Duplicazione non riuscita: " + ViewSupport.messaggio(ex));
         }
     }
 
@@ -233,7 +233,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
             updateGrid();
             Notification.show("Corso eliminato");
         } catch (RuntimeException ex) {
-            Notification.show("Impossibile eliminare il corso: " + ex.getMessage());
+            Notification.show("Impossibile eliminare il corso: " + ViewSupport.messaggio(ex));
         }
     }
 

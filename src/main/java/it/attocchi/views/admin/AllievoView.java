@@ -112,7 +112,7 @@ public class AllievoView extends PaginaScheda {
                     return new Salvato(allievoService.salva(allievo, user, utente.getPassword()).getId(),
                         "Allievo salvato con successo");
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                     return null;
                 }
             });

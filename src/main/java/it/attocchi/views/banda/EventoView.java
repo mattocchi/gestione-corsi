@@ -327,7 +327,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         try {
             token = linkRiepilogoService.crea(evento.getId(), username);
         } catch (RuntimeException ex) {
-            Notification.show(ex.getMessage());
+            Notification.show(ViewSupport.messaggio(ex));
             return;
         }
         String link = appUrl + "/" + RiepilogoEventoView.percorso(token);
@@ -454,7 +454,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         try {
             token = linkAdesioneService.crea(evento.getId(), musicista.getId(), username);
         } catch (RuntimeException ex) {
-            Notification.show(ex.getMessage());
+            Notification.show(ViewSupport.messaggio(ex));
             return;
         }
         String link = linkPubblico() + "?" + LinkAdesioneService.PARAMETRO + "=" + token;
@@ -522,7 +522,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
                 Notification.show("Risposta corretta");
                 costruisci();
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -540,7 +540,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
                 Notification.show("Evento eliminato");
                 UI.getCurrentOrThrow().navigate(EventiView.class);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

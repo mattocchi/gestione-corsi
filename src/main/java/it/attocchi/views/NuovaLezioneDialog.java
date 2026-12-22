@@ -75,7 +75,7 @@ public final class NuovaLezioneDialog {
                 lezioneService.aggiungi(corso.getValue().getId(), nuova.getData(), nuova.getOrario(),
                     saltata != null ? saltata.getId() : null, username);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
                 return;
             }
             dialog.close();

@@ -217,7 +217,7 @@ public class AnniScolasticiScheda extends VerticalLayout {
             updateGrid();
             Notification.show("Anno scolastico eliminato");
         } catch (RuntimeException ex) {
-            Notification.show("Impossibile eliminare: " + ex.getMessage());
+            Notification.show("Impossibile eliminare: " + ViewSupport.messaggio(ex));
         }
     }
 

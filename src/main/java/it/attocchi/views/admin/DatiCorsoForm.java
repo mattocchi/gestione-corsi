@@ -274,7 +274,7 @@ class DatiCorsoForm extends Div {
             tutte.addAll(opzioni.getOpzioni());
             salvato.accept(corsoService.salva(corso, tutte));
         } catch (RuntimeException ex) {
-            Notification.show("Errore nel salvataggio: " + ex.getMessage());
+            Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
         }
     }
 }

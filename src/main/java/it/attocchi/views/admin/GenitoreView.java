@@ -125,7 +125,7 @@ public class GenitoreView extends PaginaScheda {
                     return new Salvato(genitore.getId(), spostati.isEmpty() ? "Genitore salvato con successo"
                         : "Genitore salvato. Spostati a questo genitore: " + String.join(", ", spostati));
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                     return null;
                 }
             });

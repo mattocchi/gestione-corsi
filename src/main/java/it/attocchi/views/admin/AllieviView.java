@@ -212,7 +212,7 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
                 updateGrid();
                 Notification.show("Allievo eliminato");
             } catch (RuntimeException ex) {
-                Notification.show("Impossibile eliminare l'allievo: " + ex.getMessage());
+                Notification.show("Impossibile eliminare l'allievo: " + ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

@@ -253,7 +253,7 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
                 + ": non pubblicata, senza partecipanti");
             apri(copia.getId(), Scheda.DATI);
         } catch (RuntimeException ex) {
-            Notification.show("Duplicazione non riuscita: " + ex.getMessage());
+            Notification.show("Duplicazione non riuscita: " + ViewSupport.messaggio(ex));
         }
     }
 
@@ -269,7 +269,7 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
                 form = null;
                 FiltriIndirizzo.torna(CorsiView.class, null);
             } catch (RuntimeException ex) {
-                Notification.show("Impossibile eliminare il corso: " + ex.getMessage());
+                Notification.show("Impossibile eliminare il corso: " + ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

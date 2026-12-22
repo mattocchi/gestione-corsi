@@ -382,7 +382,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
             try {
                 lezioneService.sposta(lezione.getId(), valori.getData(), valori.getOrario(), username);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
                 return;
             }
             dialog.close();
@@ -431,7 +431,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
                 try {
                     lezioneService.eliminaProva(prova.getId(), username);
                 } catch (RuntimeException ex) {
-                    Notification.show(ex.getMessage());
+                    Notification.show(ViewSupport.messaggio(ex));
                     return;
                 }
                 mostraProve(lezione, contenitore);
@@ -467,7 +467,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
             try {
                 lezioneService.aggiungiProva(lezione.getId(), nuova.getNome(), nuova.getCognome(), username);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Notification.show(ViewSupport.messaggio(ex));
                 return;
             }
             dialog.close();
@@ -513,7 +513,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
         try {
             operazione.run();
         } catch (RuntimeException ex) {
-            Notification.show(ex.getMessage());
+            Notification.show(ViewSupport.messaggio(ex));
             return;
         }
         tornaAlleLezioni();
@@ -602,7 +602,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
                     lezione.setNote(staff.getValue().isBlank() ? null : staff.getValue().strip());
                     lezione.setNotePubbliche(pubbliche.getValue().isBlank() ? null : pubbliche.getValue().strip());
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio delle note: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio delle note: " + ViewSupport.messaggio(ex));
                     area.setValue(e.getOldValue());
                 }
             });
@@ -638,7 +638,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
                 // Come per le note: la lezione in memoria tiene il luogo
                 lezione.setLuogo(e.getValue() == null || e.getValue().equals(delCorso) ? null : e.getValue());
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del luogo: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del luogo: " + ViewSupport.messaggio(ex));
                 campo.setValue(e.getOldValue());
             }
         });
@@ -676,7 +676,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
             try {
                 lezioneService.impostaInsegnantiPresenti(lezione.getId(), e.getValue().ids(), username);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio degli insegnanti presenti: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio degli insegnanti presenti: " + ViewSupport.messaggio(ex));
                 controllo.setValue(e.getOldValue());
             }
         });
@@ -706,7 +706,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
                 lezioneService.impostaInsegnantiPresenti(lezione.getId(),
                     e.getValue().stream().map(Insegnante::getId).collect(Collectors.toSet()), username);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio degli insegnanti presenti: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio degli insegnanti presenti: " + ViewSupport.messaggio(ex));
                 caselle.setValue(e.getOldValue());
             }
         });
@@ -743,7 +743,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
             lezioneService.salvaPresenza(presenza, username);
         } catch (RuntimeException ex) {
             Notification.show("Errore nel salvataggio della presenza di "
-                + presenza.getAllievo().getNomeCompleto() + ": " + ex.getMessage());
+                + presenza.getAllievo().getNomeCompleto() + ": " + ViewSupport.messaggio(ex));
         }
     }
 }

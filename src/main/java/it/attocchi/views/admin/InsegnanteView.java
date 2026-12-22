@@ -103,7 +103,7 @@ public class InsegnanteView extends PaginaScheda {
                     return new Salvato(insegnanteService.salva(insegnante, user, utente.getPassword()).getId(),
                         "Insegnante salvato con successo");
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                     return null;
                 }
             });

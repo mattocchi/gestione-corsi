@@ -155,7 +155,7 @@ public class RimborsiInsegnante extends VerticalLayout {
                 dialog.close();
                 aggiorna();
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del rimborso: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del rimborso: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -190,7 +190,7 @@ public class RimborsiInsegnante extends VerticalLayout {
                 conferma.close();
                 aggiorna();
             } catch (RuntimeException ex) {
-                Notification.show("Errore nell'eliminazione del rimborso: " + ex.getMessage());
+                Notification.show("Errore nell'eliminazione del rimborso: " + ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);

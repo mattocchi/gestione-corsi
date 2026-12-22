@@ -91,7 +91,7 @@ public class QuotaPagamenti extends VerticalLayout {
             try {
                 corsoService.impostaVariante(corso.getId(), allievo.getId(), e.getValue() != null ? e.getValue().getId() : null);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nella variante di prezzo: " + ex.getMessage());
+                Notification.show("Errore nella variante di prezzo: " + ViewSupport.messaggio(ex));
                 variante.setValue(e.getOldValue());
             }
             aggiornaRiepilogo();
@@ -153,7 +153,7 @@ public class QuotaPagamenti extends VerticalLayout {
             try {
                 pagamentoService.impostaDirittoPreiscrizione(corso.getId(), allievo.getId(), e.getValue());
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio della pre-iscrizione: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio della pre-iscrizione: " + ViewSupport.messaggio(ex));
             }
         });
 
@@ -182,7 +182,7 @@ public class QuotaPagamenti extends VerticalLayout {
                 pagamentoService.impostaTipoQuota(corso.getId(), allievo.getId(), e.getValue());
                 aggiornaRiepilogo();
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio della quota: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio della quota: " + ViewSupport.messaggio(ex));
             }
         });
         quota.addValueChangeListener(e -> {
@@ -283,7 +283,7 @@ public class QuotaPagamenti extends VerticalLayout {
                 dialog.close();
                 dopoSalvataggio.run();
             } catch (RuntimeException ex) {
-                Notification.show("Errore nel salvataggio del pagamento: " + ex.getMessage());
+                Notification.show("Errore nel salvataggio del pagamento: " + ViewSupport.messaggio(ex));
             }
         });
         salva.addThemeVariants(ButtonVariant.PRIMARY);
@@ -308,7 +308,7 @@ public class QuotaPagamenti extends VerticalLayout {
                 conferma.close();
                 aggiorna();
             } catch (RuntimeException ex) {
-                Notification.show("Errore nell'eliminazione del pagamento: " + ex.getMessage());
+                Notification.show("Errore nell'eliminazione del pagamento: " + ViewSupport.messaggio(ex));
             }
         });
         elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
@@ -331,7 +331,7 @@ public class QuotaPagamenti extends VerticalLayout {
             }
             aggiornaRiepilogo();
         } catch (RuntimeException ex) {
-            Notification.show("Errore nel salvataggio della quota: " + ex.getMessage());
+            Notification.show("Errore nel salvataggio della quota: " + ViewSupport.messaggio(ex));
         }
     }
 

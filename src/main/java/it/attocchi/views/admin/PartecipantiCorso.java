@@ -173,7 +173,7 @@ public class PartecipantiCorso extends VerticalLayout {
                 aggiorna();
             } catch (RuntimeException ex) {
                 Notification.show("Errore nel salvataggio dell'orario di "
-                    + iscrizione.getAllievo().getNomeCompleto() + ": " + ex.getMessage());
+                    + iscrizione.getAllievo().getNomeCompleto() + ": " + ViewSupport.messaggio(ex));
             }
         });
         return orario;
@@ -199,7 +199,7 @@ public class PartecipantiCorso extends VerticalLayout {
                 corsoService.assegnaGruppo(corso.getId(), iscrizione.getAllievo().getId(),
                     e.getValue() != null ? e.getValue().getId() : null);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nell'assegnazione del gruppo di " + nome + ": " + ex.getMessage());
+                Notification.show("Errore nell'assegnazione del gruppo di " + nome + ": " + ViewSupport.messaggio(ex));
             }
             aggiorna();
         });
@@ -279,7 +279,7 @@ public class PartecipantiCorso extends VerticalLayout {
                 try {
                     corsoService.impostaOpzione(corso.getId(), iscrizione.getAllievo().getId(), opzione.getId(), e.getValue());
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio dell'opzione di " + nome + ": " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio dell'opzione di " + nome + ": " + ViewSupport.messaggio(ex));
                 }
                 aggiorna();
             });
@@ -334,7 +334,7 @@ public class PartecipantiCorso extends VerticalLayout {
             try {
                 corsoService.eliminaGruppo(gruppo.getId(), ViewSupport.utente());
             } catch (RuntimeException ex) {
-                Notification.show("Errore nell'eliminazione del gruppo: " + ex.getMessage());
+                Notification.show("Errore nell'eliminazione del gruppo: " + ViewSupport.messaggio(ex));
             }
             aggiorna();
         });
@@ -362,7 +362,7 @@ public class PartecipantiCorso extends VerticalLayout {
             nuovoPartecipante.clear();
             aggiorna();
         } catch (RuntimeException ex) {
-            Notification.show("Errore nell'aggiunta di " + allievo.getNomeCompleto() + ": " + ex.getMessage());
+            Notification.show("Errore nell'aggiunta di " + allievo.getNomeCompleto() + ": " + ViewSupport.messaggio(ex));
         }
     }
 
@@ -382,7 +382,7 @@ public class PartecipantiCorso extends VerticalLayout {
             corsoService.rimuoviIscrizione(corso.getId(), iscrizione.getAllievo().getId());
             aggiorna();
         } catch (RuntimeException ex) {
-            Notification.show("Errore nella rimozione di " + iscrizione.getAllievo().getNomeCompleto() + ": " + ex.getMessage());
+            Notification.show("Errore nella rimozione di " + iscrizione.getAllievo().getNomeCompleto() + ": " + ViewSupport.messaggio(ex));
         }
     }
 
@@ -412,7 +412,7 @@ public class PartecipantiCorso extends VerticalLayout {
                 corsoService.impostaVariante(corso.getId(), iscrizione.getAllievo().getId(),
                     e.getValue() != null ? e.getValue().getId() : null);
             } catch (RuntimeException ex) {
-                Notification.show("Errore nella variante di prezzo di " + nome + ": " + ex.getMessage());
+                Notification.show("Errore nella variante di prezzo di " + nome + ": " + ViewSupport.messaggio(ex));
             }
             aggiorna();
         });

@@ -202,7 +202,7 @@ public class SezioniScheda extends VerticalLayout {
             updateGrid();
             Notification.show("Sezione eliminata");
         } catch (RuntimeException ex) {
-            Notification.show("Impossibile eliminare: " + ex.getMessage());
+            Notification.show("Impossibile eliminare: " + ViewSupport.messaggio(ex));
         }
     }
 

@@ -464,7 +464,7 @@ public class ElencoLezioni extends VerticalLayout {
         try {
             operazione.run();
         } catch (RuntimeException ex) {
-            Notification.show(ex.getMessage());
+            Notification.show(ViewSupport.messaggio(ex));
             return;
         }
         dialog.close();

@@ -33,6 +33,21 @@ import java.util.Locale;
  */
 public final class ViewSupport {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ViewSupport.class);
+
+    /**
+     * Testo da mostrare all'utente per un'eccezione catturata in una pagina: il messaggio delle regole violate
+     * ({@link IllegalArgumentException}, {@link IllegalStateException}, che i servizi scrivono per l'utente); per ogni
+     * altro errore (un bug, il database) un messaggio generico, e l'errore completo nel log.
+     */
+    public static String messaggio(Exception ex) {
+        if (ex instanceof IllegalArgumentException || ex instanceof IllegalStateException) {
+            return ex.getMessage();
+        }
+        LOG.error("Errore imprevisto in una pagina", ex);
+        return GestoreErrori.MESSAGGIO_GENERICO;
+    }
+
     /**
      * Username dell'utente collegato (dal contesto di Spring Security della richiesta), da passare ai servizi che
      * controllano i permessi; vuoto se nessuno è collegato.

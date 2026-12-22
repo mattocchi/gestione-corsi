@@ -78,7 +78,7 @@ public class NuovoGenitoreRapidoDialog extends Dialog {
             try {
                 nuovo = genitoreService.creaRapido(user.getNome(), user.getCognome(), user.getEmail(), user.getTelefono());
             } catch (RuntimeException ex) {
-                Notification.show("Errore nella creazione del genitore: " + ex.getMessage());
+                Notification.show("Errore nella creazione del genitore: " + ViewSupport.messaggio(ex));
                 return;
             }
             close();

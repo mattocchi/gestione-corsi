@@ -189,7 +189,7 @@ public class MusicistaView extends PaginaScheda {
                     return new Salvato(musicistaService.salva(musicista, user, utente.getPassword()).getId(),
                         "Musicista salvato");
                 } catch (RuntimeException ex) {
-                    Notification.show("Errore nel salvataggio: " + ex.getMessage());
+                    Notification.show("Errore nel salvataggio: " + ViewSupport.messaggio(ex));
                     return null;
                 }
             });
