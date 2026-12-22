@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -131,13 +132,14 @@ public class CalendarioService {
         perGruppo(delloStaff.values()).forEach(v -> aggiungi(voci, v));
         // Famiglie: le lezioni dell'allievo, con il suo gruppo
         if (ruoli.contains("ALLIEVO")) {
-            allievoRepository.findByUserId(user.getId()).ifPresent(allievo -> vociDi(allievo, null, visibile)
-                .forEach(v -> aggiungi(voci, v)));
+            allievoRepository.findByUserId(user.getId()).ifPresent(allievo -> vociDi(allievo, null,
+                presenzeDelMese(allievo, mese), visibile).forEach(v -> aggiungi(voci, v)));
         }
         if (ruoli.contains("GENITORE")) {
             genitoreRepository.findByUserId(user.getId()).ifPresent(genitore ->
                 allievoRepository.findByGenitoreIdWithCorsi(genitore.getId()).forEach(figlio ->
-                    vociDi(figlio, figlio.getNomeCompleto(), visibile).forEach(v -> aggiungi(voci, v))));
+                    vociDi(figlio, figlio.getNomeCompleto(), presenzeDelMese(figlio, mese), visibile)
+                        .forEach(v -> aggiungi(voci, v))));
         }
         return voci.values().stream().sorted(PER_DATA_E_ORARIO).toList();
     }
@@ -282,18 +284,24 @@ public class CalendarioService {
     }
 
     /**
-     * Tutte le lezioni dell'allievo (le sue presenze), con il suo gruppo e il suo orario ({@link Iscrizione#orarioDi}:
-     * il suo, poi quello del gruppo, poi quello della lezione); {@code perChi} è il nome del figlio per il genitore.
+     * Lezioni dell'allievo (le sue presenze) dei corsi attivi dal giorno indicato in poi, con il suo gruppo e il suo
+     * orario ({@link Iscrizione#orarioDi}: il suo, poi quello del gruppo, poi quello della lezione); {@code perChi} è il
+     * nome del figlio per il genitore.
      */
-    public List<VoceCalendario> vociDi(Allievo allievo, String perChi) {
-        return vociDi(allievo, perChi, l -> true);
+    public List<VoceCalendario> vociDi(Allievo allievo, String perChi, LocalDate da) {
+        return vociDi(allievo, perChi, presenzaRepository.findDellAllievoDal(allievo.getId(), da), l -> true);
     }
 
-    private List<VoceCalendario> vociDi(Allievo allievo, String perChi, Predicate<Lezione> visibile) {
+    /** Presenze dell'allievo alle lezioni del mese dei corsi attivi (non tutte quelle di sempre). */
+    private List<Presenza> presenzeDelMese(Allievo allievo, YearMonth mese) {
+        return presenzaRepository.findDellAllievoNelPeriodo(allievo.getId(), mese.atDay(1), mese.atEndOfMonth());
+    }
+
+    private List<VoceCalendario> vociDi(Allievo allievo, String perChi, List<Presenza> presenze, Predicate<Lezione> visibile) {
         Map<Long, Iscrizione> iscrizioni = new HashMap<>();
         iscrizioneRepository.findByAllievoIdWithCorso(allievo.getId()).forEach(i -> iscrizioni.put(i.getCorso().getId(), i));
         // Allievi e genitori non vedono i corsi in preparazione (non pubblicati)
-        return presenzaRepository.findByAllievoId(allievo.getId()).stream()
+        return presenze.stream()
             .map(Presenza::getLezione)
             .filter(l -> l.getCorso().isPubblicato())
             .filter(visibile)

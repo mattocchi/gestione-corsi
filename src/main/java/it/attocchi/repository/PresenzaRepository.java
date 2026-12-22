@@ -24,6 +24,17 @@ public interface PresenzaRepository extends JpaRepository<Presenza, Long> {
     @Query("SELECT p.lezione.id, COUNT(p) FROM Presenza p GROUP BY p.lezione.id")
     List<Object[]> contaPerLezione();
     List<Presenza> findByAllievoId(Long allievoId);
+
+    /** Presenze dell'allievo alle lezioni dei corsi attivi tra le due date (comprese), con lezione e corso. */
+    @Query("SELECT p FROM Presenza p JOIN FETCH p.lezione l JOIN FETCH l.corso c"
+        + " WHERE p.allievo.id = :allievoId AND c.attivo = true AND l.data BETWEEN :da AND :a ORDER BY p.id")
+    List<Presenza> findDellAllievoNelPeriodo(@Param("allievoId") Long allievoId, @Param("da") java.time.LocalDate da,
+                                             @Param("a") java.time.LocalDate a);
+
+    /** Presenze dell'allievo alle lezioni dei corsi attivi dal giorno indicato in poi, con lezione e corso. */
+    @Query("SELECT p FROM Presenza p JOIN FETCH p.lezione l JOIN FETCH l.corso c"
+        + " WHERE p.allievo.id = :allievoId AND c.attivo = true AND l.data >= :da ORDER BY p.id")
+    List<Presenza> findDellAllievoDal(@Param("allievoId") Long allievoId, @Param("da") java.time.LocalDate da);
     Optional<Presenza> findByLezioneIdAndAllievoId(Long lezioneId, Long allievoId);
 
     @Query("SELECT p FROM Presenza p WHERE p.lezione.corso.id = :corsoId AND p.allievo.id = :allievoId ORDER BY p.lezione.data")

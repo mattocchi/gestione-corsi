@@ -109,7 +109,7 @@ public class DashboardService {
     /** Prossima lezione di ogni corso attivo dell'allievo, con il suo gruppo e il suo orario. */
     public List<VoceCalendario> prossimeLezioniAllievo(String usernameAllievo) {
         return allievoRepository.findByUserUsername(usernameAllievo)
-            .map(allievo -> primaPerCorso(calendarioService.vociDi(allievo, null)))
+            .map(allievo -> primaPerCorso(calendarioService.vociDi(allievo, null, LocalDate.now())))
             .orElse(List.of());
     }
 
@@ -117,7 +117,7 @@ public class DashboardService {
     public List<VoceCalendario> prossimeLezioniDeiFigli(String usernameGenitore) {
         return genitoreRepository.findByUserUsername(usernameGenitore)
             .map(genitore -> primaPerCorso(allievoRepository.findByGenitoreIdWithCorsi(genitore.getId()).stream()
-                .flatMap(figlio -> calendarioService.vociDi(figlio, figlio.getNomeCompleto()).stream()).toList()))
+                .flatMap(figlio -> calendarioService.vociDi(figlio, figlio.getNomeCompleto(), LocalDate.now()).stream()).toList()))
             .orElse(List.of());
     }
 

@@ -57,7 +57,7 @@ class QueryPerPaginaTest {
     @Test
     void conteggi() {
         Map<String, Long> query = new LinkedHashMap<>();
-        String genitore = "giulia.conti";
+        String genitore = "laura.ferri";
         YearMonth mese = YearMonth.now();
         query.put("Pagamenti (staff)", conta(() -> pagamentoService.righePagamenti()));
         query.put("Home staff", conta(() -> {
