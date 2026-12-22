@@ -47,7 +47,7 @@ Cause trovate dalla revisione:
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Test di misura delle query per pagina | `QueryPerPaginaTest` | conteggi stampati | [ ] |
+| 1 | Test di misura delle query per pagina | `QueryPerPaginaTest` | conteggi stampati | [x] |
 | 2 | `hibernate.default_batch_fetch_size=100` | `application.properties` | misura; `./mvnw test` | [ ] |
 | 3 | `BilancioService`: costi e ore donate con query aggregate, solo corsi attivi o anno scelto | `BilancioService`, repository | misura; test del bilancio; `./mvnw test` | [ ] |
 | 4 | Filtri corso e Corsi senza caricare gli iscritti | `CorsoService`, `AllieviView`, `LezioniView`, `CorsiView` | misura; `./mvnw test` | [ ] |
