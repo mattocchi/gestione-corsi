@@ -67,6 +67,12 @@ class QueryPerPaginaTest {
             bilancioService.oreDonateTotali();
             dashboardService.riepilogoGruppi();
         }));
+        query.put("  riepilogoGenerale", conta(() -> dashboardService.riepilogoGenerale()));
+        query.put("  riepilogoCorsiAttivi", conta(() -> pagamentoService.riepilogoCorsiAttivi()));
+        query.put("  costiPrevistiPerCorso", conta(() -> bilancioService.costiPrevistiPerCorso()));
+        query.put("  oreDonateTotali", conta(() -> bilancioService.oreDonateTotali()));
+        query.put("  riepilogoGruppi", conta(() -> dashboardService.riepilogoGruppi()));
+        query.put("  iscrittiPerCorso", conta(() -> pagamentoService.iscrittiPerCorso()));
         query.put("Iscritti", conta(() -> {
             pagamentoService.iscrittiPerCorso();
             bilancioService.costiPrevistiPerCorso();
