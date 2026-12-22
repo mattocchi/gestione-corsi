@@ -104,6 +104,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
     private final FiltriIndirizzo filtri = new FiltriIndirizzo(CorsiView.class);
     private GridListDataView<Corso> corsi;
     private List<Corso> tutti = List.of();
+    private Map<Long, Long> iscrittiPerCorso = Map.of();
     private Map<Long, Long> gruppiPerCorso = Map.of();
 
     public CorsiView(CorsoService corsoService, AnnoScolasticoService annoScolasticoService,
@@ -157,7 +158,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
         grid.addColumn(Corso::getNomeLuogo).setHeader("Luogo").setSortable(true);
         grid.addColumn(Formati::lezioniCorso).setHeader("Lezioni");
         grid.addColumn(Corso::getDurataLezioneMinuti).setHeader("Durata (min)");
-        grid.addColumn(corso -> corso.getAllievi().size()).setHeader("N. Allievi");
+        grid.addColumn(corso -> iscrittiPerCorso.getOrDefault(corso.getId(), 0L)).setHeader("N. Allievi");
         grid.addColumn(this::numeroGruppi).setHeader("Gruppi");
         grid.addComponentColumn(this::createStatoBadge).setHeader("Stato").setWidth("8.5rem").setFlexGrow(0);
         ViewSupport.configureActionsColumn(grid.addComponentColumn(this::createActions));
@@ -174,7 +175,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
             .campo("Luogo", Corso::getNomeLuogo)
             .campo("Lezioni", Formati::lezioniCorso)
             .campo("Durata (min)", Corso::getDurataLezioneMinuti)
-            .campo("N. Allievi", corso -> corso.getAllievi().size())
+            .campo("N. Allievi", corso -> iscrittiPerCorso.getOrDefault(corso.getId(), 0L))
             .campo("Gruppi", this::numeroGruppi)
             .azioni(this::createActions)
             .applica();
@@ -237,7 +238,8 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
     }
 
     private void updateGrid() {
-        tutti = corsoService.findAll();
+        tutti = corsoService.elenco();
+        iscrittiPerCorso = corsoService.numeroIscritti();
         gruppiPerCorso = corsoService.numeroGruppi();
         String annoScelto = filtroAnno.getValue();
         // Anche gli anni non attivi (archivio): non si scelgono per i corsi nuovi ma si filtrano

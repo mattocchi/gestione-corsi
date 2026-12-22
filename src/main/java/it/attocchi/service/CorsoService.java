@@ -78,8 +78,24 @@ public class CorsoService {
         this.allievoRepository = allievoRepository;
     }
 
+    /** Tutti i corsi con gli iscritti (e i loro allievi) già caricati. */
     public List<Corso> findAll() {
         return corsoRepository.findAllWithAllievi();
+    }
+
+    /**
+     * Tutti i corsi senza gli iscritti, per gli elenchi e i filtri che non li mostrano: {@link Corso#getAllievi()}
+     * non va usato sui corsi restituiti (il numero degli iscritti è in {@link #numeroIscritti()}).
+     */
+    public List<Corso> elenco() {
+        return corsoRepository.findAll();
+    }
+
+    /** Numero di iscritti per id del corso; i corsi senza iscritti non ci sono. */
+    public Map<Long, Long> numeroIscritti() {
+        Map<Long, Long> numero = new HashMap<>();
+        iscrizioneRepository.contaPerCorso().forEach(riga -> numero.put((Long) riga[0], (Long) riga[1]));
+        return numero;
     }
 
     /** Numero di gruppi per id del corso; i corsi senza gruppi non ci sono. */

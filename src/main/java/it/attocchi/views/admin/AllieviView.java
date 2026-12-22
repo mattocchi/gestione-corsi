@@ -95,7 +95,7 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         filtroCorso.setAriaLabel("Filtra per corso");
         filtroCorso.setClearButtonVisible(true);
         filtroCorso.setItemLabelGenerator(FiltroCorso::etichetta);
-        filtroCorso.setItems(Stream.concat(Stream.of(FiltroCorso.SENZA_CORSI), corsoService.findAll().stream()
+        filtroCorso.setItems(Stream.concat(Stream.of(FiltroCorso.SENZA_CORSI), corsoService.elenco().stream()
             .sorted(Comparator.comparing((Corso c) -> !c.isAttivo())
                 .thenComparing(Corso::getNome, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Corso::getAnnoScolastico, Comparator.nullsLast(Comparator.reverseOrder())))

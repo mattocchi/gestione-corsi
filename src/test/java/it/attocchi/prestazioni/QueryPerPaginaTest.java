@@ -74,9 +74,13 @@ class QueryPerPaginaTest {
         query.put("Riepilogo corsi (PDF)", conta(() -> riepilogoCorsiService.riepilogo()));
         query.put("Allievi", conta(() -> {
             allievoService.findAll();
-            corsoService.findAll();
+            corsoService.elenco();
         }));
-        query.put("Corsi", conta(() -> corsoService.findAll()));
+        query.put("Corsi", conta(() -> {
+            corsoService.elenco();
+            corsoService.numeroIscritti();
+            corsoService.numeroGruppi();
+        }));
         query.put("Genitori", conta(() -> {
             genitoreService.findAllWithFigli();
             pagamentoService.spesaFamiglie();

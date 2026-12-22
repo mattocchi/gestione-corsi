@@ -37,7 +37,7 @@ public class LezioniView extends VerticalLayout implements BeforeEnterObserver {
                        SecurityService securityService) {
         addClassNames("size-full");
         SerializableSupplier<List<Corso>> corsi = securityService.hasRole("ADMIN")
-            ? () -> corsoService.findAll().stream()
+            ? () -> corsoService.elenco().stream()
                 .sorted(Comparator.comparing((Corso c) -> !c.isAttivo()).thenComparing(Corso::getNome)).toList()
             : corsoService::findAllAttivi;
         elenco = new ElencoLezioni(lezioneService, presenzaService, lezioneService::findDeiCorsiAttivi,
