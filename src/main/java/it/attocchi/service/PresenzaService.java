@@ -36,10 +36,6 @@ public class PresenzaService {
         return presenzaRepository.findByAllievoId(allievoId);
     }
 
-    public Presenza findByLezioneAndAllievo(Long lezioneId, Long allievoId) {
-        return presenzaRepository.findByLezioneIdAndAllievoId(lezioneId, allievoId).orElse(null);
-    }
-
     public List<Presenza> findByCorsoAndAllievo(Long corsoId, Long allievoId) {
         return presenzaRepository.findByCorsoIdAndAllievoId(corsoId, allievoId);
     }

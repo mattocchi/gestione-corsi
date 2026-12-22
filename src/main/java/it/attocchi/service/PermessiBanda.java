@@ -35,12 +35,6 @@ public class PermessiBanda {
             : userRepository.findByUsername(username).map(User::getRoles).map(Set::copyOf).orElse(Set.of());
     }
 
-    /** Admin e segreteria: schede dei musicisti. */
-    public boolean gestisceMusicisti(String username) {
-        Set<String> ruoli = ruoli(username);
-        return ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA");
-    }
-
     /** Admin, segreteria e maestro: creano e modificano gli eventi, vedono e correggono tutte le sezioni. */
     public boolean gestisceEventi(String username) {
         Set<String> ruoli = ruoli(username);

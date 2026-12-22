@@ -475,15 +475,6 @@ public class PagamentoService {
             .map(RigaPagamento::situazione).toList());
     }
 
-    /** Anni scolastici dei corsi dell'allievo, dal più recente; {@code null} in fondo per i corsi senza anno. */
-    public List<String> anniDellAllievo(Long allievoId) {
-        return pubblicate(iscrizioneRepository.findByAllievoIdWithCorso(allievoId)).stream()
-            .map(i -> i.getCorso().getAnnoScolastico())
-            .distinct()
-            .sorted(Comparator.nullsLast(Comparator.<String>reverseOrder()))
-            .toList();
-    }
-
     /** Riepilogo dei corsi dell'allievo per l'anno scolastico indicato ({@code null} = corsi senza anno). */
     /**
      * Spese di un allievo in un anno solare, a prescindere dagli anni scolastici: le rate di tutti i corsi con data
@@ -568,16 +559,6 @@ public class PagamentoService {
             .toList());
     }
 
-    /** Anni solari con almeno un pagamento, per allievo (dal più recente). */
-    public Map<Long, List<Integer>> anniDiPagamentoPerAllievo() {
-        Map<Long, List<Integer>> anni = new HashMap<>();
-        for (Object[] riga : pagamentoRepository.totaliPerAllievoEAnno()) {
-            anni.computeIfAbsent((Long) riga[0], k -> new ArrayList<>()).add(((Number) riga[1]).intValue());
-        }
-        anni.values().forEach(elenco -> elenco.sort(Comparator.reverseOrder()));
-        return anni;
-    }
-
     public RiepilogoFamiglia riepilogoAllievo(Long allievoId, String anno) {
         Allievo allievo = allievoRepository.findById(allievoId)
             .orElseThrow(() -> new IllegalArgumentException("Allievo non trovato: " + allievoId));
@@ -603,18 +584,6 @@ public class PagamentoService {
     public List<RigaPagamento> righePagamentiDeiFigli(String usernameGenitore) {
         return righe(pubblicate(iscrizioneRepository.findByGenitoreUsernameWithCorsoAllievo(usernameGenitore))).stream()
             .sorted(PER_CORSO_E_ALLIEVO).toList();
-    }
-
-    /**
-     * Anni scolastici dei corsi dei figli del genitore (attivi o no), dal più recente; {@code null} in fondo se
-     * qualche corso non ha l'anno.
-     */
-    public List<String> anniDellaFamiglia(Long genitoreId) {
-        return pubblicate(iscrizioneRepository.findByGenitoreIdWithCorsoAllievo(genitoreId)).stream()
-            .map(i -> i.getCorso().getAnnoScolastico())
-            .distinct()
-            .sorted(Comparator.nullsLast(Comparator.<String>reverseOrder()))
-            .toList();
     }
 
     /** Riepilogo della famiglia per l'anno scolastico indicato ({@code null} = corsi senza anno). */

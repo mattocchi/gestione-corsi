@@ -44,6 +44,5 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
 
     @Query("SELECT MAX(l.numeroLezione) FROM Lezione l WHERE l.corso.id = :corsoId")
     Integer findMaxNumeroLezione(@Param("corsoId") Long corsoId);
-    List<Lezione> findByCorsoIdAndDataBetweenOrderByDataAsc(Long corsoId, LocalDate dataInizio, LocalDate dataFine);
     List<Lezione> findByDataBetweenOrderByDataAsc(LocalDate dataInizio, LocalDate dataFine);
 }

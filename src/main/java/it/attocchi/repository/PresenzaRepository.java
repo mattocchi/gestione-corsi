@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface PresenzaRepository extends JpaRepository<Presenza, Long> {
@@ -35,7 +34,6 @@ public interface PresenzaRepository extends JpaRepository<Presenza, Long> {
     @Query("SELECT p FROM Presenza p JOIN FETCH p.lezione l JOIN FETCH l.corso c"
         + " WHERE p.allievo.id = :allievoId AND c.attivo = true AND l.data >= :da ORDER BY p.id")
     List<Presenza> findDellAllievoDal(@Param("allievoId") Long allievoId, @Param("da") java.time.LocalDate da);
-    Optional<Presenza> findByLezioneIdAndAllievoId(Long lezioneId, Long allievoId);
 
     @Query("SELECT p FROM Presenza p WHERE p.lezione.corso.id = :corsoId AND p.allievo.id = :allievoId ORDER BY p.lezione.data")
     List<Presenza> findByCorsoIdAndAllievoId(@Param("corsoId") Long corsoId, @Param("allievoId") Long allievoId);

@@ -83,11 +83,6 @@ public class SezioneService {
         return sezioneRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Sezione non trovata: " + id));
     }
 
-    /** Sezioni di cui l'utente è staff. */
-    public List<Sezione> delloStaff(String username) {
-        return elenco().stream().filter(s -> s.haStaff(username)).toList();
-    }
-
     /** Utenti che si possono indicare come staff di una sezione (ruolo STAFF). */
     public List<User> utentiStaff() {
         return userRepository.findByRuolo(RUOLO_STAFF);

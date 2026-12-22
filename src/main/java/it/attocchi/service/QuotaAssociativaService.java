@@ -36,11 +36,6 @@ public class QuotaAssociativaService {
         return repository.findFirstByAnnoLessThanEqualOrderByAnnoDesc(anno).map(QuotaAssociativa::getImporto);
     }
 
-    /** Se l'importo dell'anno è impostato apposta (non ripreso dall'anno precedente). */
-    public boolean impostata(int anno) {
-        return repository.findByAnno(anno).isPresent();
-    }
-
     @Transactional
     public QuotaAssociativa salva(QuotaAssociativa quota) {
         if (quota.getAnno() == null || quota.getAnno() < 1900 || quota.getAnno() > 2200) {

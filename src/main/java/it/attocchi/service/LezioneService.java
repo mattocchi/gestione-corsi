@@ -113,10 +113,6 @@ public class LezioneService {
         return lezioneRepository.findByCorsoAttivoTrueOrderByDataAsc();
     }
 
-    public List<Lezione> findByCorsoAndPeriodo(Long corsoId, LocalDate dataInizio, LocalDate dataFine) {
-        return lezioneRepository.findByCorsoIdAndDataBetweenOrderByDataAsc(corsoId, dataInizio, dataFine);
-    }
-
     public List<Lezione> findByPeriodo(LocalDate dataInizio, LocalDate dataFine) {
         return lezioneRepository.findByDataBetweenOrderByDataAsc(dataInizio, dataFine);
     }

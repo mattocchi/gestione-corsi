@@ -101,8 +101,6 @@ class SezioneServiceTest {
             assertEquals(java.util.List.of(principale, altro), corni.getStaffInOrdine());
             assertTrue(corni.haStaff("capo.sezioneprova"));
             assertTrue(corni.haStaff("aiuto.sezioneprova"));
-            Long id = corni.getId();
-            assertTrue(sezioneService.delloStaff("capo.sezioneprova").stream().anyMatch(s -> s.getId().equals(id)));
 
             // Senza il ruolo Staff non può essere principale
             User admin = userRepository.findByUsername("admin").orElseThrow();

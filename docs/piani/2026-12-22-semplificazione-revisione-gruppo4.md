@@ -34,7 +34,7 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | Codice mai usato o usato solo dai test: tolti i metodi (e i test che provavano solo quelli) | service/repository citati, test | `./mvnw test` | [ ] |
+| 1 | Codice mai usato o usato solo dai test: tolti i metodi (e i test che provavano solo quelli) | service/repository citati, test | `./mvnw test` | [x] |
 | 2 | Eliminazioni riservate solo con username: tolte le varianti senza controllo, i test passano `"admin"` | Corso, Rimborso, Genitore, Insegnante, Musicista, Festivita, Luogo, AnnoScolastico, Sezione, Pagamento service + test | `./mvnw test` | [ ] |
 | 3 | Controlli "admin o segreteria" in un posto: `Permessi.isStaff(ruoli)` per i servizi, `SecurityService.isStaff()` per le viste | servizi e viste citati | `./mvnw test` | [ ] |
 | 4 | Margine dei corsi calcolato una volta sola (servizio), usato da Home, Iscritti e PDF | `RiepilogoCorsiService`/`BilancioService`, `HomeView`, `RiepilogoIscrittiView` | `./mvnw test` | [ ] |

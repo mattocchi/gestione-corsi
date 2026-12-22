@@ -391,7 +391,6 @@ class DocumentiServiceTest {
             assertTrue(allievoService.gestisceDaSe("allievo_canto1"));
             assertEquals(1, pagamentoService.righePagamentiPropri("allievo_canto1").size());
             assertEquals(0, new BigDecimal("600").compareTo(pagamentoService.situazionePropria("allievo_canto1").orElseThrow().quota()));
-            assertEquals(java.util.List.of("2024/2025"), pagamentoService.anniDellAllievo(allievo.getId()));
             assertNotNull(documentiService.confermaPer(cantoId, allievo.getId(), "allievo_canto1"));
             // Senza pagamenti non c'è la ricevuta
             assertThrows(IllegalArgumentException.class, () -> documentiService.ricevutaPer(cantoId, allievo.getId(), "allievo_canto1"));
@@ -417,7 +416,6 @@ class DocumentiServiceTest {
     void riepilogoFamiglia_corsiDeiFigliConTotaliDellAnno() throws IOException {
         // genitore3: Allievo Canto3 al Corso di Canto e Allievo Chitarra1 al Corso di Chitarra (600 € ciascuno, 2024/2025)
         Long genitoreId = genitoreService.findByUsername("genitore3").orElseThrow().getId();
-        assertEquals(List.of("2024/2025"), pagamentoService.anniDellaFamiglia(genitoreId));
         PagamentoService.RigaPagamento chitarra = pagamentoService.righePagamentiDeiFigli("genitore3").stream()
             .filter(r -> r.corso().getNome().equals("Corso di Chitarra")).findFirst().orElseThrow();
         Long corsoId = chitarra.corso().getId();
@@ -480,7 +478,6 @@ class DocumentiServiceTest {
             assertEquals(1, attestazione.pagamenti().size());
             assertEquals(0, new BigDecimal("250").compareTo(attestazione.totale()));
             assertEquals("genitore3", attestazione.genitore().getUser().getUsername());
-            assertEquals(List.of(2025, 2024), pagamentoService.anniDiPagamentoPerAllievo().get(allievoId));
 
             // Finché lo staff non pubblica il 2025 il genitore non la vede; lo staff sì (i dati demo lo pubblicano all'avvio)
             pubblicazioneDocumentiService.pubblicaAttestazioni(2025, false, LocalDate.now(), "admin");

@@ -10,7 +10,6 @@ import java.time.Year;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,8 +30,6 @@ class QuotaAssociativaServiceTest {
         QuotaAssociativa q2103 = quotaService.salva(new QuotaAssociativa(2103, new BigDecimal("20")));
         try {
             assertEquals(Optional.of(new BigDecimal("18.00")), quotaService.importo(2102));
-            assertFalse(quotaService.impostata(2102));
-            assertTrue(quotaService.impostata(2103));
             assertEquals(0, new BigDecimal("20").compareTo(quotaService.importo(2150).orElseThrow()));
             assertTrue(quotaService.importo(1800).isEmpty());
             assertThrows(IllegalArgumentException.class,
