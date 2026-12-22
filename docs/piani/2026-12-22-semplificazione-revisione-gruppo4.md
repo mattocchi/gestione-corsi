@@ -45,7 +45,7 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [x] |
 | 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [x] |
 | 11 | Tolta `QuotePreiscrizioneIniziali` con `PagamentoService.convertiPreiscrizioni` e il suo test: in produzione le sole 2 quote uguali al prezzo di pre-iscrizione hanno un motivo ("sconto fratelli 10% sopra 100€", "con kit"), che la conversione salta | `QuotePreiscrizioneIniziali`, `PagamentoService`, test | `./mvnw test` | [x] Il test ora verifica che una quota senza tipo resti personalizzata anche se uguale al prezzo di pre-iscrizione. |
-| 12 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [ ] |
+| 12 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [x] |
 
 ## Fuori ambito
 
@@ -79,5 +79,6 @@ Eseguito il 2026-12-22, un commit per passo, `./mvnw test` verde dopo ogni passo
   classi grandi, interfaccia unica dei documenti in `EmailService`.
 
 Seconda parte (passi 8-10), dopo le query su produzione: `./mvnw test` verde, 453 test (tolti i due test delle
-conversioni rimosse). Restano all'avvio `QuotePreiscrizioneIniziali` (da verificare con la query sulle quote uguali al
-prezzo di pre-iscrizione) e `NumerazioneIniziale` (idempotente).
+conversioni rimosse). Passo 11: la query sulle quote uguali al prezzo di pre-iscrizione ha dato 2 righe, entrambe con un motivo, quindi
+tolta anche `QuotePreiscrizioneIniziali`; 453 test verdi. All'avvio resta, delle conversioni, solo `NumerazioneIniziale`
+(idempotente).
