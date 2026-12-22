@@ -54,7 +54,7 @@ Cause trovate dalla revisione:
 | 5 | Calendario e Home delle famiglie: solo le presenze del periodo | `CalendarioService`, `PresenzaRepository` | misura; test del calendario | [x] Query invariate dopo il passo 2 (Calendario genitore 18, Home genitore 27, misurate con laura.ferri: prima la misura usava giulia.conti, che è un'insegnante); il guadagno è nelle righe: solo le presenze del mese o da oggi, dei corsi attivi. |
 | 6 | Home staff, Iscritti e riepilogo dei corsi: niente letture ripetute | `PagamentoService`, `DashboardService`, `RiepilogoCorsiService` | misura; `./mvnw test` | [~] Non necessario dopo i passi 2-3: le chiamate della Home staff fanno 5-14 query ciascuna, quasi tutte caricamenti a blocchi delle associazioni (crescono con i tipi di entità, non con le righe); unirle complicherebbe il codice per pochi millisecondi. Aggiunto il dettaglio per chiamata alla misura. |
 | 7 | `InvitoUI`: permessi letti una volta per pagina | `InvitoUI`, viste | `./mvnw test` | [x] Ruoli della sessione (affidabili dopo la chiusura delle sessioni del gruppo 2); `invita` li ricontrolla dal database. |
-| 8 | Registro con le misure finali | questo file | — | [ ] |
+| 8 | Registro con le misure finali | questo file | — | [x] |
 
 ## Fuori ambito
 
@@ -63,3 +63,31 @@ gruppo 4. Indici su `lezioni.data`/`corsi.attivo`: irrilevanti con i volumi attu
 
 ## Registro
 
+Eseguito il 2026-12-22, un commit per passo, `./mvnw test` verde dopo ogni passo (JDK 21): 454 test, nessun errore.
+
+Query per pagina sui dati demo, prima → dopo (`QueryPerPaginaTest`):
+
+| Pagina | Prima | Dopo |
+|---|---|---|
+| Pagamenti (staff) | 47 | 10 |
+| Home staff | 187 | 55 |
+| Iscritti | 85 | 25 |
+| Riepilogo corsi (PDF) | 115 | 41 |
+| Allievi | 98 | 15 |
+| Corsi | 52 | 8 |
+| Genitori | 49 | 12 |
+| Rimborsi | 46 | 14 |
+| Documenti conferme | 50 | 13 |
+| Documenti attestazioni | 19 | 7 |
+| Calendario staff | 37 | 22 |
+
+Le pagine del genitore (Home 27, Calendario 18, Pagamenti 10, con laura.ferri) sono state misurate solo dopo il
+passo 2: la prima misura usava per errore un'insegnante.
+
+- Il guadagno maggiore è il passo 2 (una riga di configurazione); i passi 4 e 5 non riducono le query ma le righe
+  lette (iscrizioni e presenze di sempre), che con i dati di produzione crescono ogni anno.
+- Con i dati demo i numeri "prima" sono già piccoli: in produzione, con più iscrizioni, presenze e lezioni, la
+  differenza è maggiore, perché prima le query crescevano con le righe e ora con i tipi di entità.
+- Non misurati i tempi: nessun profilo su MySQL; consigliato provare Home staff e Pagamenti sul server di staging dopo
+  il deploy.
+- Passo 6 non necessario (vedi tabella dei passi). Restano fuori: conversioni all'avvio e indici (gruppo 4 / volumi).
