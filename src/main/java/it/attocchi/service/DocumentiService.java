@@ -193,7 +193,7 @@ public class DocumentiService {
     /** Admin e segreteria sempre; altrimenti solo il genitore stesso. */
     private boolean staff(String username) {
         return userRepository.findByUsername(username).map(User::getRoles)
-            .filter(ruoli -> ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA")).isPresent();
+            .filter(ruoli -> Permessi.staff(ruoli)).isPresent();
     }
 
     private boolean puoVedere(Genitore genitore, String username) {
@@ -201,7 +201,7 @@ public class DocumentiService {
         if (user == null) {
             return false;
         }
-        if (user.getRoles().contains("ADMIN") || user.getRoles().contains("SEGRETERIA")) {
+        if (Permessi.staff(user.getRoles())) {
             return true;
         }
         return user.getRoles().contains("GENITORE") && genitore != null && genitore.getUser() != null

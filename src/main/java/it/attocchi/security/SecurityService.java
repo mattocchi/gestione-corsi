@@ -27,6 +27,11 @@ public class SecurityService {
         return authenticationContext.hasRole(role);
     }
 
+    /** Admin o segreteria. */
+    public boolean isStaff() {
+        return hasRole("ADMIN") || hasRole("SEGRETERIA");
+    }
+
     public void logout() {
         authenticationContext.logout();
     }

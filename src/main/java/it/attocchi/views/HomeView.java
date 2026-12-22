@@ -135,7 +135,7 @@ public class HomeView extends VerticalLayout {
             }
         }
 
-        if (securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")) {
+        if (securityService.isStaff()) {
             // Sezioni come i gruppi del menu dello staff: Corsi e lezioni, Persone, Economia
             RiepilogoGenerale riepilogo = dashboardService.riepilogoGenerale();
             add(corsiELezioni(riepilogo, dashboardService.riepilogoGruppi()));

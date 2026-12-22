@@ -770,7 +770,7 @@ public class EmailService {
 
     private void verificaPermesso(String username) {
         Set<String> ruoli = userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of());
-        if (!ruoli.contains("ADMIN") && !ruoli.contains("SEGRETERIA")) {
+        if (!Permessi.staff(ruoli)) {
             throw new IllegalStateException("Solo admin e segreteria possono inviare email");
         }
     }

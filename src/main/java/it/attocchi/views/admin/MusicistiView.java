@@ -151,7 +151,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         this.quotaService = quotaService;
         this.schedeRuoliService = schedeRuoliService;
         this.username = securityService.getUsername().orElse(null);
-        this.puoModificare = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
+        this.puoModificare = securityService.isStaff();
         this.puoEliminare = securityService.hasRole("ADMIN");
         addClassNames("size-full");
 

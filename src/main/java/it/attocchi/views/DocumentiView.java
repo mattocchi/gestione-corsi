@@ -129,7 +129,7 @@ public class DocumentiView extends VerticalLayout implements BeforeEnterObserver
         this.documentiService = documentiService;
         this.username = securityService.getUsername().orElse("");
         addClassNames("size-full");
-        if (!securityService.hasRole("ADMIN") && !securityService.hasRole("SEGRETERIA")) {
+        if (!securityService.isStaff()) {
             boolean famiglia = securityService.hasRole("GENITORE") || allievoService.gestisceDaSe(username);
             if (securityService.hasRole("INSEGNANTE")) {
                 creaElencoInsegnante();

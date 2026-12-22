@@ -38,7 +38,7 @@ public class PermessiBanda {
     /** Admin, segreteria e maestro: creano e modificano gli eventi, vedono e correggono tutte le sezioni. */
     public boolean gestisceEventi(String username) {
         Set<String> ruoli = ruoli(username);
-        return ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA") || ruoli.contains(MAESTRO);
+        return Permessi.staff(ruoli) || ruoli.contains(MAESTRO);
     }
 
     /** Sezioni di cui l'utente è staff (vuoto senza il ruolo STAFF). */

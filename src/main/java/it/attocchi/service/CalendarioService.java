@@ -120,7 +120,7 @@ public class CalendarioService {
         Map<String, VoceCalendario> voci = new LinkedHashMap<>();
         // Staff: le lezioni dei corsi (tutti o i propri), una voce per gruppo nei corsi con gruppi
         Map<Long, Lezione> delloStaff = new LinkedHashMap<>();
-        if (ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA")) {
+        if (Permessi.staff(ruoli)) {
             lezioneRepository.findByDataBetweenOrderByDataAsc(mese.atDay(1), mese.atEndOfMonth()).stream()
                 .filter(visibile).forEach(l -> delloStaff.putIfAbsent(l.getId(), l));
         }
@@ -158,7 +158,7 @@ public class CalendarioService {
         Set<String> ruoli = user.getRoles();
         Predicate<Corso> visibile = c -> c.isAttivo() && (corsoId == null || c.getId().equals(corsoId));
         Map<Long, Corso> delloStaff = new LinkedHashMap<>();
-        if (ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA")) {
+        if (Permessi.staff(ruoli)) {
             corsoRepository.findByAttivoTrue().stream().filter(visibile).forEach(c -> delloStaff.putIfAbsent(c.getId(), c));
         }
         if (ruoli.contains("INSEGNANTE")) {

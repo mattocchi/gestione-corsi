@@ -84,7 +84,7 @@ public class CalendarioView extends VerticalLayout {
         this.lezioneService = lezioneService;
         this.festivitaService = festivitaService;
         this.username = securityService.getUsername().orElse("");
-        this.gestione = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
+        this.gestione = securityService.isStaff();
         addClassNames("size-full");
 
         Button precedente = ViewSupport.iconButton(VaadinIcon.ANGLE_LEFT, "Mese precedente", e -> vaiA(mese.minusMonths(1)));

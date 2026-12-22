@@ -97,7 +97,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
     public RegistroLezioneView(LezioneService lezioneService, SecurityService securityService) {
         this.lezioneService = lezioneService;
         this.username = securityService.getUsername().orElse("");
-        this.staff = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
+        this.staff = securityService.isStaff();
         // Colonna a tutta altezza: il registro scorre, intestazione e barra in fondo restano sempre visibili.
         // box-border: senza preflight i Div sono content-box e w-full + px-4 sborderebbe di 32px a destra
         addClassNames("size-full p-0 gap-0");

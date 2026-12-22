@@ -426,7 +426,7 @@ public class LezioneService {
     /** {@code true} se l'utente può cambiare la data delle lezioni ({@link #sposta}): admin o segreteria. */
     public boolean puoSpostare(String username) {
         Set<String> ruoli = userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of());
-        return ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA");
+        return Permessi.staff(ruoli);
     }
 
     /** {@code true} se l'utente può eliminare le lezioni aggiunte del corso (il suo insegnante o un admin). */

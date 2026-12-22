@@ -30,7 +30,7 @@ public class GuidaView extends VerticalLayout {
     public GuidaView(SecurityService securityService) {
         addClassNames("max-w-4xl");
         Map<String, String> guide = new LinkedHashMap<>();
-        if (securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")) {
+        if (securityService.isStaff()) {
             guide.put("Staff", "staff");
         }
         if (securityService.hasRole("INSEGNANTE")) {

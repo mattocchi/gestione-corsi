@@ -58,7 +58,7 @@ public class LetteraIncaricoService {
         Set<String> ruoli = user != null ? user.getRoles() : Set.of();
         boolean propria = lettera.getInsegnante().getUser() != null
             && username.equals(lettera.getInsegnante().getUser().getUsername());
-        if (!propria && !ruoli.contains("ADMIN") && !ruoli.contains("SEGRETERIA")) {
+        if (!propria && !Permessi.staff(ruoli)) {
             throw new IllegalArgumentException("Lettera non trovata");
         }
         return lettera;
@@ -145,7 +145,7 @@ public class LetteraIncaricoService {
 
     private void verificaStaff(String username) {
         Set<String> ruoli = userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of());
-        if (!ruoli.contains("ADMIN") && !ruoli.contains("SEGRETERIA")) {
+        if (!Permessi.staff(ruoli)) {
             throw new IllegalStateException("Le lettere di incarico le gestiscono admin e segreteria");
         }
     }

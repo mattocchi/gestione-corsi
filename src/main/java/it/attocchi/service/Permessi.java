@@ -36,7 +36,11 @@ public class Permessi {
 
     /** Admin o segreteria. */
     public boolean isStaff(String username) {
-        Set<String> ruoli = ruoli(username);
+        return staff(ruoli(username));
+    }
+
+    /** Ruoli di admin o segreteria (lo staff che gestisce i corsi). */
+    public static boolean staff(Set<String> ruoli) {
         return ruoli.contains(ADMIN) || ruoli.contains(SEGRETERIA);
     }
 

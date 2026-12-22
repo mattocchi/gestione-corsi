@@ -1,6 +1,7 @@
 package it.attocchi.views;
 
 import com.vaadin.flow.server.menu.MenuEntry;
+import it.attocchi.service.Permessi;
 import it.attocchi.views.admin.AllieviView;
 import it.attocchi.views.admin.CorsiView;
 import it.attocchi.views.admin.EmailInviateView;
@@ -110,7 +111,7 @@ public final class MenuApp {
      */
     public static List<Sezione> organizza(List<MenuEntry> voci, Set<String> ruoli) {
         Set<Area> aree = EnumSet.noneOf(Area.class);
-        if (ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA")) {
+        if (Permessi.staff(ruoli)) {
             aree.add(Area.STAFF);
         }
         if (ruoli.contains("INSEGNANTE")) {

@@ -86,7 +86,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
     }
 
     private boolean soloInsegnanteConUnCorso() {
-        if (!securityService.hasRole("INSEGNANTE") || securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")
+        if (!securityService.hasRole("INSEGNANTE") || securityService.isStaff()
                 || securityService.hasRole("ALLIEVO") || securityService.hasRole("GENITORE")) {
             return false;
         }
@@ -125,7 +125,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         Div drawer = new Div(menu, ScorciatoiaHome.voceMenu(), logo);
         drawer.addClassNames("flex flex-col h-full min-h-0");
         // Versione e data della release sotto il logo, solo per admin e segreteria
-        if (securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")) {
+        if (securityService.isStaff()) {
             Span versione = new Span(versione(build));
             versione.addClassNames(Stili.TESTO_SECONDARIO, "flex-none px-4 pb-3 -mt-2 text-(length:--aura-font-size-xs)");
             drawer.add(versione);
@@ -147,7 +147,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         // "Pagamenti" dell'allievo solo per chi li gestisce da sé (allievo senza genitore); "Documenti" a chi ne ha:
         // staff, genitori e allievi senza genitore (non all'allievo con genitore: sono del genitore)
         boolean allievoAdulto = allievoService.gestisceDaSe(securityService.getUsername().orElse(null));
-        boolean conDocumenti = allievoAdulto || securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA")
+        boolean conDocumenti = allievoAdulto || securityService.isStaff()
             || securityService.hasRole("GENITORE") || securityService.hasRole("INSEGNANTE");
         List<MenuEntry> voci = MenuConfiguration.getMenuEntries().stream()
             .filter(entry -> {

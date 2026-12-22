@@ -165,7 +165,7 @@ public class RecuperoPasswordService {
             return Optional.empty();
         }
         if (invitabile(user)) {
-            return ruoli.contains("ADMIN") || ruoli.contains("SEGRETERIA") ? Optional.of(TipoInvito.INVITO) : Optional.empty();
+            return Permessi.staff(ruoli) ? Optional.of(TipoInvito.INVITO) : Optional.empty();
         }
         return ruoli.contains("ADMIN") ? Optional.of(TipoInvito.REIMPOSTAZIONE) : Optional.empty();
     }
