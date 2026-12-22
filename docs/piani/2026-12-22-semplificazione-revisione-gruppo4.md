@@ -43,7 +43,7 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 7 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [x] |
 | 8 | Tolta `GruppiIniziali` (`iscrizione_giorni` vuota in produzione) con `CorsoService.convertiGiorniInGruppi` e il suo test; script facoltativo per eliminare la tabella | `GruppiIniziali`, `CorsoService`, `GruppiInizialiTest`, `docs/migrazioni/` | `./mvnw test` | [x] Script `docs/migrazioni/2026-12-22-tabella-iscrizione-giorni.sql` facoltativo. |
 | 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [x] |
-| 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [ ] |
+| 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [x] |
 
 ## Fuori ambito
 
@@ -75,3 +75,7 @@ Eseguito il 2026-12-22, un commit per passo, `./mvnw test` verde dopo ogni passo
 - Passo 6 parziale (vedi tabella).
 - Restano aperti: conversioni a ogni avvio (controllo su produzione con le query in *Fuori ambito*), divisione delle
   classi grandi, interfaccia unica dei documenti in `EmailService`.
+
+Seconda parte (passi 8-10), dopo le query su produzione: `./mvnw test` verde, 453 test (tolti i due test delle
+conversioni rimosse). Restano all'avvio `QuotePreiscrizioneIniziali` (da verificare con la query sulle quote uguali al
+prezzo di pre-iscrizione) e `NumerazioneIniziale` (idempotente).
