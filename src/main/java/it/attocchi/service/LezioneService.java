@@ -413,6 +413,20 @@ public class LezioneService {
         numerazioneLezioni.rinumera(lezione.getCorso().getId());
     }
 
+    /**
+     * Salva stato e note di una presenza dal registro, con gli stessi permessi delle altre modifiche alla lezione
+     * (l'insegnante del corso, admin e segreteria; corso non attivo solo l'admin). Copia solo i due campi sulla presenza
+     * letta adesso dal database, così una copia vecchia non sovrascrive il resto.
+     */
+    @Transactional
+    public void salvaPresenza(Presenza modificata, String username) {
+        Presenza presenza = presenzaRepository.findById(modificata.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Presenza non trovata: " + modificata.getId()));
+        verificaPermesso(presenza.getLezione().getCorso(), username, false);
+        presenza.setStato(modificata.getStato());
+        presenza.setNote(modificata.getNote());
+    }
+
     /** {@code true} se l'utente può cambiare la data delle lezioni ({@link #sposta}): admin o segreteria. */
     public boolean puoSpostare(String username) {
         Set<String> ruoli = userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of());

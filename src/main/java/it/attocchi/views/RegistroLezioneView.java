@@ -44,7 +44,6 @@ import it.attocchi.entity.Presenza;
 import it.attocchi.security.SecurityService;
 import it.attocchi.service.LezioneService;
 import it.attocchi.service.LuogoService;
-import it.attocchi.service.PresenzaService;
 import it.attocchi.views.admin.LezioniView;
 import it.attocchi.views.insegnante.LezioniInsegnanteView;
 import jakarta.annotation.security.RolesAllowed;
@@ -83,7 +82,6 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
     public static final String PARAMETRO_LEZIONE = "lezione";
 
     private final LezioneService lezioneService;
-    private final PresenzaService presenzaService;
     private final String username;
     private final boolean staff;
     private Lezione lezione;
@@ -96,10 +94,8 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
     private final Schede<VistaRegistro> schedeVista = new Schede<>("Vista del registro",
         List.of(VistaRegistro.values()), VistaRegistro::getEtichetta, v -> "Vista del registro: " + v.getEtichetta());
 
-    public RegistroLezioneView(LezioneService lezioneService, PresenzaService presenzaService,
-                               SecurityService securityService) {
+    public RegistroLezioneView(LezioneService lezioneService, SecurityService securityService) {
         this.lezioneService = lezioneService;
-        this.presenzaService = presenzaService;
         this.username = securityService.getUsername().orElse("");
         this.staff = securityService.hasRole("ADMIN") || securityService.hasRole("SEGRETERIA");
         // Colonna a tutta altezza: il registro scorre, intestazione e barra in fondo restano sempre visibili.
@@ -297,7 +293,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
      */
     private void costruisciCompatto(List<Insegnante> insegnanti, Map<Long, GruppoCorso> gruppi, List<Presenza> presenze,
                                     Div pulsanti) {
-        RegistroCompatto registro = new RegistroCompatto(presenze, presenzaService);
+        RegistroCompatto registro = new RegistroCompatto(presenze, p -> lezioneService.salvaPresenza(p, username));
         schedePerGruppo(presenze, gruppi, registro::filtra, schedaAperta, s -> schedaAperta = s).ifPresent(contenuto::add);
         contenuto.add(registro);
 
@@ -744,7 +740,7 @@ public class RegistroLezioneView extends VerticalLayout implements HasUrlParamet
     private void salva(Presenza presenza, Consumer<Presenza> modifica) {
         modifica.accept(presenza);
         try {
-            presenzaService.save(presenza);
+            lezioneService.salvaPresenza(presenza, username);
         } catch (RuntimeException ex) {
             Notification.show("Errore nel salvataggio della presenza di "
                 + presenza.getAllievo().getNomeCompleto() + ": " + ex.getMessage());

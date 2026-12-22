@@ -14,7 +14,6 @@ import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializablePredicate;
 import it.attocchi.entity.Presenza;
 import it.attocchi.entity.Presenza.StatoPresenza;
-import it.attocchi.service.PresenzaService;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -30,12 +29,13 @@ import java.util.Map;
  */
 public class RegistroCompatto extends Div {
 
-    private final PresenzaService presenzaService;
+    private final SerializableConsumer<Presenza> salvataggio;
     private final Map<Presenza, Div> righe = new LinkedHashMap<>();
     private final Span riepilogo = new Span();
 
-    public RegistroCompatto(List<Presenza> presenze, PresenzaService presenzaService) {
-        this.presenzaService = presenzaService;
+    /** {@code salvataggio} salva stato e note di una presenza (con i permessi dell'utente). */
+    public RegistroCompatto(List<Presenza> presenze, SerializableConsumer<Presenza> salvataggio) {
+        this.salvataggio = salvataggio;
         addClassNames("flex flex-col w-full");
         riepilogo.addClassNames(Stili.TESTO_SECONDARIO, "pb-1");
         add(riepilogo);
@@ -168,7 +168,7 @@ public class RegistroCompatto extends Div {
         String note = presenza.getNote();
         modifica.accept(presenza);
         try {
-            presenzaService.save(presenza);
+            salvataggio.accept(presenza);
             return true;
         } catch (RuntimeException ex) {
             presenza.setStato(stato);

@@ -2080,9 +2080,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 allievoService.findByUsername("allievo_chitarra1").orElseThrow().getId()).getFirst();
             StatoPresenza stato = presenza.getStato();
             presenza.setStato(StatoPresenza.ASSENTE_GIUSTIFICATA);
-            presenzaService.save(presenza);
+            lezioneService.salvaPresenza(presenza, "admin");
             presenza.setStato(stato);
-            presenzaService.save(presenza);
+            lezioneService.salvaPresenza(presenza, "admin");
 
             // In Lezioni il filtro offre anche il corso non attivo, con le sue lezioni
             navigate(LezioniView.class);
@@ -2117,7 +2117,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Presenza presenza = presenzaService.findByCorsoAndAllievo(chitarra.getId(),
                 allievoService.findByUsername("allievo_chitarra1").orElseThrow().getId()).getFirst();
             presenza.setStato(StatoPresenza.ASSENTE_GIUSTIFICATA);
-            assertThrows(IllegalStateException.class, () -> presenzaService.save(presenza));
+            assertThrows(IllegalStateException.class, () -> lezioneService.salvaPresenza(presenza, "insegnante2"));
         } finally {
             riattiva(chitarra);
         }

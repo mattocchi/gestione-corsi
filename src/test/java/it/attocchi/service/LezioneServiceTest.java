@@ -3,6 +3,7 @@ package it.attocchi.service;
 import it.attocchi.entity.Luogo;
 import it.attocchi.entity.Corso;
 import it.attocchi.entity.Lezione;
+import it.attocchi.entity.Presenza;
 import it.attocchi.repository.LezioneRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,32 @@ class LezioneServiceTest {
         assertTrue(lezioneService.perRegistro(lezione.getId(), "insegnante2").isEmpty());
         assertTrue(lezioneService.perRegistro(-1L, "admin").isEmpty());
         assertTrue(lezioneService.recuperoDi(lezione.getId()).isEmpty());
+    }
+
+    @Test
+    void salvaPresenza_soloChiPuoGestireLaLezione() {
+        Corso canto = corsoService.findAll().stream().filter(c -> c.getNome().equals("Corso di Canto")).findFirst().orElseThrow();
+        Lezione lezione = lezioneService.findByCorso(canto.getId()).getFirst();
+        Presenza presenza = presenzaService.findByLezione(lezione.getId()).getFirst();
+        Presenza.StatoPresenza stato = presenza.getStato();
+        String note = presenza.getNote();
+        try {
+            presenza.setStato(Presenza.StatoPresenza.ASSENTE_GIUSTIFICATA);
+            presenza.setNote("Avvisato");
+            // Un insegnante di un altro corso, un genitore: rifiutati
+            assertThrows(IllegalStateException.class, () -> lezioneService.salvaPresenza(presenza, "insegnante2"));
+            assertThrows(IllegalStateException.class, () -> lezioneService.salvaPresenza(presenza, "genitore1"));
+            assertEquals(stato, presenzaService.findById(presenza.getId()).getStato());
+
+            lezioneService.salvaPresenza(presenza, "insegnante1");
+            Presenza salvata = presenzaService.findById(presenza.getId());
+            assertEquals(Presenza.StatoPresenza.ASSENTE_GIUSTIFICATA, salvata.getStato());
+            assertEquals("Avvisato", salvata.getNote());
+        } finally {
+            presenza.setStato(stato);
+            presenza.setNote(note);
+            lezioneService.salvaPresenza(presenza, "admin");
+        }
     }
 
     @Test
