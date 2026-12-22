@@ -41,6 +41,9 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 5 | Errori: messaggio all'utente solo per le regole violate, gli altri nel log con un messaggio generico (gestore di sessione + helper nelle viste) | `views/ViewSupport`, nuovo gestore errori, viste con `ex.getMessage()` | `./mvnw test` | [x] `ViewSupport.messaggio(ex)` in 74 catch delle viste (non in `EmailDiTestDialog`, che deve mostrare l'errore SMTP all'admin), `views/GestoreErrori` per gli errori non catturati; non introdotta un'eccezione di dominio nuova: i servizi usano già `IllegalArgument`/`IllegalState` per le regole. |
 | 6 | `EmailService`: invio e registrazione di `InvioEmail` scritti una volta per tutti i documenti | `EmailService` | `./mvnw test` (EmailServiceTest) | [~] Fatto: `nuovoInvio` + un `compila` per documento, condivisi da invio dello staff e "invia a me" (spedizione e registrazione erano già in `spedisciERegistra`). Non fatto: un'interfaccia unica per documento con invio/anteprima/invio a me generici (circa -250 righe), da valutare con la divisione di `DocumentiService`. |
 | 7 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [x] |
+| 8 | Tolta `GruppiIniziali` (`iscrizione_giorni` vuota in produzione) con `CorsoService.convertiGiorniInGruppi` e il suo test; script facoltativo per eliminare la tabella | `GruppiIniziali`, `CorsoService`, `GruppiInizialiTest`, `docs/migrazioni/` | `./mvnw test` | [ ] |
+| 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [ ] |
+| 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [ ] |
 
 ## Fuori ambito
 
@@ -53,6 +56,11 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
   SELECT COUNT(*) FROM lezioni l WHERE NOT EXISTS (SELECT 1 FROM lezione_insegnanti li WHERE li.lezione_id = l.id);
   ```
   Decisione dell'utente dopo il controllo.
+  **Esito 2026-12-22** (query eseguite dall'utente su produzione): `iscrizione_giorni` 0, lezioni senza insegnanti 0
+  → passi 8-9. `corso_allievi` con `tipo_quota` nullo e quota personalizzata: 29. È lo stato normale delle iscrizioni
+  precedenti (tipo dedotto = Personalizzata); `QuotePreiscrizioneIniziali` converte solo quelle uguali al prezzo di
+  pre-iscrizione e senza motivo: resta finché una query più precisa non dice che non ce ne sono. `NumerazioneIniziale`
+  resta: non è legata a una query, è idempotente e ripara la numerazione se serve.
 - Divisione delle classi grandi (`DocumentiService`, `PagamentoService`, `CorsoService`, `RegistroLezioneView`,
   `DocumentiView`): lavoro più ampio, da pianificare a parte se serve.
 - Concorrenza ottimistica (`@Version`): rimandata nel gruppo 2.
