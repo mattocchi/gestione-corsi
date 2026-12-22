@@ -48,7 +48,7 @@ transazione, presenze senza controllo dei permessi, ricevuta senza pagamenti).
 | 3 | Un invio = una transazione in `inviaConferme` e `invitaTutti` | `EmailService`, `RecuperoPasswordService` | `./mvnw test` | [x] |
 | 4 | Presenze: `LezioneService.salvaPresenza` con controllo dei permessi, usato dal registro (Attuale e Tocco) | `LezioneService`, `RegistroLezioneView`, `RegistroCompatto`, test | test: insegnante di un altro corso rifiutato; `./mvnw test` | [x] |
 | 5 | Ricevuta senza pagamenti non disponibile alle famiglie | `DocumentiService`, test | test; `./mvnw test` | [x] |
-| 6 | Registro del piano | questo file | — | [ ] |
+| 6 | Registro del piano | questo file | — | [x] |
 
 ## Fuori ambito
 
@@ -57,3 +57,16 @@ Gruppi 2 (sessioni e permessi lato servizio, eliminazione allievo, limiti ai ten
 
 ## Registro
 
+Eseguito il 2026-12-22, un commit per passo (1-5), `./mvnw test` verde dopo ogni passo: 446 test, nessun errore
+(444 all'inizio, +1 `LezioneServiceTest.salvaPresenza_soloChiPuoGestireLaLezione`, +1
+`DocumentiServiceTest.ricevuta_allaFamigliaSoloConPagamenti`; aggiunti anche controlli in `UserServiceTest` ed
+`EmailServiceTest`).
+
+- I test vanno lanciati con JDK 21 (`JAVA_HOME=~/.sdkman/candidates/java/21.0.8-tem`): la shell ha Java 17 come
+  predefinito e il compilatore rifiuta `release 21`.
+- Passo 5: due test esistenti usavano una ricevuta senza pagamenti per un genitore e un allievo adulto; ora è "non
+  trovata" e i test sono stati allineati (conferma al posto della ricevuta, eccezione "non trovato" nell'invio a sé).
+- `UserService.save` resta per creazione, dati demo e test: chi salva un utente esistente da una vista deve usare
+  `aggiorna` / `aggiornaDaGestione`. `PresenzaService.save` resta solo per i dati demo e i test.
+- Non provato nel browser: le modifiche toccano servizi e il salvataggio del registro, coperti dai test browserless.
+- Restano aperti i gruppi 2-4 della revisione (vedi *Fuori ambito*).
