@@ -8,6 +8,7 @@ import it.attocchi.repository.InsegnanteRepository;
 import it.attocchi.repository.LetteraIncaricoRepository;
 import it.attocchi.repository.LezioneRepository;
 import it.attocchi.repository.RimborsoRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class InsegnanteService {
+
+    private final ApplicationEventPublisher eventi;
 
     private final Permessi permessi;
 
@@ -29,7 +32,8 @@ public class InsegnanteService {
 
     public InsegnanteService(InsegnanteRepository insegnanteRepository, UserService userService,
                              CorsoRepository corsoRepository, LezioneRepository lezioneRepository,
-                             RimborsoRepository rimborsoRepository, LetteraIncaricoRepository letteraIncaricoRepository, Permessi permessi) {
+                             RimborsoRepository rimborsoRepository, LetteraIncaricoRepository letteraIncaricoRepository, Permessi permessi, ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.permessi = permessi;
         this.letteraIncaricoRepository = letteraIncaricoRepository;
         this.insegnanteRepository = insegnanteRepository;
@@ -102,6 +106,7 @@ public class InsegnanteService {
         }
         if (insegnante.getUser() != null) {
             insegnante.getUser().getRoles().remove("INSEGNANTE");
+            eventi.publishEvent(AccessoRevocato.di(insegnante.getUser().getUsername()));
         }
         insegnanteRepository.delete(insegnante);
     }

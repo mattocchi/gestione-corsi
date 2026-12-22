@@ -18,6 +18,7 @@ import it.attocchi.repository.PresenzaRepository;
 import it.attocchi.repository.RecuperoPasswordRepository;
 import it.attocchi.repository.SezioneRepository;
 import it.attocchi.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +47,8 @@ import java.util.stream.Stream;
 @Transactional(readOnly = true)
 public class SchedeRuoliService {
 
+    private final ApplicationEventPublisher eventi;
+
     private final UserService userService;
     private final UserRepository userRepository;
     private final InsegnanteRepository insegnanteRepository;
@@ -69,7 +72,8 @@ public class SchedeRuoliService {
                               PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository,
                               MusicistaRepository musicistaRepository, AdesioneRepository adesioneRepository,
                               SezioneRepository sezioneRepository, LinkAdesioneRepository linkAdesioneRepository,
-                              Permessi permessi) {
+                              Permessi permessi, ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.permessi = permessi;
         this.userService = userService;
         this.userRepository = userRepository;
@@ -193,6 +197,7 @@ public class SchedeRuoliService {
         allievoRepository.delete(allievo);
         if (user != null) {
             user.getRoles().remove("ALLIEVO");
+            eventi.publishEvent(AccessoRevocato.di(user.getUsername()));
         }
         return false;
     }
@@ -228,6 +233,7 @@ public class SchedeRuoliService {
         });
         sezioneRepository.flush();
         recuperoPasswordRepository.deleteByUserId(userId);
+        userRepository.findById(userId).ifPresent(user -> eventi.publishEvent(AccessoRevocato.di(user.getUsername())));
         userRepository.deleteById(userId);
     }
 

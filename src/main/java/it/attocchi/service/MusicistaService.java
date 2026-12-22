@@ -7,6 +7,7 @@ import it.attocchi.entity.User;
 import it.attocchi.repository.AdesioneRepository;
 import it.attocchi.repository.LinkAdesioneRepository;
 import it.attocchi.repository.MusicistaRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,8 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class MusicistaService implements SezioneService.SezioneUsata {
 
+    private final ApplicationEventPublisher eventi;
+
     private final Permessi ruoli;
 
     /** Per sezione principale nell'ordine configurato (senza sezione in fondo), poi cognome e nome. */
@@ -39,7 +42,8 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     private final LinkAdesioneRepository linkAdesioneRepository;
 
     public MusicistaService(MusicistaRepository musicistaRepository, UserService userService, PermessiBanda permessi,
-                            AdesioneRepository adesioneRepository, LinkAdesioneRepository linkAdesioneRepository, Permessi ruoli) {
+                            AdesioneRepository adesioneRepository, LinkAdesioneRepository linkAdesioneRepository, Permessi ruoli, ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.ruoli = ruoli;
         this.musicistaRepository = musicistaRepository;
         this.userService = userService;
@@ -156,6 +160,7 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         adesioneRepository.deleteByMusicistaId(musicistaId);
         linkAdesioneRepository.deleteByMusicistaId(musicistaId);
         musicista.getUser().getRoles().remove(PermessiBanda.MUSICISTA);
+        eventi.publishEvent(AccessoRevocato.di(musicista.getUser().getUsername()));
         musicistaRepository.delete(musicista);
     }
 

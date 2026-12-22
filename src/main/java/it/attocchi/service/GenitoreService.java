@@ -7,6 +7,7 @@ import it.attocchi.entity.IntestazioneDocumenti;
 import it.attocchi.entity.User;
 import it.attocchi.repository.AllievoRepository;
 import it.attocchi.repository.GenitoreRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,8 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class GenitoreService {
 
+    private final ApplicationEventPublisher eventi;
+
     private final Permessi permessi;
 
     private final GenitoreRepository genitoreRepository;
@@ -27,7 +30,8 @@ public class GenitoreService {
     private final AllievoRepository allievoRepository;
 
     public GenitoreService(GenitoreRepository genitoreRepository, UserService userService,
-                           AllievoRepository allievoRepository, Permessi permessi) {
+                           AllievoRepository allievoRepository, Permessi permessi, ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.permessi = permessi;
         this.genitoreRepository = genitoreRepository;
         this.userService = userService;
@@ -142,6 +146,7 @@ public class GenitoreService {
         figli.forEach(figlio -> figlio.setGenitore(null));
         if (genitore.getUser() != null) {
             genitore.getUser().getRoles().remove("GENITORE");
+            eventi.publishEvent(AccessoRevocato.di(genitore.getUser().getUsername()));
         }
         genitoreRepository.delete(genitore);
         return figli.size();

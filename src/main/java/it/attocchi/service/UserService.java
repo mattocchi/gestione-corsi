@@ -4,6 +4,7 @@ import it.attocchi.entity.User;
 import it.attocchi.repository.RecuperoPasswordRepository;
 import it.attocchi.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class UserService {
 
+    private final ApplicationEventPublisher eventi;
+
     /** Lunghezza minima di una nuova password (recupero password e cambio dal profilo). */
     public static final int PASSWORD_MINIMA = 8;
 
@@ -33,7 +36,8 @@ public class UserService {
     private final RecuperoPasswordRepository recuperoPasswordRepository;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       RecuperoPasswordRepository recuperoPasswordRepository) {
+                       RecuperoPasswordRepository recuperoPasswordRepository, ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -103,6 +107,10 @@ public class UserService {
         }
         User user = attuale(dati);
         copiaContatti(user, dati);
+        // Disattivato o con un ruolo in meno: le sue sessioni aperte si chiudono
+        if ((user.isEnabled() && !dati.isEnabled()) || !dati.getRoles().containsAll(user.getRoles())) {
+            eventi.publishEvent(AccessoRevocato.di(user.getUsername()));
+        }
         user.getRoles().clear();
         user.getRoles().addAll(dati.getRoles());
         if (user.isEnabled() && !dati.isEnabled()) {
@@ -152,6 +160,9 @@ public class UserService {
             user.setEnabled(false);
             user.setSospesoPerInattivita(true);
             sospesi.add(user.getUsername());
+        }
+        if (!sospesi.isEmpty()) {
+            eventi.publishEvent(AccessoRevocato.di(sospesi));
         }
         return sospesi;
     }
