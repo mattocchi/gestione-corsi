@@ -8,6 +8,7 @@ Guida per la **banda**: musicisti, staff delle sezioni e maestro.
 
 **[Eventi](eventi)**: i servizi musicali della banda, *Prossimi* o *Passati*. Apri un evento per vedere date, orari, luogo e fino a quando si può rispondere.
 - *La tua risposta* (musicisti attivi): per ogni data *Presente*, *Incerto* o *Assente*, più una *Nota* (es. "ci sono solo se suoniamo alle 15:30"). Si salva da sola: la risposta al tocco, la nota quando esci dal campo. Puoi cambiarla fino al termine adesioni o, se non c'è, fino al giorno prima dell'ultima data. Dopo, chiedi allo staff della tua sezione.
+- Un evento *Da confermare* potrebbe ancora saltare; uno *Annullato* non raccoglie più risposte.
 - Il link dell'evento condiviso nel gruppo WhatsApp porta qui: se non sei collegato, accedi con il tuo utente e spunta *Ricordami* per rispondere con un tocco la prossima volta.
 
 Staff e maestro vedono anche:
@@ -18,16 +19,16 @@ Staff e maestro vedono anche:
 
 *Riepilogo da condividere* (maestro): *Crea il link al riepilogo* dà un link che mostra l'evento in sola lettura, con tutte le sezioni, le presenze e le note, a chi non ha l'accesso all'app; mandalo con *Manda con WhatsApp* o copialo con *Copia*. Funziona fino a una settimana dopo l'evento; *Nuovo link al riepilogo* annulla il precedente (il link non si può rivedere: se serve di nuovo, creane uno nuovo).
 
-Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, luogo, descrizione, una o più date con gli orari (facoltativi, es. "14:00, 15:30"), termine adesioni e minimo per sezione.
+Il maestro crea gli eventi con *Nuovo evento* e li cambia con *Modifica*: nome, luogo, descrizione, una o più date con gli orari (facoltativi, es. "14:00, 15:30"), termine adesioni, minimo per sezione e stato: *Da confermare* (un evento nuovo, con il badge nella pagina), *Confermato* o *Annullato*. Un evento annullato ha il badge *Evento annullato*: non si risponde più, le risposte già date restano visibili, niente promemoria; in *Condividi* c'è il messaggio di annullamento per il gruppo.
 
 ## Le mie presenze
 
 **[Le mie presenze](mie-presenze)** (musicisti): per anno quante volte sei stato presente, incerto o assente negli eventi già svolti, e tutte le date con la tua risposta. Un clic apre l'evento.
 
-## Musicisti
+## Associati
 
-**[Musicisti](musicisti)** (staff e maestro): i musicisti con numero di registro, sezione, altre sezioni, telefono e stato, in sola lettura (lo staff vede quelli delle sue sezioni). *Ordina per* sezione, cognome e nome, nome e cognome o numero di registro. Le schede le gestisce la segreteria.
+**[Associati](musicisti)** (staff e maestro): i musicisti con numero di registro, sezione, altre sezioni, telefono e stato, in sola lettura (lo staff vede quelli delle sue sezioni; gli associati che non suonano li vede solo la segreteria). *Ordina per* sezione, cognome e nome, nome e cognome o numero di registro; *Solo attivi* / *Solo non attivi*. Le schede le gestisce la segreteria.
 
 ## Profilo
 
-**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, il numero di registro, le tue sezioni, lo staff della tua sezione (il principale per primo: è chi contattare) e il tesseramento anno per anno con la quota associativa versata: se qualcosa non torna, chiedi alla segreteria.
+**[Il mio profilo](profilo)**: i tuoi contatti, i dati anagrafici (data e luogo di nascita, codice fiscale, indirizzo) e la password. In fondo, in sola lettura, il numero di registro, le tue sezioni, lo staff della tua sezione (il principale per primo: è chi contattare) e il tipo di socio e il tesseramento anno per anno con la quota associativa versata e le donazioni: se qualcosa non torna, chiedi alla segreteria.

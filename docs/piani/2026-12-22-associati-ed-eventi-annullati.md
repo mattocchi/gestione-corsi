@@ -54,7 +54,7 @@ ruolo MUSICISTA solo quella di chi suona (niente "incongruenza" per i non musici
 | 3 | Scheda e nuovo associato: "Suona nella banda", "Tipo di socio", donazione nei tesseramenti | ASSOCIATI.2 | `MusicistaView`, `NuovoMusicistaDialog`, `TesseramentiFields`, `ProfiloView`, test viste | `./mvnw test` | [x] |
 | 4 | Elenco Associati: menu e titolo, colonne Tipo e Donazione, filtri musicisti/attivi/tipo/"In regola"/"Con donazione", totali donazioni, non musicisti solo per admin e segreteria | ASSOCIATI.1, ASSOCIATI.3 | `MusicistiView`, `MenuApp`, test viste | `./mvnw test` | [x] |
 | 5 | Stato degli eventi: servizio, scelta nel form, badge in elenco/pagina/Home/presenze/riepilogo/pagina pubblica, annullato chiuso e fuori dai promemoria, messaggio WhatsApp | EVENTI.1 | `Evento`, `EventoService`, `AdesioneService`, viste `banda/`, `HomeView`, test | `./mvnw test` | [x] Dati demo: stati degli eventi, "Concerto all'aperto" annullato con adesioni, socio onorario Giovanni Onorati con donazione. |
-| 6 | Guida, CLAUDE.md, Registro | — | `guida/banda.md`, `guida/staff.md`, CLAUDE.md, questo piano | — | [ ] |
+| 6 | Guida, CLAUDE.md, Registro | — | `guida/banda.md`, `guida/staff.md`, CLAUDE.md, questo piano | — | [x] |
 
 ## Fuori ambito
 
@@ -62,3 +62,15 @@ ruolo MUSICISTA solo quella di chi suona (niente "incongruenza" per i non musici
 - Nessuna ridenominazione di classi e tabelle (`Musicista`, `musicisti`).
 
 ## Registro
+
+- Passi 1-6 completati il 2026-12-22 con un commit ciascuno; completate [F-2026-12-22/ASSOCIATI.1-4] e [F-2026-12-22/EVENTI.1].
+- Test: `./mvnw test` 460 eseguiti, 0 falliti (prima della funzionalità 453): AssociatoTest (2), MusicistaServiceTest
+  (associato che non suona: ruolo, sezioni, donazione, allineamento da Utenti), AdesioneServiceTest (evento annullato),
+  BandaViewTest (socio onorario dalla scheda, filtri dell'elenco, maestro vede solo chi suona, stato dal modulo evento).
+- Produzione: le colonne nuove (`musicisti.suona`, `musicisti.tipo_socio`, `musicista_tesseramenti.importo_donazione`,
+  `data_donazione`, `mezzo_donazione`, `eventi.stato`) le aggiunge `ddl-auto=update` come NULL: null = suona, ordinario,
+  confermato. Nessuno script di migrazione.
+- Dati demo: stati degli eventi, "Concerto all'aperto" annullato con adesioni, socio onorario Giovanni Onorati (non
+  suona) con donazione; `admin_utenti_griglia` conta un utente in più (56).
+- Non verificato nel browser: solo test browserless.
+- Resta aperta la gestione dell'assemblea (fuori ambito).
