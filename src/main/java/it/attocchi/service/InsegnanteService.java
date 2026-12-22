@@ -114,7 +114,7 @@ public class InsegnanteService {
             user.getRoles().add("INSEGNANTE");
             rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
         }
-        insegnante.setUser(userService.save(user, rawPassword));
+        insegnante.setUser(userService.aggiorna(user, rawPassword));
         return insegnanteRepository.save(insegnante);
     }
 

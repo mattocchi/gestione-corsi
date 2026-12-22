@@ -175,7 +175,7 @@ public class SchedeRuoliService {
     /** Salva l'utente da Gestione Utenti e crea le schede che mancano per i suoi ruoli. */
     @Transactional
     public User salvaUtente(User user, String rawPassword) {
-        User salvato = userService.save(user, rawPassword);
+        User salvato = userService.aggiornaDaGestione(user, rawPassword);
         completaSchede(salvato);
         return salvato;
     }

@@ -74,6 +74,66 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    /**
+     * Salva l'utente dalle schede delle persone (allievo, genitore, insegnante, musicista). Un utente nuovo come
+     * {@link #save}; per uno esistente copia, sull'utente letto adesso dal database, solo i dati della scheda: nome,
+     * cognome, email, telefono, i ruoli aggiunti e la password se scritta. Così un oggetto caricato quando la scheda si
+     * è aperta non riporta indietro password, stato dell'account, ultimo accesso o invito cambiati nel frattempo.
+     */
+    @Transactional
+    public User aggiorna(User dati, String rawPassword) {
+        if (dati.getId() == null) {
+            return save(dati, rawPassword);
+        }
+        User user = attuale(dati);
+        copiaContatti(user, dati);
+        user.getRoles().addAll(dati.getRoles());
+        impostaPassword(user, rawPassword);
+        return user;
+    }
+
+    /**
+     * Salva l'utente da Gestione Utenti: come {@link #aggiorna}, ma ruoli e "Attivo" sono quelli del form. Riattivato a
+     * mano non è più sospeso per inattività; disattivato a mano perde i link aperti (recupero, invito).
+     */
+    @Transactional
+    public User aggiornaDaGestione(User dati, String rawPassword) {
+        if (dati.getId() == null) {
+            return save(dati, rawPassword);
+        }
+        User user = attuale(dati);
+        copiaContatti(user, dati);
+        user.getRoles().clear();
+        user.getRoles().addAll(dati.getRoles());
+        if (user.isEnabled() && !dati.isEnabled()) {
+            recuperoPasswordRepository.deleteByUserId(user.getId());
+        }
+        user.setEnabled(dati.isEnabled());
+        if (dati.isEnabled()) {
+            user.setSospesoPerInattivita(false);
+        }
+        impostaPassword(user, rawPassword);
+        return user;
+    }
+
+    private User attuale(User dati) {
+        return userRepository.findById(dati.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Utente non trovato: " + dati.getUsername()));
+    }
+
+    private static void copiaContatti(User user, User dati) {
+        user.setNome(dati.getNome());
+        user.setCognome(dati.getCognome());
+        user.setEmail(dati.getEmail());
+        user.setTelefono(dati.getTelefono());
+    }
+
+    private void impostaPassword(User user, String rawPassword) {
+        if (rawPassword != null && !rawPassword.isBlank()) {
+            user.setPassword(passwordEncoder.encode(rawPassword));
+        }
+    }
+
     /** Mesi senza accessi dopo cui un account viene sospeso ({@link #sospendiInattivi}). */
     public static final int MESI_INATTIVITA = 6;
 

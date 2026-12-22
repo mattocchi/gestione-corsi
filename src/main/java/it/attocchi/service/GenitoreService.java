@@ -65,7 +65,7 @@ public class GenitoreService {
             user.getRoles().add("GENITORE");
             rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
         }
-        genitore.setUser(userService.save(user, rawPassword));
+        genitore.setUser(userService.aggiorna(user, rawPassword));
         return genitoreRepository.save(genitore);
     }
 

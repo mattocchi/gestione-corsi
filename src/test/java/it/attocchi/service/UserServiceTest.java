@@ -52,6 +52,45 @@ class UserServiceTest {
         }
     }
 
+    @Test
+    void aggiorna_conDatiVecchi_nonRiportaIndietroAccesso() {
+        User salvato = nuovo("vecchio.dato", "Vecchio", "Dato");
+        salvato.setEnabled(false);
+        salvato = userRepository.save(salvato);
+        // La scheda si apre adesso: copia staccata con l'account ancora disattivato
+        User scheda = userRepository.findById(salvato.getId()).orElseThrow();
+        try {
+            // Nel frattempo l'utente imposta la password dall'invito ed entra
+            User intanto = userRepository.findById(salvato.getId()).orElseThrow();
+            intanto.setEnabled(true);
+            intanto.setPassword("nuova-password-cifrata");
+            intanto.setUltimoAccesso(java.time.LocalDateTime.now());
+            userRepository.save(intanto);
+
+            scheda.setTelefono("333 1234567");
+            scheda.getRoles().add("ALLIEVO");
+            userService.aggiorna(scheda, "");
+
+            User letto = userRepository.findById(salvato.getId()).orElseThrow();
+            assertEquals("333 1234567", letto.getTelefono());
+            assertTrue(letto.isEnabled());
+            assertEquals("nuova-password-cifrata", letto.getPassword());
+            assertTrue(letto.getUltimoAccesso() != null);
+            assertTrue(letto.getRoles().contains("ALLIEVO"));
+
+            // Da Gestione Utenti "Attivo" e ruoli sono quelli del form, la password resta
+            scheda.setEnabled(false);
+            scheda.getRoles().clear();
+            userService.aggiornaDaGestione(scheda, null);
+            letto = userRepository.findById(salvato.getId()).orElseThrow();
+            assertTrue(!letto.isEnabled());
+            assertTrue(letto.getRoles().isEmpty());
+            assertEquals("nuova-password-cifrata", letto.getPassword());
+        } finally {
+            userRepository.deleteById(salvato.getId());
+        }
+    }
+
     private User nuovo(String username, String nome, String cognome) {
         User user = new User(username, "x", nome, cognome, null);
         return userRepository.save(user);

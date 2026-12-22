@@ -73,7 +73,7 @@ public class AllievoService {
             user.getRoles().add("ALLIEVO");
             rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
         }
-        allievo.setUser(userService.save(user, rawPassword));
+        allievo.setUser(userService.aggiorna(user, rawPassword));
         return allievoRepository.save(allievo);
     }
 

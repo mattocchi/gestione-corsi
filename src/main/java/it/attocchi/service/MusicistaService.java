@@ -122,7 +122,7 @@ public class MusicistaService implements SezioneService.SezioneUsata {
             user.getRoles().add(PermessiBanda.MUSICISTA);
             rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
         }
-        musicista.setUser(userService.save(user, rawPassword));
+        musicista.setUser(userService.aggiorna(user, rawPassword));
         return musicistaRepository.save(musicista);
     }
 
