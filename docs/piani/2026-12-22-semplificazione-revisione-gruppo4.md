@@ -44,6 +44,8 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 8 | Tolta `GruppiIniziali` (`iscrizione_giorni` vuota in produzione) con `CorsoService.convertiGiorniInGruppi` e il suo test; script facoltativo per eliminare la tabella | `GruppiIniziali`, `CorsoService`, `GruppiInizialiTest`, `docs/migrazioni/` | `./mvnw test` | [x] Script `docs/migrazioni/2026-12-22-tabella-iscrizione-giorni.sql` facoltativo. |
 | 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [x] |
 | 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [x] |
+| 11 | Tolta `QuotePreiscrizioneIniziali` con `PagamentoService.convertiPreiscrizioni` e il suo test: in produzione le sole 2 quote uguali al prezzo di pre-iscrizione hanno un motivo ("sconto fratelli 10% sopra 100€", "con kit"), che la conversione salta | `QuotePreiscrizioneIniziali`, `PagamentoService`, test | `./mvnw test` | [ ] |
+| 12 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [ ] |
 
 ## Fuori ambito
 
