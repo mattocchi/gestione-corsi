@@ -19,6 +19,10 @@ public interface PresenzaRepository extends JpaRepository<Presenza, Long> {
     @Query("SELECT p.lezione.id, COUNT(p) FROM Presenza p JOIN p.lezione.insegnantiPresenti i"
         + " WHERE i.id = :insegnanteId GROUP BY p.lezione.id")
     List<Object[]> contaPerLezione(@Param("insegnanteId") Long insegnanteId);
+
+    /** Numero di presenze (allievi iscritti) per lezione, di tutte le lezioni. */
+    @Query("SELECT p.lezione.id, COUNT(p) FROM Presenza p GROUP BY p.lezione.id")
+    List<Object[]> contaPerLezione();
     List<Presenza> findByAllievoId(Long allievoId);
     Optional<Presenza> findByLezioneIdAndAllievoId(Long lezioneId, Long allievoId);
 

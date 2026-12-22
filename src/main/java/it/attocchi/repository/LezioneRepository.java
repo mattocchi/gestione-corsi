@@ -30,6 +30,9 @@ public interface LezioneRepository extends JpaRepository<Lezione, Long> {
     /** Lezioni a cui l'insegnante era (o sarà) presente: base dei suoi costi. */
     @Query("SELECT l FROM Lezione l JOIN l.insegnantiPresenti i WHERE i.id = :insegnanteId ORDER BY l.data")
     List<Lezione> findConInsegnantePresente(@Param("insegnanteId") Long insegnanteId);
+    /** Coppie (id dell'insegnante, lezione) di tutte le lezioni con gli insegnanti presenti: i costi di tutti in una query. */
+    @Query("SELECT i.id, l FROM Lezione l JOIN l.insegnantiPresenti i ORDER BY l.data")
+    List<Object[]> findConInsegnantiPresenti();
     /** Lezioni dei corsi attivi dell'insegnante (titolare o facoltativo) con lo stato indicato. */
     @Query("SELECT COUNT(l) FROM Lezione l JOIN l.corso c LEFT JOIN c.insegnante i1 LEFT JOIN i1.user u1"
         + " WHERE c.attivo = true"

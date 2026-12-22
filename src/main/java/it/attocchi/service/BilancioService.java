@@ -161,15 +161,15 @@ public class BilancioService {
             iscritti.put((Long) riga[0], (Long) riga[1]);
         }
         Map<Long, BigDecimal> costi = new HashMap<>();
+        Archivio archivio = archivio();
         for (Insegnante insegnante : insegnanteRepository.findAll()) {
             if (!haTariffa(insegnante)) {
                 continue;
             }
-            Map<Long, Long> presenze = presenzePerLezione(insegnante.getId());
-            Map<Long, List<Lezione>> lezioniPerCorso = lezioniPerCorso(insegnante.getId());
-            for (Corso corso : corsiDaConsiderare(insegnante.getId(), lezioniPerCorso)) {
+            Map<Long, List<Lezione>> lezioniPerCorso = lezioniPerCorso(archivio.lezioni(insegnante.getId()));
+            for (Corso corso : corsiDaConsiderare(archivio.corsi(insegnante.getId()), lezioniPerCorso)) {
                 costi.merge(corso.getId(), costoPrevisto(corso, lezioniPerCorso.getOrDefault(corso.getId(), List.of()),
-                    presenze, iscritti.getOrDefault(corso.getId(), 0L), insegnante.getTariffaOraria()), BigDecimal::add);
+                    archivio.presenze(), iscritti.getOrDefault(corso.getId(), 0L), insegnante.getTariffaOraria()), BigDecimal::add);
             }
         }
         return costi;
@@ -199,9 +199,10 @@ public class BilancioService {
      * Vuoto se hanno tutti la tariffa.
      */
     public Optional<OreDonateTotali> oreDonateTotali() {
+        Archivio archivio = archivio();
         List<OreDonate> ore = insegnanteRepository.findAll().stream()
             .filter(insegnante -> !haTariffa(insegnante))
-            .map(this::oreDonate)
+            .map(insegnante -> oreDonate(archivio.lezioni(insegnante.getId()), archivio.presenze()))
             .toList();
         if (ore.isEmpty()) {
             return Optional.empty();
@@ -211,9 +212,12 @@ public class BilancioService {
     }
 
     private OreDonate oreDonate(Insegnante insegnante) {
-        List<Lezione> lezioni = lezioneRepository.findConInsegnantePresente(insegnante.getId()).stream()
-            .filter(l -> l.getCorso().isAttivo()).toList();
-        Map<Long, Long> presenze = presenzePerLezione(insegnante.getId());
+        return oreDonate(lezioneRepository.findConInsegnantePresente(insegnante.getId()), presenzePerLezione(insegnante.getId()));
+    }
+
+    /** Ore donate sulle lezioni dei corsi attivi tra quelle indicate (a cui l'insegnante era presente). */
+    private static OreDonate oreDonate(List<Lezione> lezioniDellInsegnante, Map<Long, Long> presenze) {
+        List<Lezione> lezioni = lezioniDellInsegnante.stream().filter(l -> l.getCorso().isAttivo()).toList();
         return new OreDonate(minuti(lezioni, presenze, Lezione::isCompletata), minuti(lezioni, presenze, l -> true));
     }
 
@@ -224,11 +228,17 @@ public class BilancioService {
                 RimborsoService.fineAnno(annoScolastico))) {
             rimborsato.merge(r.getInsegnante().getId(), r.getImporto(), BigDecimal::add);
         }
+        Archivio archivio = archivio();
         return insegnanteRepository.findAll().stream()
             .sorted(Comparator.comparing(Insegnante::getNomeCompleto))
-            .map(i -> new RigaRimborsi(i, rimborsato.getOrDefault(i.getId(), BigDecimal.ZERO),
-                costo(minutiLezioni(i.getId(), l -> l.isCompletata() && annoScolastico.equals(l.getCorso().getAnnoScolastico())),
-                    i.getTariffaOraria()).add(forfaitDellAnno(i, annoScolastico))))
+            .map(i -> {
+                List<Lezione> lezioni = archivio.lezioni(i.getId());
+                long minutiMaturati = minuti(lezioni, archivio.presenze(),
+                    l -> l.isCompletata() && annoScolastico.equals(l.getCorso().getAnnoScolastico()));
+                return new RigaRimborsi(i, rimborsato.getOrDefault(i.getId(), BigDecimal.ZERO),
+                    costo(minutiMaturati, i.getTariffaOraria()).add(forfaitDellAnno(i, annoScolastico,
+                        corsiDaConsiderare(archivio.corsi(i.getId()), lezioniPerCorso(lezioni)))));
+            })
             .toList();
     }
 
@@ -295,9 +305,9 @@ public class BilancioService {
     public Bilancio bilancio(Long insegnanteId, String annoScolastico) {
         Insegnante insegnante = insegnante(insegnanteId);
         Map<Long, Long> presenze = presenzePerLezione(insegnanteId);
-        Map<Long, List<Lezione>> lezioniPerCorso = lezioniPerCorso(insegnanteId);
+        Map<Long, List<Lezione>> lezioniPerCorso = lezioniPerCorso(lezioneRepository.findConInsegnantePresente(insegnanteId));
         List<BilancioCorso> corsi = new ArrayList<>();
-        for (Corso corso : corsiDaConsiderare(insegnanteId, lezioniPerCorso)) {
+        for (Corso corso : corsiDaConsiderare(corsoRepository.findDellInsegnante(insegnanteId), lezioniPerCorso)) {
             if (!annoScolastico.equals(corso.getAnnoScolastico())) {
                 continue;
             }
@@ -332,27 +342,60 @@ public class BilancioService {
     }
 
     /** Forfait annuo dell'insegnante se ha corsi nell'anno scolastico (come nel {@link #bilancio}), altrimenti zero. */
-    private BigDecimal forfaitDellAnno(Insegnante insegnante, String annoScolastico) {
+    private static BigDecimal forfaitDellAnno(Insegnante insegnante, String annoScolastico, Collection<Corso> corsiDaConsiderare) {
         if (forfait(insegnante).signum() == 0) {
             return BigDecimal.ZERO;
         }
-        boolean haCorsi = corsiDaConsiderare(insegnante.getId(), lezioniPerCorso(insegnante.getId())).stream()
-            .anyMatch(c -> annoScolastico.equals(c.getAnnoScolastico()));
+        boolean haCorsi = corsiDaConsiderare.stream().anyMatch(c -> annoScolastico.equals(c.getAnnoScolastico()));
         return haCorsi ? forfait(insegnante) : BigDecimal.ZERO;
     }
 
-    /** Lezioni a cui l'insegnante è presente, per id del corso. */
-    private Map<Long, List<Lezione>> lezioniPerCorso(Long insegnanteId) {
+    /**
+     * Lezioni con gli insegnanti presenti, presenze per lezione (prove comprese) e corsi di ogni insegnante, letti una
+     * volta sola per i calcoli su tutti gli insegnanti (dashboard, Iscritti, Rimborsi).
+     */
+    private record Archivio(Map<Long, List<Lezione>> lezioniPerInsegnante, Map<Long, Long> presenze,
+                            Map<Long, List<Corso>> corsiPerInsegnante) {
+
+        List<Lezione> lezioni(Long insegnanteId) {
+            return lezioniPerInsegnante.getOrDefault(insegnanteId, List.of());
+        }
+
+        List<Corso> corsi(Long insegnanteId) {
+            return corsiPerInsegnante.getOrDefault(insegnanteId, List.of());
+        }
+    }
+
+    private Archivio archivio() {
+        Map<Long, List<Lezione>> lezioni = new HashMap<>();
+        for (Object[] riga : lezioneRepository.findConInsegnantiPresenti()) {
+            lezioni.computeIfAbsent((Long) riga[0], k -> new ArrayList<>()).add((Lezione) riga[1]);
+        }
+        Map<Long, Long> presenze = new HashMap<>();
+        for (Object[] riga : presenzaRepository.contaPerLezione()) {
+            presenze.put((Long) riga[0], (Long) riga[1]);
+        }
+        for (Object[] riga : provaLezioneRepository.contaPerLezione()) {
+            presenze.merge((Long) riga[0], (Long) riga[1], Long::sum);
+        }
+        Map<Long, List<Corso>> corsi = new HashMap<>();
+        for (Corso corso : corsoRepository.findAll()) {
+            corso.getInsegnanti().forEach(i -> corsi.computeIfAbsent(i.getId(), k -> new ArrayList<>()).add(corso));
+        }
+        return new Archivio(lezioni, presenze, corsi);
+    }
+
+    /** Lezioni per id del corso. */
+    private static Map<Long, List<Lezione>> lezioniPerCorso(List<Lezione> lezioni) {
         Map<Long, List<Lezione>> lezioniPerCorso = new HashMap<>();
-        lezioneRepository.findConInsegnantePresente(insegnanteId)
-            .forEach(l -> lezioniPerCorso.computeIfAbsent(l.getCorso().getId(), k -> new ArrayList<>()).add(l));
+        lezioni.forEach(l -> lezioniPerCorso.computeIfAbsent(l.getCorso().getId(), k -> new ArrayList<>()).add(l));
         return lezioniPerCorso;
     }
 
     /** I corsi dell'insegnante e quelli di cui non lo è più ma in cui ha lezioni svolte. */
-    private Collection<Corso> corsiDaConsiderare(Long insegnanteId, Map<Long, List<Lezione>> lezioniPerCorso) {
+    private static Collection<Corso> corsiDaConsiderare(List<Corso> corsiDellInsegnante, Map<Long, List<Lezione>> lezioniPerCorso) {
         Map<Long, Corso> corsi = new LinkedHashMap<>();
-        corsoRepository.findDellInsegnante(insegnanteId).forEach(c -> corsi.put(c.getId(), c));
+        corsiDellInsegnante.forEach(c -> corsi.put(c.getId(), c));
         lezioniPerCorso.values().forEach(lezioni -> corsi.putIfAbsent(lezioni.getFirst().getCorso().getId(),
             lezioni.getFirst().getCorso()));
         return corsi.values();

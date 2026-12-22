@@ -49,7 +49,7 @@ Cause trovate dalla revisione:
 |---|---|---|---|---|
 | 1 | Test di misura delle query per pagina | `QueryPerPaginaTest` | conteggi stampati | [x] |
 | 2 | `hibernate.default_batch_fetch_size=100` | `application.properties` | misura; `./mvnw test` | [x] Pagamenti 47→10, Home staff 187→77, Allievi 98→17, Corsi 52→8. |
-| 3 | `BilancioService`: costi e ore donate con query aggregate, solo corsi attivi o anno scelto | `BilancioService`, repository | misura; test del bilancio; `./mvnw test` | [ ] |
+| 3 | `BilancioService`: costi e ore donate con query aggregate, solo corsi attivi o anno scelto | `BilancioService`, repository | misura; test del bilancio; `./mvnw test` | [x] Lezioni, presenze e corsi di tutti gli insegnanti letti una volta (`Archivio`); stessi conti, verificati da `BilancioServiceTest`. Home staff 77→55, Iscritti 45→25, Rimborsi 44→14. |
 | 4 | Filtri corso e Corsi senza caricare gli iscritti | `CorsoService`, `AllieviView`, `LezioniView`, `CorsiView` | misura; `./mvnw test` | [ ] |
 | 5 | Calendario e Home delle famiglie: solo le presenze del periodo | `CalendarioService`, `PresenzaRepository` | misura; test del calendario | [ ] |
 | 6 | Home staff, Iscritti e riepilogo dei corsi: niente letture ripetute | `PagamentoService`, `DashboardService`, `RiepilogoCorsiService` | misura; `./mvnw test` | [ ] |
