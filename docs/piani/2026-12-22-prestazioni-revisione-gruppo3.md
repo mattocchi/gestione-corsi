@@ -1,0 +1,65 @@
+# Prestazioni del backend — gruppo 3 della revisione
+
+## Richiesta
+
+Dalla revisione generale del backend del 2026-12-22, gruppo 3: ridurre le query delle pagine principali (letture una
+per una, dati di sempre caricati per mostrarne una parte, calcoli ripetuti), senza cambiare cosa mostrano.
+
+## Analisi
+
+Misura di partenza (`prestazioni/QueryPerPaginaTest`: query SQL preparate dai servizi che caricano la pagina, dati
+demo di dev; con i dati di produzione crescono con iscrizioni, lezioni e presenze):
+
+| Pagina | Query |
+|---|---|
+| Pagamenti (staff) | 47 |
+| Home staff | 187 |
+| Iscritti | 85 |
+| Riepilogo corsi (PDF) | 115 |
+| Allievi | 98 |
+| Corsi | 52 |
+| Genitori | 49 |
+| Rimborsi | 46 |
+| Documenti conferme | 50 |
+| Documenti attestazioni | 19 |
+| Home genitore | 3 |
+| Calendario genitore | 32 |
+| Calendario staff | 37 |
+| Pagamenti genitore | 2 |
+
+Cause trovate dalla revisione:
+- nessun `hibernate.default_batch_fetch_size`: le associazioni e le raccolte caricate subito (EAGER) senza
+  `@BatchSize` partono con una query per elemento (`Iscrizione.opzioni`, `Lezione.corso`, `Corso.insegnante`,
+  `Allievo.genitore`, `Iscrizione.gruppo`, `Presenza.lezione`…);
+- `BilancioService.costiPrevistiPerCorso`/`oreDonateTotali`/`prospetto`: per ogni insegnante tutte le lezioni e le
+  presenze di sempre;
+- `CorsoService.findAll` (iscritti con `JOIN FETCH`) usato anche solo per riempire i filtri corso e per contare;
+- `CalendarioService.vociDi`: tutte le presenze di sempre dell'allievo, poi il filtro del mese in memoria;
+- Home e riepilogo dei corsi rileggono le stesse iscrizioni più volte; `iscrittiPerCorso` legge tutti i corsi;
+- `InvitoUI`: una query per riga di griglia.
+
+### Decisioni
+
+- Nessun cambiamento visibile: stessi dati e stesso ordine; le misure guidano i passi (un passo che dopo il
+  precedente non porta più nulla si segna come non necessario).
+
+## Passi
+
+| Passo | Cosa | File | Verifica | Stato |
+|---|---|---|---|---|
+| 1 | Test di misura delle query per pagina | `QueryPerPaginaTest` | conteggi stampati | [ ] |
+| 2 | `hibernate.default_batch_fetch_size=100` | `application.properties` | misura; `./mvnw test` | [ ] |
+| 3 | `BilancioService`: costi e ore donate con query aggregate, solo corsi attivi o anno scelto | `BilancioService`, repository | misura; test del bilancio; `./mvnw test` | [ ] |
+| 4 | Filtri corso e Corsi senza caricare gli iscritti | `CorsoService`, `AllieviView`, `LezioniView`, `CorsiView` | misura; `./mvnw test` | [ ] |
+| 5 | Calendario e Home delle famiglie: solo le presenze del periodo | `CalendarioService`, `PresenzaRepository` | misura; test del calendario | [ ] |
+| 6 | Home staff, Iscritti e riepilogo dei corsi: niente letture ripetute | `PagamentoService`, `DashboardService`, `RiepilogoCorsiService` | misura; `./mvnw test` | [ ] |
+| 7 | `InvitoUI`: permessi letti una volta per pagina | `InvitoUI`, viste | `./mvnw test` | [ ] |
+| 8 | Registro con le misure finali | questo file | — | [ ] |
+
+## Fuori ambito
+
+Rimozione delle conversioni eseguite a ogni avvio (`*Iniziali`): richiede un controllo sul database di produzione,
+gruppo 4. Indici su `lezioni.data`/`corsi.attivo`: irrilevanti con i volumi attuali.
+
+## Registro
+
