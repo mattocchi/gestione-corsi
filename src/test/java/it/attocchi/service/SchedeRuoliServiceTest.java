@@ -147,6 +147,41 @@ class SchedeRuoliServiceTest {
     }
 
     @Test
+    void eliminaAllievo_comeInUtenti() {
+        // Iscritto a un corso: rifiutato; la segreteria non elimina
+        Allievo iscritto = allievoService.findByUsername("allievo_canto1").orElseThrow();
+        assertTrue(schedeRuoliService.verificaEliminazioneAllievo(iscritto.getId()).motivoBlocco().contains("iscritto"));
+        assertThrows(IllegalStateException.class, () -> schedeRuoliService.eliminaAllievo(iscritto.getId(), "admin"));
+
+        // Solo allievo: si elimina anche l'utente
+        Allievo solo = allievoService.creaRapido("Solo", "Allievo", null, null);
+        String usernameSolo = solo.getUser().getUsername();
+        assertThrows(IllegalStateException.class, () -> schedeRuoliService.eliminaAllievo(solo.getId(), "segreteria"));
+        assertTrue(schedeRuoliService.verificaEliminazioneAllievo(solo.getId()).conUtente());
+        assertTrue(schedeRuoliService.eliminaAllievo(solo.getId(), "admin"));
+        assertTrue(allievoRepository.findById(solo.getId()).isEmpty());
+        assertEquals(null, userService.findByUsername(usernameSolo));
+
+        // Anche genitore: resta l'utente con la scheda genitore, senza il ruolo ALLIEVO
+        Allievo doppio = allievoService.creaRapido("Doppio", "Ruolo", null, null);
+        User user = doppio.getUser();
+        user.getRoles().add("GENITORE");
+        schedeRuoliService.salvaUtente(user, null);
+        try {
+            assertFalse(schedeRuoliService.verificaEliminazioneAllievo(doppio.getId()).conUtente());
+            assertFalse(schedeRuoliService.eliminaAllievo(doppio.getId(), "admin"));
+            assertTrue(allievoRepository.findById(doppio.getId()).isEmpty());
+            User rimasto = userService.findByUsername(user.getUsername());
+            assertEquals(java.util.Set.of("GENITORE"), rimasto.getRoles());
+            assertTrue(genitoreRepository.findByUserId(user.getId()).isPresent());
+        } finally {
+            genitoreRepository.findByUserId(user.getId()).ifPresent(genitoreRepository::delete);
+            allievoRepository.findById(doppio.getId()).ifPresent(allievoRepository::delete);
+            userService.delete(userService.findByUsername(user.getUsername()));
+        }
+    }
+
+    @Test
     void eliminaUtente_bloccatoConCollegamentiOSeSteso() {
         // Allievo iscritto a un corso, insegnante con un corso, il proprio utente
         User allievo = userService.findByUsername("allievo_canto1");

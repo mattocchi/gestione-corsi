@@ -5,6 +5,7 @@ import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.html.Span;
@@ -26,6 +27,7 @@ import it.attocchi.security.SecurityService;
 import it.attocchi.service.AllievoService;
 import it.attocchi.service.CorsoService;
 import it.attocchi.service.DocumentiService;
+import it.attocchi.service.SchedeRuoliService;
 import it.attocchi.views.CardMobile;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
@@ -48,6 +50,7 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
     private final AllievoService allievoService;
     /** L'eliminazione degli allievi è riservata all'admin. */
     private final boolean puoEliminare;
+    private final SchedeRuoliService schedeRuoliService;
 
     private final Grid<Allievo> grid = new Grid<>(Allievo.class, false);
     private final RicercaRapida ricerca = new RicercaRapida();
@@ -77,9 +80,10 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         }
     }
 
-    public AllieviView(AllievoService allievoService,
-                        CorsoService corsoService, SecurityService securityService) {
+    public AllieviView(AllievoService allievoService, CorsoService corsoService, SecurityService securityService,
+                       SchedeRuoliService schedeRuoliService) {
         this.allievoService = allievoService;
+        this.schedeRuoliService = schedeRuoliService;
         this.puoEliminare = securityService.hasRole("ADMIN");
 
         addClassNames("size-full");
@@ -187,14 +191,33 @@ public class AllieviView extends VerticalLayout implements BeforeEnterObserver {
         SchedaCollegata.id(event).ifPresent(id -> event.forwardTo(AllievoView.class, PaginaScheda.parametri(id)));
     }
 
+    /**
+     * Conferma, con le regole di Utenti: rifiutata con pagamenti, iscrizioni o presenze; l'utente si elimina con la
+     * scheda se non ha altre schede o ruoli, altrimenti perde solo il ruolo ALLIEVO.
+     */
     private void deleteAllievo(Allievo allievo) {
-        try {
-            allievoService.delete(allievo);
-            updateGrid();
-            Notification.show("Allievo eliminato");
-        } catch (RuntimeException ex) {
-            Notification.show("Impossibile eliminare l'allievo: " + ex.getMessage());
+        SchedeRuoliService.EliminazioneAllievo verifica = schedeRuoliService.verificaEliminazioneAllievo(allievo.getId());
+        if (!verifica.possibile()) {
+            Notification.show("Impossibile eliminare " + allievo.getNomeCompleto() + ": " + verifica.motivoBlocco());
+            return;
         }
+        Dialog conferma = ViewSupport.dialog("Eliminare l'allievo?", "460px");
+        conferma.add(new Span(allievo.getNomeCompleto() + (verifica.conUtente()
+            ? ": si elimina la scheda allievo con il suo utente."
+            : ": si elimina la scheda allievo, non l'utente, che ha altre schede e perde il ruolo ALLIEVO.")));
+        Button elimina = new Button("Elimina", e -> {
+            try {
+                schedeRuoliService.eliminaAllievo(allievo.getId(), ViewSupport.utente());
+                conferma.close();
+                updateGrid();
+                Notification.show("Allievo eliminato");
+            } catch (RuntimeException ex) {
+                Notification.show("Impossibile eliminare l'allievo: " + ex.getMessage());
+            }
+        });
+        elimina.addThemeVariants(ButtonVariant.PRIMARY, ButtonVariant.ERROR);
+        conferma.getFooter().add(ViewSupport.closeButton(conferma, "Annulla"), elimina);
+        conferma.open();
     }
 
     private void updateGrid() {

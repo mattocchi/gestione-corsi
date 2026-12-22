@@ -106,15 +106,9 @@ public class SchedeRuoliService {
         List<String> schede = new ArrayList<>();
         Optional<Allievo> allievo = allievoRepository.findByUserId(userId);
         if (allievo.isPresent()) {
-            Long allievoId = allievo.get().getId();
-            if (pagamentoRepository.existsByAllievo(allievoId)) {
-                return new EliminazioneUtente(List.of(), "la scheda allievo ha pagamenti registrati");
-            }
-            if (!iscrizioneRepository.findByAllievoIdWithCorso(allievoId).isEmpty()) {
-                return new EliminazioneUtente(List.of(), "l'allievo è iscritto a dei corsi: toglilo prima dai partecipanti");
-            }
-            if (!presenzaRepository.findByAllievoId(allievoId).isEmpty()) {
-                return new EliminazioneUtente(List.of(), "l'allievo ha presenze registrate in lezioni passate");
+            String motivo = motivoPerNonEliminareAllievo(allievo.get().getId());
+            if (motivo != null) {
+                return new EliminazioneUtente(List.of(), motivo);
             }
             schede.add("scheda allievo");
         }
@@ -136,6 +130,71 @@ public class SchedeRuoliService {
             schede.add("scheda musicista con le sue adesioni agli eventi");
         }
         return new EliminazioneUtente(schede, null);
+    }
+
+    /** Perché la scheda allievo non si può eliminare (pagamenti, iscrizioni, presenze), {@code null} se si può. */
+    private String motivoPerNonEliminareAllievo(Long allievoId) {
+        if (pagamentoRepository.existsByAllievo(allievoId)) {
+            return "la scheda allievo ha pagamenti registrati";
+        }
+        if (!iscrizioneRepository.findByAllievoIdWithCorso(allievoId).isEmpty()) {
+            return "l'allievo è iscritto a dei corsi: toglilo prima dai partecipanti";
+        }
+        if (!presenzaRepository.findByAllievoId(allievoId).isEmpty()) {
+            return "l'allievo ha presenze registrate in lezioni passate";
+        }
+        return null;
+    }
+
+    /**
+     * Cosa comporta eliminare la scheda allievo da Allievi: se non si può, il motivo; se si può, se con la scheda si
+     * elimina anche l'utente (nessun'altra scheda e nessun ruolo oltre ad ALLIEVO) o gli si toglie solo il ruolo.
+     */
+    public record EliminazioneAllievo(String motivoBlocco, boolean conUtente) {
+
+        public boolean possibile() {
+            return motivoBlocco == null;
+        }
+    }
+
+    public EliminazioneAllievo verificaEliminazioneAllievo(Long allievoId) {
+        Allievo allievo = allievoRepository.findById(allievoId)
+            .orElseThrow(() -> new IllegalArgumentException("Allievo non trovato: " + allievoId));
+        String motivo = motivoPerNonEliminareAllievo(allievoId);
+        if (motivo != null) {
+            return new EliminazioneAllievo(motivo, false);
+        }
+        User user = allievo.getUser();
+        boolean conUtente = user != null && user.getRoles().stream().allMatch("ALLIEVO"::equals)
+            && insegnanteRepository.findByUserId(user.getId()).isEmpty()
+            && genitoreRepository.findByUserId(user.getId()).isEmpty()
+            && musicistaRepository.findByUserId(user.getId()).isEmpty();
+        return new EliminazioneAllievo(null, conUtente);
+    }
+
+    /**
+     * Elimina la scheda allievo da Allievi (solo l'admin), con le regole di {@link #verificaEliminazioneAllievo}:
+     * rifiutata ({@link IllegalStateException}) con pagamenti, iscrizioni o presenze; l'utente si elimina con la scheda
+     * se non ha altro, altrimenti perde il ruolo ALLIEVO. Restituisce {@code true} se è stato eliminato anche l'utente.
+     */
+    @Transactional
+    public boolean eliminaAllievo(Long allievoId, String username) {
+        permessi.verificaAdmin(username);
+        EliminazioneAllievo verifica = verificaEliminazioneAllievo(allievoId);
+        if (!verifica.possibile()) {
+            throw new IllegalStateException(verifica.motivoBlocco());
+        }
+        Allievo allievo = allievoRepository.findById(allievoId).orElseThrow();
+        User user = allievo.getUser();
+        if (verifica.conUtente()) {
+            eliminaUtente(user.getId(), username);
+            return true;
+        }
+        allievoRepository.delete(allievo);
+        if (user != null) {
+            user.getRoles().remove("ALLIEVO");
+        }
+        return false;
     }
 
     /**
