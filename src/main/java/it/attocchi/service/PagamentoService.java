@@ -732,31 +732,6 @@ public class PagamentoService {
         }
     }
 
-    /**
-     * Converte in pre-iscrizione le quote personalizzate (delle iscrizioni senza tipo, precedenti a questa scelta)
-     * uguali al prezzo di pre-iscrizione del corso, senza motivo o con motivo "pre-iscrizione".
-     *
-     * @return iscrizioni convertite
-     */
-    @Transactional
-    public int convertiPreiscrizioni() {
-        int convertite = 0;
-        for (Iscrizione iscrizione : iscrizioneRepository.findAll()) {
-            BigDecimal prezzo = iscrizione.getCorso().getPrezzoPreiscrizione();
-            String nota = iscrizione.getNotaQuota() != null
-                ? iscrizione.getNotaQuota().toLowerCase(Locale.ITALIAN).replaceAll("[^a-z]", "") : "";
-            if (iscrizione.isTipoQuotaDedotto() && iscrizione.getQuotaPersonalizzata() != null && prezzo != null
-                && iscrizione.getQuotaPersonalizzata().compareTo(prezzo) == 0
-                && (nota.isEmpty() || nota.equals("preiscrizione"))) {
-                iscrizione.setTipoQuota(TipoQuota.PREISCRIZIONE);
-                iscrizione.setQuotaPersonalizzata(null);
-                iscrizione.setNotaQuota(null);
-                convertite++;
-            }
-        }
-        return convertite;
-    }
-
     /** Aggiunge o modifica una rata del partecipante indicato. */
     @Transactional
     public Pagamento salva(Long corsoId, Long allievoId, Pagamento pagamento) {

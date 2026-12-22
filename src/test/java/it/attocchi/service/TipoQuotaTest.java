@@ -78,25 +78,21 @@ class TipoQuotaTest {
 
     @Test
     @WithMockUser(roles = "SEGRETERIA")
-    void convertiPreiscrizioni_soloQuoteUgualiAlPrezzoSenzaTipo() {
+    void quotaSenzaTipo_personalizzataAncheSeUgualeAlPrezzoDiPreiscrizione() {
         Corso canto = canto();
-        Long canto3 = allievoService.findByUsername("allievo_canto3").orElseThrow().getId();
         Long canto4 = allievoService.findByUsername("allievo_canto4").orElseThrow().getId();
         Long canto5 = allievoService.findByUsername("allievo_canto5").orElseThrow().getId();
         canto.setPrezzoPreiscrizione(new BigDecimal("510"));
         corsoService.save(canto);
         try {
-            // Come prima di questa versione: quota personalizzata senza tipo salvato
-            vecchiaQuota(canto.getId(), canto3, "510", "Pre-iscrizione");
+            // Iscrizioni precedenti al tipo di quota (come le 2 di produzione con motivo): restano personalizzate
             vecchiaQuota(canto.getId(), canto4, "510", "fratelli");
             vecchiaQuota(canto.getId(), canto5, "500", null);
-            pagamentoService.convertiPreiscrizioni();
-            assertEquals(TipoQuota.PREISCRIZIONE, pagamentoService.findIscrizione(canto.getId(), canto3).getTipoQuota());
             assertEquals(TipoQuota.PERSONALIZZATA, pagamentoService.findIscrizione(canto.getId(), canto4).getTipoQuota());
             assertEquals("fratelli", pagamentoService.findIscrizione(canto.getId(), canto4).getMotivoQuota());
             assertEquals(TipoQuota.PERSONALIZZATA, pagamentoService.findIscrizione(canto.getId(), canto5).getTipoQuota());
         } finally {
-            for (Long id : new Long[] {canto3, canto4, canto5}) {
+            for (Long id : new Long[] {canto4, canto5}) {
                 pagamentoService.impostaQuota(canto.getId(), id, null, null);
             }
             Corso ripristino = corsoService.findById(canto.getId());
