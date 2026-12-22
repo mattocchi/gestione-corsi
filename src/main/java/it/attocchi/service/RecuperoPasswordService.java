@@ -59,6 +59,7 @@ public class RecuperoPasswordService {
     private final RecuperoPasswordProperties proprieta;
     private final Environment environment;
     private final LinkInvitoService linkInvitoService;
+    private final LimiteRecuperoPassword limite;
     /** Una transazione per invito in {@link #invitaTutti}. */
     private final TransactionTemplate transazione;
 
@@ -66,7 +67,8 @@ public class RecuperoPasswordService {
                                    PasswordEncoder passwordEncoder, EmailService emailService,
                                    DocumentiService documentiService, RecuperoPasswordProperties proprieta,
                                    Environment environment, LinkInvitoService linkInvitoService,
-                                   PlatformTransactionManager transactionManager) {
+                                   PlatformTransactionManager transactionManager, LimiteRecuperoPassword limite) {
+        this.limite = limite;
         this.transazione = new TransactionTemplate(transactionManager);
         this.userRepository = userRepository;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
@@ -104,6 +106,11 @@ public class RecuperoPasswordService {
             if (!puoRecuperare(user) || user.getEmail() == null || user.getEmail().isBlank()) {
                 log.info("Recupero password non inviato per {}: account disattivato dopo l'uso o senza email",
                     user.getUsername());
+                continue;
+            }
+            if (!limite.consenti(user.getId())) {
+                log.warn("Recupero password non inviato per {}: più di {} richieste in un'ora", user.getUsername(),
+                    LimiteRecuperoPassword.MASSIMO);
                 continue;
             }
             String token = nuovoToken();

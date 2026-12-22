@@ -210,6 +210,9 @@ class ViewAccessTest extends SpringBrowserlessTest {
     private PresenzaService presenzaService;
 
     @Autowired
+    private it.attocchi.service.LimiteRecuperoPassword limiteRecuperoPassword;
+
+    @Autowired
     private LezioneService lezioneService;
 
     @Autowired
@@ -324,6 +327,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(1, recuperoPasswordRepository.count());
         } finally {
             recuperoPasswordRepository.deleteAll();
+            limiteRecuperoPassword.azzera();
         }
     }
 

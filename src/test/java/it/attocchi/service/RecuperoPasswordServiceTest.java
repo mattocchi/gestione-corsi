@@ -38,6 +38,9 @@ class RecuperoPasswordServiceTest {
 
     private String passwordOriginale;
 
+    @Autowired
+    private LimiteRecuperoPassword limite;
+
     @BeforeEach
     void salvaPassword() {
         passwordOriginale = utente().getPassword();
@@ -45,6 +48,7 @@ class RecuperoPasswordServiceTest {
 
     @AfterEach
     void ripristina() {
+        limite.azzera();
         User user = utente();
         user.setPassword(passwordOriginale);
         user.setEnabled(true);
@@ -195,6 +199,24 @@ class RecuperoPasswordServiceTest {
         // La seconda richiesta annulla il primo link
         assertEquals(1, recuperoPasswordRepository.count());
         assertEquals(36, recuperoPasswordService.validitaOre());
+    }
+
+    @Test
+    void richiesta_alMassimoTreEmailAllOraPerAccount() {
+        limite.azzera();
+        for (int i = 0; i < LimiteRecuperoPassword.MASSIMO; i++) {
+            assertEquals(1, recuperoPasswordService.richiedi("insegnante2"));
+        }
+        // La quarta no, anche chiesta con l'email; il link valido resta l'ultimo inviato
+        String hashUltimo = recuperoPasswordRepository.findAll().getFirst().getTokenHash();
+        assertEquals(0, recuperoPasswordService.richiedi("insegnante2"));
+        assertEquals(0, recuperoPasswordService.richiedi("insegnante2@example.com"));
+        assertEquals(hashUltimo, recuperoPasswordRepository.findAll().getFirst().getTokenHash());
+        // Un altro account no
+        assertEquals(1, recuperoPasswordService.richiedi("insegnante1"));
+        // Passata l'ora sì
+        limite.orologio(java.time.Clock.offset(java.time.Clock.systemUTC(), LimiteRecuperoPassword.FINESTRA.plusMinutes(1)));
+        assertEquals(1, recuperoPasswordService.richiedi("insegnante2"));
     }
 
     @Test
