@@ -3,6 +3,7 @@ package it.attocchi.views.admin;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.textfield.BigDecimalField;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -25,9 +26,11 @@ import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 /**
- * Tesseramento del musicista anno per anno: una riga per anno con "Tesserato", "Quota versata" (con l'importo
- * dell'anno), la data e il mezzo del versamento (Bonifico / Contanti / PayPal, facoltativi). Segnare la quota versata segna anche il tesseramento; togliere il tesseramento
- * toglie la quota. L'anno corrente c'è sempre; gli altri si aggiungono con "Aggiungi un anno".
+ * Tesseramento dell'associato anno per anno: una riga per anno con "Tesserato", "Quota versata" (con l'importo
+ * dell'anno), la data e il mezzo del versamento (Bonifico / Contanti / PayPal, facoltativi), e sotto la "Donazione"
+ * (importo libero, con data e mezzo facoltativi, anche senza la quota). Segnare la quota versata o una donazione segna
+ * anche il tesseramento; togliere il tesseramento toglie quota e donazione. L'anno corrente c'è sempre; gli altri si
+ * aggiungono con "Aggiungi un anno".
  */
 public class TesseramentiFields extends VerticalLayout {
 
@@ -43,7 +46,13 @@ public class TesseramentiFields extends VerticalLayout {
     private Map<Integer, Tesseramento> letti = Map.of();
     private boolean solaLettura;
 
-    private record Riga(Checkbox tesserato, Checkbox versata, DatePicker data, SegmentedControl<MezzoPagamentoQuota> mezzo) {
+    private record Riga(Checkbox tesserato, Checkbox versata, DatePicker data, SegmentedControl<MezzoPagamentoQuota> mezzo,
+                        BigDecimalField donazione, DatePicker dataDonazione,
+                        SegmentedControl<MezzoPagamentoQuota> mezzoDonazione) {
+
+        boolean conDonazione() {
+            return donazione.getValue() != null && donazione.getValue().signum() > 0;
+        }
     }
 
     public TesseramentiFields(QuotaAssociativaService quote) {
@@ -78,8 +87,15 @@ public class TesseramentiFields extends VerticalLayout {
         righe.forEach((anno, riga) -> {
             if (riga.tesserato().getValue()) {
                 boolean versata = riga.versata().getValue();
-                valore.put(anno, new Tesseramento(versata, versata ? riga.data().getValue() : null,
-                    versata ? riga.mezzo().getValue() : null));
+                Tesseramento tesseramento = new Tesseramento(versata, versata ? riga.data().getValue() : null,
+                    versata ? riga.mezzo().getValue() : null);
+                // Anche un importo non valido (zero, negativo) arriva al servizio, che lo rifiuta
+                tesseramento.setImportoDonazione(riga.donazione().getValue());
+                if (riga.conDonazione()) {
+                    tesseramento.setDataDonazione(riga.dataDonazione().getValue());
+                    tesseramento.setMezzoDonazione(riga.mezzoDonazione().getValue());
+                }
+                valore.put(anno, tesseramento);
             }
         });
         return valore;
@@ -97,6 +113,9 @@ public class TesseramentiFields extends VerticalLayout {
             riga.versata().setReadOnly(solaLettura);
             riga.data().setReadOnly(solaLettura);
             impostaMezzo(riga.mezzo(), riga.versata().getValue());
+            riga.donazione().setReadOnly(solaLettura);
+            riga.dataDonazione().setReadOnly(solaLettura);
+            impostaMezzo(riga.mezzoDonazione(), riga.conDonazione());
         });
     }
 
@@ -129,19 +148,56 @@ public class TesseramentiFields extends VerticalLayout {
                 data.clear();
             }
         });
+        BigDecimalField donazione = new BigDecimalField("Donazione");
+        donazione.setPrefixComponent(new Span("€"));
+        donazione.setAriaLabel("Donazione " + anno);
+        donazione.setHelperText("Facoltativa, anche senza la quota");
+        donazione.setValue(tesseramento != null ? tesseramento.getImportoDonazione() : null);
+        donazione.addClassNames("w-40");
+        DatePicker dataDonazione = ViewSupport.datePicker("Data della donazione");
+        dataDonazione.setAriaLabel("Data della donazione " + anno);
+        dataDonazione.setValue(tesseramento != null ? tesseramento.getDataDonazione() : null);
+        SegmentedControl<MezzoPagamentoQuota> mezzoDonazione = new SegmentedControl<>("Mezzo della donazione " + anno,
+            List.of(MezzoPagamentoQuota.values()), MezzoPagamentoQuota::getDescrizione,
+            MezzoPagamentoQuota::getDescrizione, null);
+        mezzoDonazione.setValue(tesseramento != null ? tesseramento.getMezzoDonazione() : null);
+        mezzoDonazione.addClassNames("w-72");
+        Riga riga = new Riga(tesserato, versata, data, mezzo, donazione, dataDonazione, mezzoDonazione);
+        dataDonazione.setEnabled(riga.conDonazione());
+        donazione.addValueChangeListener(e -> {
+            boolean con = riga.conDonazione();
+            dataDonazione.setEnabled(con);
+            impostaMezzo(mezzoDonazione, con);
+            if (con) {
+                tesserato.setValue(true);
+                if (e.isFromClient() && dataDonazione.isEmpty()) {
+                    dataDonazione.setValue(LocalDate.now());
+                }
+            } else {
+                dataDonazione.clear();
+                mezzoDonazione.clear();
+            }
+        });
         tesserato.addValueChangeListener(e -> {
             if (!e.getValue()) {
                 versata.setValue(false);
+                donazione.clear();
             }
         });
         tesserato.setReadOnly(solaLettura);
         versata.setReadOnly(solaLettura);
         data.setReadOnly(solaLettura);
+        donazione.setReadOnly(solaLettura);
+        dataDonazione.setReadOnly(solaLettura);
         impostaMezzo(mezzo, versata.getValue());
-        righe.put(anno, new Riga(tesserato, versata, data, mezzo));
+        impostaMezzo(mezzoDonazione, riga.conDonazione());
+        righe.put(anno, riga);
     }
 
-    /** Il mezzo si sceglie solo con la quota versata e fuori dalla sola lettura (il pulsante scelto resta visibile). */
+    /**
+     * Il mezzo si sceglie solo con la quota versata (o la donazione) e fuori dalla sola lettura (il pulsante scelto
+     * resta visibile).
+     */
     private void impostaMezzo(SegmentedControl<MezzoPagamentoQuota> mezzo, boolean versata) {
         mezzo.setReadOnly(solaLettura);
         mezzo.setEnabled(versata && !solaLettura);
@@ -158,7 +214,13 @@ public class TesseramentiFields extends VerticalLayout {
             caselle.addClassNames("items-center p-0");
             HorizontalLayout linea = new HorizontalLayout(titolo, importo, caselle, riga.data(), riga.mezzo());
             linea.addClassNames("flex-wrap items-baseline p-0 w-full");
-            elenco.add(linea);
+            // Donazione sotto, allineata dopo l'anno e la quota
+            Span rientro = new Span();
+            rientro.addClassNames("hidden sm:block w-48");
+            HorizontalLayout donazione = new HorizontalLayout(rientro, riga.donazione(), riga.dataDonazione(),
+                riga.mezzoDonazione());
+            donazione.addClassNames("flex-wrap items-baseline p-0 w-full");
+            elenco.add(linea, donazione);
         });
         aggiungi.setItems(IntStream.rangeClosed(annoCorrente - ANNI_INDIETRO, annoCorrente + 1)
             .filter(a -> !righe.containsKey(a)).boxed().sorted(Comparator.reverseOrder()).toList());
@@ -166,8 +228,13 @@ public class TesseramentiFields extends VerticalLayout {
 
     private static Map<Integer, Tesseramento> copia(Map<Integer, Tesseramento> tesseramenti) {
         Map<Integer, Tesseramento> copia = new HashMap<>();
-        tesseramenti.forEach((anno, t) -> copia.put(anno,
-            new Tesseramento(t.isQuotaVersata(), t.getDataVersamento(), t.getMezzo())));
+        tesseramenti.forEach((anno, t) -> {
+            Tesseramento c = new Tesseramento(t.isQuotaVersata(), t.getDataVersamento(), t.getMezzo());
+            c.setImportoDonazione(t.getImportoDonazione());
+            c.setDataDonazione(t.getDataDonazione());
+            c.setMezzoDonazione(t.getMezzoDonazione());
+            copia.put(anno, c);
+        });
         return copia;
     }
 }

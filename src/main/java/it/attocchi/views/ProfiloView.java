@@ -118,6 +118,9 @@ public class ProfiloView extends VerticalLayout {
             .collect(Collectors.joining(", ")));
         TextField stato = new TextField("Stato");
         stato.setValue(musicista.isAttivo() ? "Attivo" : "Non attivo");
+        TextField tipo = new TextField("Tipo di socio");
+        tipo.setValue(musicista.getTipoSocio().getDescrizione() + (musicista.isSuona() ? "" : " · non suona nella banda"));
+        tipo.setReadOnly(true);
         TextField numero = new TextField("Numero di registro");
         numero.setValue(musicista.getNumeroRegistro() == null ? "" : musicista.getNumeroRegistro().toString());
         numero.setReadOnly(true);
@@ -135,10 +138,12 @@ public class ProfiloView extends VerticalLayout {
         TesseramentiFields tesseramenti = new TesseramentiFields(quotaService);
         tesseramenti.leggi(musicista.getTesseramenti());
         tesseramenti.setSolaLettura(true);
-        Span avviso = new Span("Numero di registro, sezioni, stato e tesseramento li aggiorna la segreteria.");
+        Span avviso = new Span("Tipo di socio, numero di registro, sezioni, stato e tesseramento li aggiorna la segreteria.");
         avviso.addClassNames(Stili.TESTO_SECONDARIO);
-        add(ViewSupport.sezione("Banda"), avviso, new FormLayout(numero, stato, sezione, altre, staff),
-            ViewSupport.sezione("Tesseramento e quota associativa"), tesseramenti);
+        FormLayout dati = musicista.isSuona() ? new FormLayout(tipo, numero, stato, sezione, altre, staff)
+            : new FormLayout(tipo, numero, stato);
+        add(ViewSupport.sezione("Associazione e banda"), avviso, dati,
+            ViewSupport.sezione("Tesseramento, quota associativa e donazioni"), tesseramenti);
     }
 
     private void profiloInsegnante(Insegnante insegnante, InsegnanteService insegnanteService) {

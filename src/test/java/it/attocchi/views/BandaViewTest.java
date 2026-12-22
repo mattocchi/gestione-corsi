@@ -496,19 +496,65 @@ class BandaViewTest extends SpringBrowserlessTest {
     @Test
     @WithUserDetails("segreteria")
     @SuppressWarnings("unchecked")
+    void segreteria_creaUnSocioOnorarioCheNonSuonaConDonazione() {
+        try {
+            navigate(MusicistiView.class);
+            test(find(Button.class).withText("Nuovo associato").single()).click();
+            NuovoMusicistaDialog dialog = find(NuovoMusicistaDialog.class).single();
+            test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("Onorio");
+            test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Onorarioprova");
+            test(find(Button.class).from(dialog).withText("Crea nuovo associato").single()).click();
+            MusicistaView scheda = find(MusicistaView.class).single();
+            // Non suona: le sezioni spariscono e non servono
+            Checkbox suona = find(Checkbox.class).from(scheda).withCaption("Suona nella banda").single();
+            assertTrue(suona.getValue());
+            test(suona).click();
+            assertFalse(find(ComboBox.class).from(scheda).withLabel("Sezione principale").exists());
+            SegmentedControl tipo = find(SegmentedControl.class).from(scheda).all().getFirst();
+            test(find(Button.class).from(tipo).withText("Onorario").single()).click();
+            int anno = Year.now().getValue();
+            BigDecimalField donazione = find(BigDecimalField.class).from(scheda).withAriaLabel("Donazione " + anno).single();
+            test(donazione).setValue(new java.math.BigDecimal("25"));
+            assertEquals(java.time.LocalDate.now(),
+                find(DatePicker.class).from(scheda).withAriaLabel("Data della donazione " + anno).single().getValue());
+            test(find(Button.class).from(scheda).withText("Salva").single()).click();
+            assertInstanceOf(MusicistiView.class, getCurrentView());
+
+            Musicista salvato = musicistaRepository.findAll().stream()
+                .filter(m -> "Onorarioprova".equals(m.getUser().getCognome())).findFirst().orElseThrow();
+            assertFalse(salvato.isSuona());
+            assertEquals(it.attocchi.entity.TipoSocio.ONORARIO, salvato.getTipoSocio());
+            assertEquals(null, salvato.getSezionePrincipale());
+            assertFalse(salvato.getUser().getRoles().contains("MUSICISTA"));
+            assertEquals(0, new java.math.BigDecimal("25").compareTo(salvato.donazione(anno).orElseThrow()));
+            assertEquals(java.time.LocalDate.now(), salvato.tesseramento(anno).orElseThrow().getDataDonazione());
+            assertFalse(salvato.isQuotaVersata(anno));
+            assertTrue(salvato.isInRegola(anno));
+        } finally {
+            musicistaRepository.findAll().stream().filter(m -> "Onorarioprova".equals(m.getUser().getCognome()))
+                .forEach(m -> {
+                    musicistaRepository.delete(m);
+                    userRepository.deleteById(m.getUser().getId());
+                });
+        }
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
     void segreteria_creaUnMusicistaConSezioneEAssociatoQuestAnno() {
         Sezione oboi = sezioneService.salva(new Sezione("Oboi di prova", 1));
         try {
             navigate(MusicistiView.class);
-            test(find(Button.class).withText("Nuovo musicista").single()).click();
+            test(find(Button.class).withText("Nuovo associato").single()).click();
             // Prima nome e cognome nel dialog: nessuna persona simile, si crea un musicista nuovo
             NuovoMusicistaDialog dialog = find(NuovoMusicistaDialog.class).single();
-            test(find(Button.class).from(dialog).withText("Crea nuovo musicista").single()).click();
+            test(find(Button.class).from(dialog).withText("Crea nuovo associato").single()).click();
             assertInstanceOf(MusicistiView.class, getCurrentView(), "senza nome e cognome si resta nel dialog");
             test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("Olga");
             test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Oboeprova");
             assertFalse(find(Button.class).from(dialog).withText("Usa questa persona").exists());
-            test(find(Button.class).from(dialog).withText("Crea nuovo musicista").single()).click();
+            test(find(Button.class).from(dialog).withText("Crea nuovo associato").single()).click();
             MusicistaView scheda = find(MusicistaView.class).single();
             assertEquals("Olga", find(TextField.class).from(scheda).withLabel("Nome").single().getValue());
             assertEquals("Oboeprova", find(TextField.class).from(scheda).withLabel("Cognome").single().getValue());
@@ -533,10 +579,12 @@ class BandaViewTest extends SpringBrowserlessTest {
             assertTrue(find(Checkbox.class).from(scheda).withAriaLabel("Tesserato " + (anno - 1)).single().getValue());
             assertEquals(java.time.LocalDate.now(),
                 find(DatePicker.class).from(scheda).withAriaLabel("Data del versamento " + (anno - 1)).single().getValue());
-            // Mezzo: si sceglie solo con la quota versata (riga dell'anno scorso, la seconda)
+            // Mezzo: si sceglie solo con la quota versata. In ordine: tipo di socio, poi per ogni anno (dal più
+            // recente) mezzo della quota e mezzo della donazione
             List<SegmentedControl> mezzi = find(SegmentedControl.class).from(scheda).all();
-            assertFalse(mezzi.get(0).isEnabled());
-            test(find(Button.class).from(mezzi.get(1)).withText("PayPal").single()).click();
+            assertFalse(mezzi.get(1).isEnabled());
+            assertFalse(mezzi.get(2).isEnabled(), "mezzo della donazione solo con la donazione");
+            test(find(Button.class).from(mezzi.get(3)).withText("PayPal").single()).click();
             test(salva).click();
             assertInstanceOf(MusicistiView.class, getCurrentView());
 
@@ -575,7 +623,7 @@ class BandaViewTest extends SpringBrowserlessTest {
         Long userId = allievo.getUser().getId();
         try {
             navigate(MusicistiView.class);
-            test(find(Button.class).withText("Nuovo musicista").single()).click();
+            test(find(Button.class).withText("Nuovo associato").single()).click();
             NuovoMusicistaDialog dialog = find(NuovoMusicistaDialog.class).single();
             // Basta una parte del nome, anche invertito
             test(find(TextField.class).from(dialog).withLabel("Nome").single()).setValue("doppio");
@@ -601,7 +649,7 @@ class BandaViewTest extends SpringBrowserlessTest {
                 "nessun utente in più");
 
             // Ora è già musicista: il dialog propone di aprire la sua scheda
-            test(find(Button.class).withText("Nuovo musicista").single()).click();
+            test(find(Button.class).withText("Nuovo associato").single()).click();
             dialog = find(NuovoMusicistaDialog.class).single();
             test(find(TextField.class).from(dialog).withLabel("Cognome").single()).setValue("Doppioprova");
             assertTrue(find(Span.class).from(dialog)

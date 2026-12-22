@@ -22,9 +22,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Primo passo di "Nuovo musicista": nome e cognome e, mentre si scrive, le persone già presenti con un nome simile
+ * Primo passo di "Nuovo associato": nome e cognome e, mentre si scrive, le persone già presenti con un nome simile
  * (allievi, genitori, insegnanti, utenti) per non creare un doppione. "Usa questa persona" apre la scheda del nuovo
- * musicista sullo stesso utente, chi è già musicista ha "Apri la scheda"; "Crea nuovo musicista" apre la scheda con
+ * associato sullo stesso utente, chi ha già la scheda ha "Apri la scheda"; "Crea nuovo associato" apre la scheda con
  * nome e cognome già scritti.
  */
 public class NuovoMusicistaDialog extends Dialog {
@@ -36,7 +36,7 @@ public class NuovoMusicistaDialog extends Dialog {
 
     public NuovoMusicistaDialog(SchedeRuoliService schedeRuoliService) {
         this.schedeRuoliService = schedeRuoliService;
-        setHeaderTitle("Nuovo musicista");
+        setHeaderTitle("Nuovo associato");
         setWidth("520px");
         setMaxWidth("100%");
 
@@ -50,7 +50,7 @@ public class NuovoMusicistaDialog extends Dialog {
         presenti.addClassNames("flex flex-col gap-2 mt-2");
         add(aiuto, new FormLayout(nome, cognome), presenti);
 
-        Button crea = new Button("Crea nuovo musicista", e -> {
+        Button crea = new Button("Crea nuovo associato", e -> {
             boolean valido = true;
             for (TextField campo : List.of(nome, cognome)) {
                 campo.setInvalid(campo.getValue().isBlank());

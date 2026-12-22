@@ -186,7 +186,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.addClassNames("flex-wrap w-full items-center");
         if (puoModificare) {
-            toolbar.add(new Button("Nuovo musicista", e -> new NuovoMusicistaDialog(schedeRuoliService).open()));
+            toolbar.add(new Button("Nuovo associato", e -> new NuovoMusicistaDialog(schedeRuoliService).open()));
         }
         if (puoModificare) {
             filtroAnno.setAriaLabel("Anno del tesseramento");
