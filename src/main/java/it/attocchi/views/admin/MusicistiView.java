@@ -22,6 +22,8 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
+import it.attocchi.entity.TipoSocio;
 import it.attocchi.entity.MezzoPagamentoQuota;
 import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Sezione;
@@ -52,13 +54,16 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
- * Musicisti della banda con sezioni e stato: admin e segreteria li creano e modificano (elimina solo l'admin) e vedono
- * per l'anno scelto tesseramento e quota associativa (filtro e totali); il maestro li vede tutti e lo staff quelli delle
- * sue sezioni, in sola lettura e senza tesseramento.
+ * Associati: i musicisti della banda (con sezioni) e chi non suona (es. soci onorari). Admin e segreteria li vedono
+ * tutti, li creano e modificano (elimina solo l'admin) e per l'anno scelto vedono tipo di socio, tesseramento, quota
+ * associativa e donazioni (filtri: suona, attivi, tipo, quota / in regola / con donazione, mezzo; totali). Il maestro
+ * vede chi suona e lo staff chi suona nelle sue sezioni, in sola lettura e senza tesseramento. Indirizzi
+ * {@code musicisti} e {@code associati}.
  */
 @Route(value = "musicisti", layout = MainLayout.class)
-@PageTitle("Musicisti")
-@Menu(title = "Musicisti", order = 14.6, icon = "vaadin:music")
+@RouteAlias(value = "associati", layout = MainLayout.class)
+@PageTitle("Associati")
+@Menu(title = "Associati", order = 14.6, icon = "vaadin:music")
 @RolesAllowed({"ADMIN", "SEGRETERIA", "MAESTRO", "STAFF"})
 public class MusicistiView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -73,9 +78,13 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
     private final Select<FiltroQuota> filtroQuota = new Select<>();
     private final Select<MezzoPagamentoQuota> filtroMezzo = new Select<>();
     private final Select<Ordinamento> ordinamento = new Select<>();
+    private final Select<FiltroSuona> filtroSuona = new Select<>();
+    private final Select<FiltroAttivo> filtroAttivo = new Select<>();
+    private final Select<TipoSocio> filtroTipo = new Select<>();
     private final Span riepilogo = new Span();
     private Grid.Column<Musicista> colonnaTesserato;
     private Grid.Column<Musicista> colonnaQuota;
+    private Grid.Column<Musicista> colonnaDonazione;
     private List<Musicista> tutti = List.of();
     private GridListDataView<Musicista> righe;
 
@@ -117,11 +126,56 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
 
     private static final Comparator<String> PER_TESTO = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
 
-    /** Filtro sul tesseramento dell'anno scelto (vuoto = tutti). */
+    /** Chi suona nella banda e chi no (vuoto = tutti; solo admin e segreteria). */
+    public enum FiltroSuona {
+        SUONA("Solo musicisti"),
+        NON_SUONA("Solo chi non suona");
+
+        private final String etichetta;
+
+        FiltroSuona(String etichetta) {
+            this.etichetta = etichetta;
+        }
+
+        public String getEtichetta() {
+            return etichetta;
+        }
+
+        boolean ammette(Musicista musicista) {
+            return musicista.isSuona() == (this == SUONA);
+        }
+    }
+
+    /** Attivi e non attivi (vuoto = tutti). */
+    public enum FiltroAttivo {
+        ATTIVI("Solo attivi"),
+        NON_ATTIVI("Solo non attivi");
+
+        private final String etichetta;
+
+        FiltroAttivo(String etichetta) {
+            this.etichetta = etichetta;
+        }
+
+        public String getEtichetta() {
+            return etichetta;
+        }
+
+        boolean ammette(Musicista musicista) {
+            return musicista.isAttivo() == (this == ATTIVI);
+        }
+    }
+
+    /**
+     * Filtro sul tesseramento dell'anno scelto (vuoto = tutti): quota, soci in regola (attivi con la quota versata, o
+     * onorari) e donazioni.
+     */
     public enum FiltroQuota {
         DA_VERSARE("Solo quota da versare"),
         VERSATA("Solo quota versata"),
-        NON_TESSERATI("Solo non tesserati");
+        NON_TESSERATI("Solo non tesserati"),
+        IN_REGOLA("Solo soci in regola"),
+        CON_DONAZIONE("Solo con donazione");
 
         private final String etichetta;
 
@@ -135,12 +189,19 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
 
         boolean ammette(Musicista musicista, int anno) {
             return switch (this) {
-                case DA_VERSARE -> musicista.isTesserato(anno) && !musicista.isQuotaVersata(anno);
+                case DA_VERSARE -> daVersare(musicista, anno);
                 case VERSATA -> musicista.isQuotaVersata(anno);
                 case NON_TESSERATI -> !musicista.isTesserato(anno);
+                case IN_REGOLA -> musicista.isInRegola(anno);
+                case CON_DONAZIONE -> musicista.donazione(anno).isPresent();
             };
         }
     }
+    /** Tesserato che deve la quota e non l'ha versata (gli onorari non la devono). */
+    static boolean daVersare(Musicista musicista, int anno) {
+        return musicista.isTesserato(anno) && musicista.getTipoSocio().versaQuota() && !musicista.isQuotaVersata(anno);
+    }
+
     private final RicercaRapida ricerca = new RicercaRapida();
     private final FiltriIndirizzo filtri = new FiltriIndirizzo(MusicistiView.class);
 
@@ -163,14 +224,18 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         grid.addColumn(m -> m.getUser().getTelefono()).setHeader("Telefono");
         grid.addComponentColumn(MusicistiView::stato).setHeader("Stato").setWidth("8.5rem").setFlexGrow(0);
         if (puoModificare) {
+            grid.addColumn(m -> m.getTipoSocio().getDescrizione()).setHeader("Tipo").setWidth("8rem").setFlexGrow(0);
+        }
+        if (puoModificare) {
             colonnaTesserato = grid.addComponentColumn(this::tesserato).setHeader("Tesserato").setWidth("9rem")
                 .setFlexGrow(0);
             colonnaQuota = grid.addComponentColumn(this::quota).setHeader("Quota").setWidth("12rem").setFlexGrow(0);
+            colonnaDonazione = grid.addColumn(this::donazione).setHeader("Donazione").setWidth("8rem").setFlexGrow(0);
         }
         if (puoModificare) {
             ViewSupport.configureActionsColumn(grid.addComponentColumn(this::createAzioni));
         }
-        grid.setEmptyStateText("Nessun musicista");
+        grid.setEmptyStateText(puoModificare ? "Nessun associato" : "Nessun musicista");
         CardMobile.per(grid)
             .titolo(this::nome)
             .sottotitolo(MusicistiView::principale)
@@ -178,8 +243,10 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             .campo("N. registro", m -> m.getNumeroRegistro() == null ? null : m.getNumeroRegistro().toString())
             .campo("Altre sezioni", MusicistiView::secondarie)
             .campo("Telefono", m -> m.getUser().getTelefono())
+            .campo("Tipo", m -> puoModificare ? m.getTipoSocio().getDescrizione() : null)
             .campo("Tesserato", m -> puoModificare ? tesserato(m) : null)
             .campo("Quota", m -> puoModificare ? quota(m) : null)
+            .campo("Donazione", m -> puoModificare ? donazione(m) : null)
             .azioni(puoModificare ? this::createAzioni : m -> null)
             .applica();
 
@@ -194,8 +261,8 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             filtroAnno.addClassNames("w-52");
             filtroQuota.setItems(FiltroQuota.values());
             filtroQuota.setEmptySelectionAllowed(true);
-            filtroQuota.setEmptySelectionCaption("Tutti i musicisti");
-            filtroQuota.setItemLabelGenerator(f -> f == null ? "Tutti i musicisti" : f.getEtichetta());
+            filtroQuota.setEmptySelectionCaption("Quota: tutti");
+            filtroQuota.setItemLabelGenerator(f -> f == null ? "Quota: tutti" : f.getEtichetta());
             filtroQuota.setAriaLabel("Filtra per quota associativa");
             filtroQuota.addClassNames("w-56");
             filtroMezzo.setItems(MezzoPagamentoQuota.values());
@@ -207,12 +274,31 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             Button quote = new Button("Quote associative", VaadinIcon.EURO.create(),
                 e -> UI.getCurrent().navigate(ImpostazioniView.QUOTE_ASSOCIATIVE));
             quote.addThemeVariants(ButtonVariant.TERTIARY);
-            toolbar.add(filtroAnno, filtroQuota, filtroMezzo);
+            filtroSuona.setItems(FiltroSuona.values());
+            filtroSuona.setEmptySelectionAllowed(true);
+            filtroSuona.setEmptySelectionCaption("Musicisti e non");
+            filtroSuona.setItemLabelGenerator(f -> f == null ? "Musicisti e non" : f.getEtichetta());
+            filtroSuona.setAriaLabel("Filtra per chi suona nella banda");
+            filtroSuona.addClassNames("w-48");
+            filtroTipo.setItems(TipoSocio.values());
+            filtroTipo.setEmptySelectionAllowed(true);
+            filtroTipo.setEmptySelectionCaption("Tutti i tipi di socio");
+            filtroTipo.setItemLabelGenerator(t -> t == null ? "Tutti i tipi di socio" : "Soci " + t.getPlurale());
+            filtroTipo.setAriaLabel("Filtra per tipo di socio");
+            filtroTipo.addClassNames("w-52");
+            toolbar.add(filtroSuona, filtroAttivo, filtroTipo, filtroAnno, filtroQuota, filtroMezzo);
             riepilogo.addClassNames(Stili.RIEPILOGO_PAGAMENTI);
             add(toolbar, new HorizontalLayout(riepilogo, quote), grid);
         } else {
+            toolbar.add(filtroAttivo);
             add(toolbar, grid);
         }
+        filtroAttivo.setItems(FiltroAttivo.values());
+        filtroAttivo.setEmptySelectionAllowed(true);
+        filtroAttivo.setEmptySelectionCaption("Attivi e non attivi");
+        filtroAttivo.setItemLabelGenerator(f -> f == null ? "Attivi e non attivi" : f.getEtichetta());
+        filtroAttivo.setAriaLabel("Filtra per stato");
+        filtroAttivo.addClassNames("w-48");
         ordinamento.setItems(Ordinamento.values());
         ordinamento.setItemLabelGenerator(Ordinamento::getEtichetta);
         ordinamento.setAriaLabel("Ordina per");
@@ -224,14 +310,20 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         filtroAnno.addValueChangeListener(e -> applicaFiltri());
         filtroQuota.addValueChangeListener(e -> applicaFiltri());
         filtroMezzo.addValueChangeListener(e -> applicaFiltri());
+        filtroSuona.addValueChangeListener(e -> applicaFiltri());
+        filtroAttivo.addValueChangeListener(e -> applicaFiltri());
+        filtroTipo.addValueChangeListener(e -> applicaFiltri());
         grid.addClassNames("grow");
         updateGrid();
         if (puoModificare) {
             filtroAnno.setValue(Year.now().getValue());
             filtri.voce(ViewSupport.PARAMETRO_ANNO, filtroAnno, String::valueOf)
                 .enumerato("quota", filtroQuota, FiltroQuota.class)
-                .enumerato("mezzo", filtroMezzo, MezzoPagamentoQuota.class);
+                .enumerato("mezzo", filtroMezzo, MezzoPagamentoQuota.class)
+                .enumerato("suona", filtroSuona, FiltroSuona.class)
+                .enumerato("tipo", filtroTipo, TipoSocio.class);
         }
+        filtri.enumerato("attivi", filtroAttivo, FiltroAttivo.class);
         filtri.enumerato("ordine", ordinamento, Ordinamento.class);
         filtri.testo(ViewSupport.PARAMETRO_CERCA, ricerca.getCampo());
     }
@@ -278,9 +370,16 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             badge.addThemeVariants(BadgeVariant.SUCCESS);
             return badge;
         }
+        if (!musicista.getTipoSocio().versaQuota()) {
+            return new Badge("Non dovuta", VaadinIcon.STAR.create());
+        }
         Badge badge = new Badge("Da versare", VaadinIcon.EXCLAMATION.create());
         badge.addThemeVariants(BadgeVariant.WARNING);
         return badge;
+    }
+
+    private String donazione(Musicista musicista) {
+        return musicista.donazione(anno()).map(Formati::euro).orElse("");
     }
 
     private void applicaFiltri() {
@@ -290,27 +389,42 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         int anno = anno();
         FiltroQuota quota = puoModificare ? filtroQuota.getValue() : null;
         MezzoPagamentoQuota mezzo = puoModificare ? filtroMezzo.getValue() : null;
+        FiltroSuona suona = puoModificare ? filtroSuona.getValue() : null;
+        TipoSocio tipo = puoModificare ? filtroTipo.getValue() : null;
+        FiltroAttivo attivo = filtroAttivo.getValue();
         SerializablePredicate<Musicista> filtro = m -> (quota == null || quota.ammette(m, anno))
-            && (mezzo == null || m.tesseramento(anno).filter(t -> t.isQuotaVersata() && t.getMezzo() == mezzo).isPresent());
+            && (mezzo == null || m.tesseramento(anno).filter(t -> t.isQuotaVersata() && t.getMezzo() == mezzo).isPresent())
+            && (suona == null || suona.ammette(m))
+            && (attivo == null || attivo.ammette(m))
+            && (tipo == null || m.getTipoSocio() == tipo);
         righe.setFilter(m -> filtro.test(m) && ricerca.corrisponde(testo(m)));
         ricerca.mostraConteggio(righe.getItemCount(), (int) tutti.stream().filter(filtro).count());
         if (puoModificare) {
             colonnaTesserato.setHeader("Tesserato " + anno);
             colonnaQuota.setHeader("Quota " + anno);
+            colonnaDonazione.setHeader("Donazione " + anno);
             aggiornaRiepilogo(anno);
         }
     }
 
-    /** Quota dell'anno e tesserati con la quota versata e da versare (su tutti i musicisti). */
+    /**
+     * Quota dell'anno, tesserati con la quota versata e da versare, soci in regola e donazioni (su tutti gli
+     * associati, non solo quelli filtrati).
+     */
     private void aggiornaRiepilogo(int anno) {
         Optional<BigDecimal> importo = quotaService.importo(anno);
         long tesserati = tutti.stream().filter(m -> m.isTesserato(anno)).count();
         long versate = tutti.stream().filter(m -> m.isQuotaVersata(anno)).count();
-        long daVersare = tesserati - versate;
+        long daVersare = tutti.stream().filter(m -> daVersare(m, anno)).count();
+        long inRegola = tutti.stream().filter(m -> m.isInRegola(anno)).count();
+        List<BigDecimal> donazioni = tutti.stream().flatMap(m -> m.donazione(anno).stream()).toList();
         String testo = importo.map(i -> "Quota " + anno + ": " + Formati.euro(i)).orElse("Quota " + anno + " non impostata")
             + " · Tesserati " + tesserati
             + " · Versata da " + versate + importo.map(i -> " (" + Formati.euro(i.multiply(BigDecimal.valueOf(versate))) + ")").orElse("")
-            + " · Da versare " + daVersare + importo.map(i -> " (" + Formati.euro(i.multiply(BigDecimal.valueOf(daVersare))) + ")").orElse("");
+            + " · Da versare " + daVersare + importo.map(i -> " (" + Formati.euro(i.multiply(BigDecimal.valueOf(daVersare))) + ")").orElse("")
+            + " · " + inRegola + (inRegola == 1 ? " socio in regola" : " soci in regola")
+            + (donazioni.isEmpty() ? "" : " · Donazioni " + donazioni.size() + " ("
+                + Formati.euro(donazioni.stream().reduce(BigDecimal.ZERO, BigDecimal::add)) + ")");
         // Versamenti per mezzo (solo quelli presenti)
         Map<MezzoPagamentoQuota, Long> perMezzo = new EnumMap<>(MezzoPagamentoQuota.class);
         long senzaMezzo = 0;
@@ -337,6 +451,9 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
     }
 
     private static String principale(Musicista musicista) {
+        if (!musicista.isSuona()) {
+            return "Non suona";
+        }
         return musicista.getSezionePrincipale() == null ? "" : musicista.getSezionePrincipale().getNome();
     }
 
@@ -390,7 +507,10 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
         conferma.open();
     }
 
-    /** Filtri dall'indirizzo ({@code ?anno=…&quota=da-versare&mezzo=paypal&ordine=registro&cerca=…}, {@code &ultima=ID}). */
+    /**
+     * Filtri dall'indirizzo ({@code ?anno=…&quota=in-regola&mezzo=paypal&suona=non-suona&attivi=attivi&tipo=onorario
+     * &ordine=registro&cerca=…}, {@code &ultima=ID}).
+     */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         filtri.leggi(event.getLocation().getQueryParameters(), grid, Musicista::getId, true);

@@ -758,6 +758,94 @@ class BandaViewTest extends SpringBrowserlessTest {
         }
     }
 
+    /** Socio onorario che non suona, con una donazione quest'anno (per i test dell'elenco degli associati). */
+    private Musicista socioOnorario() {
+        Musicista socio = new Musicista();
+        socio.setSuona(false);
+        socio.setTipoSocio(it.attocchi.entity.TipoSocio.ONORARIO);
+        Tesseramento tesseramento = new Tesseramento(false, null);
+        tesseramento.setImportoDonazione(new java.math.BigDecimal("30"));
+        socio.getTesseramenti().put(Year.now().getValue(), tesseramento);
+        it.attocchi.entity.User user = new it.attocchi.entity.User();
+        user.setNome("Ornella");
+        user.setCognome("Onorariaelenco");
+        return musicistaService.salva(socio, user, null);
+    }
+
+    private void eliminaSocio(Musicista socio) {
+        musicistaRepository.deleteById(socio.getId());
+        userRepository.deleteById(socio.getUser().getId());
+    }
+
+    @Test
+    @WithUserDetails("segreteria")
+    @SuppressWarnings("unchecked")
+    void segreteria_associatiFiltratiPerSuonaTipoInRegolaEDonazione() {
+        Musicista socio = socioOnorario();
+        try {
+            navigate(MusicistiView.class);
+            Grid<Musicista> grid = find(Grid.class).single();
+            java.util.function.Predicate<Musicista> eSocio = m -> m.getId().equals(socio.getId());
+            java.util.function.Supplier<List<Musicista>> righe = () -> java.util.stream.IntStream
+                .range(0, test(grid).size()).mapToObj(r -> test(grid).getRow(r)).toList();
+            assertTrue(righe.get().stream().anyMatch(eSocio), "admin e segreteria vedono anche chi non suona");
+
+            Select<MusicistiView.FiltroSuona> suona = find(Select.class).withAriaLabel("Filtra per chi suona nella banda").single();
+            suona.setValue(MusicistiView.FiltroSuona.SUONA);
+            assertTrue(righe.get().stream().allMatch(Musicista::isSuona));
+            suona.setValue(MusicistiView.FiltroSuona.NON_SUONA);
+            assertTrue(righe.get().stream().anyMatch(eSocio));
+            assertTrue(righe.get().stream().noneMatch(Musicista::isSuona));
+            suona.clear();
+
+            Select<it.attocchi.entity.TipoSocio> tipo = find(Select.class).withAriaLabel("Filtra per tipo di socio").single();
+            tipo.setValue(it.attocchi.entity.TipoSocio.ONORARIO);
+            assertEquals(List.of(socio.getId()), righe.get().stream().map(Musicista::getId).toList());
+            tipo.clear();
+
+            Select<MusicistiView.FiltroAttivo> attivi = find(Select.class).withAriaLabel("Filtra per stato").single();
+            attivi.setValue(MusicistiView.FiltroAttivo.NON_ATTIVI);
+            assertTrue(righe.get().stream().noneMatch(Musicista::isAttivo));
+            attivi.clear();
+
+            int anno = Year.now().getValue();
+            Select<MusicistiView.FiltroQuota> quota = find(Select.class).withAriaLabel("Filtra per quota associativa").single();
+            quota.setValue(MusicistiView.FiltroQuota.IN_REGOLA);
+            assertTrue(righe.get().stream().anyMatch(eSocio), "l'onorario attivo è in regola senza quota");
+            assertTrue(righe.get().stream().allMatch(m -> m.isInRegola(anno)));
+            quota.setValue(MusicistiView.FiltroQuota.DA_VERSARE);
+            assertTrue(righe.get().stream().noneMatch(eSocio), "l'onorario non deve la quota");
+            quota.setValue(MusicistiView.FiltroQuota.CON_DONAZIONE);
+            assertTrue(righe.get().stream().anyMatch(eSocio));
+            assertTrue(righe.get().stream().allMatch(m -> m.donazione(anno).isPresent()));
+
+            Span riepilogo = find(Span.class).withCondition(t -> t.getText().startsWith("Quota " + anno)).single();
+            assertTrue(riepilogo.getText().contains("in regola"), riepilogo.getText());
+            assertTrue(riepilogo.getText().contains("Donazioni "), riepilogo.getText());
+        } finally {
+            eliminaSocio(socio);
+        }
+    }
+
+    @Test
+    @WithUserDetails("roberto.bassi")
+    @SuppressWarnings("unchecked")
+    void maestro_vedeSoloGliAssociatiCheSuonano() {
+        Musicista socio = socioOnorario();
+        try {
+            navigate(MusicistiView.class);
+            Grid<Musicista> grid = find(Grid.class).single();
+            assertTrue(test(grid).size() > 0);
+            for (int r = 0; r < test(grid).size(); r++) {
+                assertTrue(test(grid).getRow(r).isSuona(), test(grid).getRow(r).getNomeCompleto());
+            }
+            assertFalse(find(Select.class).withAriaLabel("Filtra per chi suona nella banda").exists());
+            assertTrue(find(Select.class).withAriaLabel("Filtra per stato").exists());
+        } finally {
+            eliminaSocio(socio);
+        }
+    }
+
     @Test
     @WithUserDetails("marta.lodi")
     void staff_musicistiSenzaTesseramentoNeQuote() {
