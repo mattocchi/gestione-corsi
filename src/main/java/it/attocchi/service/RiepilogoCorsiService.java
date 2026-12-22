@@ -29,6 +29,47 @@ public class RiepilogoCorsiService {
     public record RiepilogoCorsi(LocalDate data, RiepilogoGenerale generale, List<RiepilogoPagamenti> pagamenti,
                                  Map<Long, BigDecimal> costi, Optional<OreDonateTotali> oreDonate, RiepilogoGruppi gruppi, List<IscrittiCorso> iscritti) {
 
+        public MarginiCorsi margini() {
+            return new MarginiCorsi(pagamenti, costi);
+        }
+
+        public List<RiepilogoPagamenti> corsi() {
+            return margini().corsi();
+        }
+
+        public RiepilogoPagamenti totale() {
+            return margini().totale();
+        }
+
+        public BigDecimal costo(Long corsoId) {
+            return margini().costo(corsoId);
+        }
+
+        public BigDecimal margine(RiepilogoPagamenti corso) {
+            return margini().margine(corso);
+        }
+
+        public BigDecimal costoTotale() {
+            return margini().costoTotale();
+        }
+
+        public BigDecimal margineTotale() {
+            return margini().margineTotale();
+        }
+
+        public long corsiSenzaTariffa() {
+            return margini().corsiSenzaTariffa();
+        }
+    }
+
+    /**
+     * Pagamenti dei corsi attivi con costo insegnanti e margine, per la dashboard e la stampa: {@code pagamenti} ha una
+     * riga per corso e per ultima quella del totale ({@link PagamentoService#riepilogoCorsiAttivi()}), {@code costi} il
+     * costo previsto per id del corso ({@link BilancioService#costiPrevistiPerCorso()}, assente senza tariffa). I totali
+     * di costo e margine escludono i corsi senza tariffa.
+     */
+    public record MarginiCorsi(List<RiepilogoPagamenti> pagamenti, Map<Long, BigDecimal> costi) {
+
         public List<RiepilogoPagamenti> corsi() {
             return pagamenti.subList(0, pagamenti.size() - 1);
         }

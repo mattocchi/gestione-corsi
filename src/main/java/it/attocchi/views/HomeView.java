@@ -59,6 +59,7 @@ import it.attocchi.service.DashboardService.RigaGruppo;
 import it.attocchi.service.DashboardService.RiepilogoInsegnante;
 import it.attocchi.service.LezioneService;
 import it.attocchi.service.PagamentoService;
+import it.attocchi.service.RiepilogoCorsiService.MarginiCorsi;
 import it.attocchi.service.PagamentoService.RiepilogoPagamenti;
 import it.attocchi.service.UserService;
 import jakarta.annotation.security.PermitAll;
@@ -149,7 +150,7 @@ public class HomeView extends VerticalLayout {
             persone.add(collega(indicatore(VaadinIcon.FAMILY, "Genitori", riepilogo.genitori()), GenitoriView.class));
             persone.add(collega(indicatore(VaadinIcon.USER_STAR, "Insegnanti", riepilogo.insegnanti()), InsegnantiView.class));
             add(sezione("Persone", persone.toArray(Card[]::new)));
-            add(pagamenti(pagamentoService.riepilogoCorsiAttivi(), bilancioService.costiPrevistiPerCorso(),
+            add(pagamenti(new MarginiCorsi(pagamentoService.riepilogoCorsiAttivi(), bilancioService.costiPrevistiPerCorso()),
                 bilancioService.oreDonateTotali()));
         }
         if (securityService.hasRole("INSEGNANTE")) {
@@ -192,27 +193,16 @@ public class HomeView extends VerticalLayout {
     }
 
     /**
-     * Economia, cioè i pagamenti dei corsi attivi: riquadri con i totali e una riga per corso (l'ultimo elemento è il totale), con il
-     * costo previsto degli insegnanti ({@code costi} per id del corso, assente se nessuno ha la tariffa oraria) e il
-     * margine = quote dovute − costo; con insegnanti senza tariffa anche il totale delle loro ore donate.
+     * Economia, cioè i pagamenti dei corsi attivi: riquadri con i totali e una riga per corso, con il costo previsto
+     * degli insegnanti e il margine = quote dovute − costo ({@link MarginiCorsi}); con insegnanti senza tariffa anche il
+     * totale delle loro ore donate.
      */
-    private static Div pagamenti(List<RiepilogoPagamenti> riepilogo, Map<Long, BigDecimal> costi,
-                                 Optional<OreDonateTotali> oreDonate) {
-        RiepilogoPagamenti totale = riepilogo.getLast();
-        List<RiepilogoPagamenti> corsi = riepilogo.subList(0, riepilogo.size() - 1);
-        // Totali di costo e margine solo sui corsi con un costo (almeno un insegnante con tariffa)
-        BigDecimal costoTotale = BigDecimal.ZERO;
-        BigDecimal margineTotale = BigDecimal.ZERO;
-        long senzaTariffa = 0;
-        for (RiepilogoPagamenti corso : corsi) {
-            BigDecimal costo = costi.get(corso.corsoId());
-            if (costo == null) {
-                senzaTariffa++;
-            } else {
-                costoTotale = costoTotale.add(costo);
-                margineTotale = margineTotale.add(corso.quota().subtract(costo));
-            }
-        }
+    private static Div pagamenti(MarginiCorsi margini, Optional<OreDonateTotali> oreDonate) {
+        RiepilogoPagamenti totale = margini.totale();
+        List<RiepilogoPagamenti> corsi = margini.corsi();
+        BigDecimal costoTotale = margini.costoTotale();
+        BigDecimal margineTotale = margini.margineTotale();
+        long senzaTariffa = margini.corsiSenzaTariffa();
         String esclusi = senzaTariffa == 0 ? null
             : senzaTariffa + (senzaTariffa == 1 ? " corso senza tariffa escluso" : " corsi senza tariffa esclusi");
         List<Card> riquadri = new ArrayList<>(List.of(
@@ -243,8 +233,8 @@ public class HomeView extends VerticalLayout {
         grid.addColumn(RiepilogoPagamenti::senzaPagamenti).setHeader("Senza pagamenti").setWidth("10rem").setFlexGrow(0);
         grid.addColumn(r -> importo(r.incassato(), r.percentualeIncassata())).setHeader("Incassato");
         grid.addColumn(r -> importo(r.daIncassare(), r.percentualeDaIncassare())).setHeader("Da incassare");
-        grid.addColumn(r -> costo(costi, r)).setHeader("Costo insegnanti");
-        grid.addComponentColumn(r -> margine(costi, r)).setHeader("Margine").setAutoWidth(true).setFlexGrow(0);
+        grid.addColumn(r -> costo(margini, r)).setHeader("Costo insegnanti");
+        grid.addComponentColumn(r -> margine(margini, r)).setHeader("Margine").setAutoWidth(true).setFlexGrow(0);
         CardMobile.per(grid)
             .titolo(RiepilogoPagamenti::corso)
             .campo("Saldati", RiepilogoPagamenti::saldati)
@@ -252,8 +242,8 @@ public class HomeView extends VerticalLayout {
             .campo("Senza pagamenti", RiepilogoPagamenti::senzaPagamenti)
             .campo("Incassato", r -> importo(r.incassato(), r.percentualeIncassata()))
             .campo("Da incassare", r -> importo(r.daIncassare(), r.percentualeDaIncassare()))
-            .campo("Costo insegnanti", r -> costo(costi, r))
-            .campo("Margine", r -> margine(costi, r))
+            .campo("Costo insegnanti", r -> costo(margini, r))
+            .campo("Margine", r -> margine(margini, r))
             .applica();
         grid.setItems(corsi);
         grid.setAllRowsVisible(true);
@@ -414,18 +404,17 @@ public class HomeView extends VerticalLayout {
     }
 
     /** Costo previsto degli insegnanti del corso; "Senza tariffa" se nessuno ha la tariffa oraria. */
-    private static String costo(Map<Long, BigDecimal> costi, RiepilogoPagamenti corso) {
-        BigDecimal costo = costi.get(corso.corsoId());
+    private static String costo(MarginiCorsi margini, RiepilogoPagamenti corso) {
+        BigDecimal costo = margini.costo(corso.corsoId());
         return costo != null ? Formati.euro(costo) : "Senza tariffa";
     }
 
     /** Margine (quote dovute − costo insegnanti) con badge "Attivo" o "Perdita"; vuoto senza tariffa. */
-    private static Component margine(Map<Long, BigDecimal> costi, RiepilogoPagamenti corso) {
-        BigDecimal costo = costi.get(corso.corsoId());
-        if (costo == null) {
+    private static Component margine(MarginiCorsi margini, RiepilogoPagamenti corso) {
+        BigDecimal margine = margini.margine(corso);
+        if (margine == null) {
             return new Span();
         }
-        BigDecimal margine = corso.quota().subtract(costo);
         Badge badge = margine.signum() >= 0
             ? new Badge("Attivo", VaadinIcon.TRENDING_UP.create())
             : new Badge("Perdita", VaadinIcon.TRENDING_DOWN.create());
