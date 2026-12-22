@@ -42,7 +42,7 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 6 | `EmailService`: invio e registrazione di `InvioEmail` scritti una volta per tutti i documenti | `EmailService` | `./mvnw test` (EmailServiceTest) | [~] Fatto: `nuovoInvio` + un `compila` per documento, condivisi da invio dello staff e "invia a me" (spedizione e registrazione erano già in `spedisciERegistra`). Non fatto: un'interfaccia unica per documento con invio/anteprima/invio a me generici (circa -250 righe), da valutare con la divisione di `DocumentiService`. |
 | 7 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [x] |
 | 8 | Tolta `GruppiIniziali` (`iscrizione_giorni` vuota in produzione) con `CorsoService.convertiGiorniInGruppi` e il suo test; script facoltativo per eliminare la tabella | `GruppiIniziali`, `CorsoService`, `GruppiInizialiTest`, `docs/migrazioni/` | `./mvnw test` | [x] Script `docs/migrazioni/2026-12-22-tabella-iscrizione-giorni.sql` facoltativo. |
-| 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [ ] |
+| 9 | Tolta `InsegnantiPresentiIniziali` (nessuna lezione senza insegnanti in produzione) con `LezioneService.completaInsegnantiPresenti`, `LezioneRepository.findSenzaInsegnantiPresenti` e il test | idem, `CorsoServiceTest` | `./mvnw test` | [x] |
 | 10 | CLAUDE.md e Registro della seconda parte | CLAUDE.md, questo piano | — | [ ] |
 
 ## Fuori ambito

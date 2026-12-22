@@ -63,17 +63,6 @@ public class LezioneService {
         return lezioneRepository.findAll();
     }
 
-    /**
-     * Registra gli insegnanti del corso sulle lezioni che non ne hanno (dati creati prima dei due insegnanti per
-     * corso). Idempotente: chiamato a ogni avvio da {@code InsegnantiPresentiIniziali}. Restituisce le lezioni aggiornate.
-     */
-    @Transactional
-    public int completaInsegnantiPresenti() {
-        List<Lezione> senza = lezioneRepository.findSenzaInsegnantiPresenti();
-        senza.forEach(lezione -> lezione.setInsegnantiPresenti(new HashSet<>(lezione.getCorso().getInsegnanti())));
-        return senza.size();
-    }
-
     public Lezione findById(Long id) {
         return lezioneRepository.findById(id).orElse(null);
     }

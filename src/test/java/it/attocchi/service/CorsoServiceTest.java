@@ -286,18 +286,6 @@ class CorsoServiceTest {
     }
 
     @Test
-    void avvio_completaLeLezioniSenzaInsegnanti() {
-        Corso chitarra = corso("Corso di Chitarra");
-        Lezione lezione = lezioneService.findByCorso(chitarra.getId()).getFirst();
-        lezione.getInsegnantiPresenti().clear();
-        lezioneService.save(lezione);
-
-        assertEquals(1, lezioneService.completaInsegnantiPresenti());
-        assertEquals(Set.of(chitarra.getInsegnante()), lezioneService.findById(lezione.getId()).getInsegnantiPresenti());
-        assertEquals(0, lezioneService.completaInsegnantiPresenti());
-    }
-
-    @Test
     void gruppoDelPartecipante_presenzeSoloNelSuoGiorno() {
         // Chitarra: martedì e sabato, 6 iscritti senza orario
         Corso chitarra = corso("Corso di Chitarra");
