@@ -141,6 +141,36 @@ class AdesioneServiceTest {
     }
 
     @Test
+    void eventoAnnullato_risposteChiuseEVisibiliSenzaSollecitiNePromemoria() {
+        assertEquals(it.attocchi.entity.StatoEvento.DA_CONFERMARE, eventoService.trova(evento.getId()).getStato(),
+            "un evento nuovo è da confermare");
+        adesioneService.rispondi(evento.getId(), "carlo.adesioni", risposte(Risposta.PRESENTE, Risposta.PRESENTE), null, OGGI);
+        assertEquals(1, AdesioneService.daRicordare(adesioneService.prospetto(evento.getId(), "admin"), OGGI).size());
+        assertTrue(AdesioneService.daSollecitare(adesioneService.prospetto(evento.getId(), "admin"), OGGI).stream()
+            .anyMatch(r -> r.musicista().getId().equals(sara.getId())), "sara non ha risposto");
+
+        DatiEvento dati = new DatiEvento("Processione prova", null, null, null,
+            List.of(new DataEvento(PRIMA, Set.of()), new DataEvento(SECONDA, Set.of())), Map.of(sax.getId(), 2));
+        assertThrows(IllegalStateException.class, () -> eventoService.salva(evento.getId(), dati,
+            it.attocchi.entity.StatoEvento.ANNULLATO, "carlo.adesioni"), "solo chi gestisce gli eventi");
+        eventoService.salva(evento.getId(), dati, it.attocchi.entity.StatoEvento.ANNULLATO, "admin");
+        Evento annullato = eventoService.trova(evento.getId());
+        assertTrue(annullato.isAnnullato());
+        assertEquals("L'evento è annullato: non si raccolgono più risposte", adesioneService
+            .motivoPerNonRispondere(annullato, musicistaService.perUsername("sara.adesioni"), OGGI));
+        assertThrows(IllegalStateException.class, () -> adesioneService.rispondi(evento.getId(), "sara.adesioni",
+            risposte(Risposta.PRESENTE, null), null, OGGI));
+        var prospetto = adesioneService.prospetto(evento.getId(), "admin");
+        assertTrue(prospetto.righe().stream().anyMatch(r -> r.musicista().getId().equals(carlo.getId()) && r.haRisposto()),
+            "le adesioni raccolte restano visibili");
+        assertTrue(AdesioneService.daRicordare(prospetto, OGGI).isEmpty());
+        assertTrue(AdesioneService.daSollecitare(prospetto, OGGI).isEmpty());
+        // Lo stato resta se si salva senza indicarlo
+        eventoService.salva(evento.getId(), dati, "admin");
+        assertTrue(eventoService.trova(evento.getId()).isAnnullato());
+    }
+
+    @Test
     void correggi_staffSoloDelleSueSezioniAncheDopoLaChiusura() {
         adesioneService.correggi(evento.getId(), carlo.getId(), risposte(Risposta.ASSENTE, null), null, "staff.adesioni");
         assertEquals("staff.adesioni", adesioneService.mia(evento.getId(), "carlo.adesioni").orElseThrow().getAggiornataDa());

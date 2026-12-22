@@ -72,7 +72,7 @@ public class EventiView extends VerticalLayout implements BeforeEnterObserver {
         grid.addColumn(Evento::getNome).setHeader("Evento").setSortable(true);
         grid.addColumn(BandaUI::date).setHeader("Date");
         grid.addColumn(Evento::getLuogo).setHeader("Luogo");
-        grid.addColumn(e -> BandaUI.chiusura(e, oggi)).setHeader("Adesioni");
+        grid.addColumn(e -> BandaUI.stato(e, oggi)).setHeader("Stato e adesioni");
         if (musicista) {
             grid.addColumn(e -> BandaUI.riassunto(mie.get(e.getId()))).setHeader("La mia risposta");
         }
@@ -83,7 +83,7 @@ public class EventiView extends VerticalLayout implements BeforeEnterObserver {
             .titolo(Evento::getNome)
             .sottotitolo(BandaUI::date)
             .campo("Luogo", Evento::getLuogo)
-            .campo("Adesioni", e -> BandaUI.chiusura(e, oggi));
+            .campo("Stato e adesioni", e -> BandaUI.stato(e, oggi));
         if (musicista) {
             carta.campo("La mia risposta", e -> BandaUI.riassunto(mie.get(e.getId())));
         }

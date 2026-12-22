@@ -2,8 +2,6 @@ package it.attocchi.views.banda;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.badge.Badge;
-import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -177,11 +175,7 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
             descrizione.addClassNames("m-0 whitespace-pre-line");
             dati.add(descrizione);
         }
-        Badge stato = new Badge(BandaUI.chiusura(evento, oggi),
-            evento.isChiuso(oggi) ? VaadinIcon.LOCK.create() : VaadinIcon.CLOCK.create());
-        stato.addThemeVariants(evento.isChiuso(oggi) ? BadgeVariant.CONTRAST : BadgeVariant.SUCCESS);
-        Div contenitore = new Div(stato);
-        dati.add(contenitore);
+        dati.add(BandaUI.badgeStato(evento, oggi));
         return dati;
     }
 
@@ -370,6 +364,13 @@ public class EventoView extends VerticalLayout implements BeforeEnterObserver, H
         campo.setValue(link);
         campo.setReadOnly(true);
         campo.addClassNames("w-full sm:max-w-xl");
+        if (evento.isAnnullato()) {
+            // Annullato: un solo messaggio per il gruppo, niente solleciti né promemoria
+            String annullato = "L'evento \"" + evento.getNome() + "\" (" + BandaUI.date(evento)
+                + (evento.getLuogo() == null ? "" : ", " + evento.getLuogo()) + ") è annullato.";
+            contenitore.add(campo, pulsantiLink(whatsapp("Avvisa il gruppo su WhatsApp", null, annullato), link));
+            return contenitore;
+        }
         String invito = evento.getNome() + " – " + BandaUI.date(evento)
             + (evento.getLuogo() == null ? "" : " – " + evento.getLuogo())
             + (evento.isChiuso(oggi) ? "" : ". Rispondi entro " + it.attocchi.views.Formati.data(evento.getChiusura()))

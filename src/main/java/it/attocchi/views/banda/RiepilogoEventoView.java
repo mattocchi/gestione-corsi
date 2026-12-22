@@ -1,12 +1,9 @@
 package it.attocchi.views.banda;
 
-import com.vaadin.flow.component.badge.Badge;
-import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -105,10 +102,7 @@ public class RiepilogoEventoView extends VerticalLayout implements BeforeEnterOb
             descrizione.addClassNames("m-0 whitespace-pre-line");
             dati.add(descrizione);
         }
-        Badge stato = new Badge(BandaUI.chiusura(evento, oggi),
-            evento.isChiuso(oggi) ? VaadinIcon.LOCK.create() : VaadinIcon.CLOCK.create());
-        stato.addThemeVariants(evento.isChiuso(oggi) ? BadgeVariant.CONTRAST : BadgeVariant.SUCCESS);
-        dati.add(new Div(stato));
+        dati.add(BandaUI.badgeStato(evento, oggi));
         return dati;
     }
 

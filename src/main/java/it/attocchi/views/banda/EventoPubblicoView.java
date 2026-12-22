@@ -102,9 +102,12 @@ public class EventoPubblicoView extends PaginaPubblica implements BeforeEnterObs
         if (evento.getLuogo() != null) {
             contenuto.add(new Span(evento.getLuogo()));
         }
-        Paragraph chiusura = new Paragraph(BandaUI.chiusura(evento, LocalDate.now()));
+        Paragraph chiusura = new Paragraph(BandaUI.stato(evento, LocalDate.now()));
         chiusura.addClassNames(Stili.TESTO_SECONDARIO, "m-0");
         contenuto.add(chiusura);
+        if (evento.isAnnullato()) {
+            return;
+        }
         if (username.isPresent()) {
             contenuto.add(new Paragraph("Il tuo utente non è tra i musicisti della banda: se suoni con noi, contatta la segreteria."));
             return;

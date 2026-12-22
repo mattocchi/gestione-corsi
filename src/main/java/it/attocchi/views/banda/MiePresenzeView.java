@@ -55,14 +55,14 @@ public class MiePresenzeView extends VerticalLayout {
 
         grid.addColumn(p -> Formati.data(p.data().getData())).setHeader("Data")
             .setComparator(Comparator.comparing((PresenzaEvento p) -> p.data().getData()));
-        grid.addColumn(p -> p.evento().getNome()).setHeader("Evento");
+        grid.addColumn(p -> p.evento().getNome() + (p.evento().isAnnullato() ? " (annullato)" : "")).setHeader("Evento");
         grid.addComponentColumn(p -> BandaUI.badge(p.risposta())).setHeader("Risposta");
         grid.addColumn(p -> p.sezione() == null ? "" : p.sezione().getNome()).setHeader("Sezione");
         grid.addColumn(PresenzaEvento::nota).setHeader("Nota");
         grid.addItemClickListener(e -> EventoView.apri(e.getItem().evento().getId()));
         grid.setEmptyStateText("Nessun evento in quest'anno");
         CardMobile.per(grid)
-            .titolo(p -> p.evento().getNome())
+            .titolo(p -> p.evento().getNome() + (p.evento().isAnnullato() ? " (annullato)" : ""))
             .sottotitolo(p -> BandaUI.data(p.data()))
             .stato(p -> BandaUI.badge(p.risposta()))
             .campo("Sezione", p -> p.sezione() == null ? null : p.sezione().getNome())

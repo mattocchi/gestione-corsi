@@ -326,7 +326,7 @@ public class HomeView extends VerticalLayout {
         Span data = new Span(BandaUI.data(evento.getDate().getFirst())
             + (evento.getDate().size() > 1 ? " (+" + (evento.getDate().size() - 1) + ")" : ""));
         data.addClassNames("font-(--aura-font-weight-semibold) text-[1.25rem] leading-[1.2]");
-        String dettaglio = (miaRisposta != null ? "La tua risposta: " + miaRisposta + " · " : "") + BandaUI.chiusura(evento, oggi);
+        String dettaglio = (miaRisposta != null ? "La tua risposta: " + miaRisposta + " · " : "") + BandaUI.stato(evento, oggi);
         Span sotto = new Span(dettaglio);
         sotto.addClassNames("block", Stili.TESTO_SECONDARIO);
         card.add(data, sotto);

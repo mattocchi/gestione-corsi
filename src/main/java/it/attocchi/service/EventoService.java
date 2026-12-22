@@ -1,6 +1,7 @@
 package it.attocchi.service;
 
 import it.attocchi.entity.Evento;
+import it.attocchi.entity.StatoEvento;
 import it.attocchi.entity.EventoData;
 import it.attocchi.repository.EventoRepository;
 import org.springframework.stereotype.Service;
@@ -134,6 +135,19 @@ public class EventoService {
             dateEliminate.forEach(d -> d.eliminate(salvato, tolte));
         }
         return salvato;
+    }
+
+    /**
+     * Come {@link #salva(Long, DatiEvento, String)}, impostando anche lo stato (da confermare, confermato, annullato:
+     * un evento annullato non raccoglie più risposte, che restano visibili); {@code null} lo lascia com'è.
+     */
+    @Transactional
+    public Evento salva(Long id, DatiEvento dati, StatoEvento stato, String username) {
+        Evento evento = salva(id, dati, username);
+        if (stato != null) {
+            evento.setStato(stato);
+        }
+        return evento;
     }
 
     /** Elimina l'evento con le sue risposte; solo admin, segreteria e maestro. */

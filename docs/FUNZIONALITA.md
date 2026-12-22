@@ -741,5 +741,5 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 
 ### EVENTI
 
-* [ ] Alcuni eventi potrebbero essere annullati: vorrei indicare gli eventi per cui abbiamo raccolto adesioni che poi vengono annullati o non confermati.
+* [x] Alcuni eventi potrebbero essere annullati: vorrei indicare gli eventi per cui abbiamo raccolto adesioni che poi vengono annullati o non confermati. _(completata 2026-12-22)_
   _Chiarimento 2026-12-22: Stato dell'evento: Da confermare → Confermato o Annullato; gli eventi esistenti diventano Confermati, i nuovi nascono Da confermare. Da confermare e Confermato raccolgono le risposte con badge diversi; Annullato chiude le risposte, esce da promemoria e solleciti, ha un messaggio WhatsApp pronto; le adesioni restano visibili. Lo cambia chi gestisce gli eventi._

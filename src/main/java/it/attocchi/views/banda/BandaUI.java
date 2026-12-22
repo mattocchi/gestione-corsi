@@ -6,6 +6,8 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import it.attocchi.entity.Adesione;
 import it.attocchi.entity.Evento;
+import com.vaadin.flow.component.html.Div;
+import it.attocchi.entity.StatoEvento;
 import it.attocchi.entity.EventoData;
 import it.attocchi.entity.Risposta;
 import it.attocchi.views.Formati;
@@ -39,8 +41,11 @@ public final class BandaUI {
         return evento.getDate().stream().map(BandaUI::data).collect(Collectors.joining("; "));
     }
 
-    /** "Rispondi entro sab 6 settembre", "Adesioni chiuse" o "Concluso". */
+    /** "Rispondi entro sab 6 settembre", "Adesioni chiuse", "Concluso" o "Evento annullato". */
     public static String chiusura(Evento evento, LocalDate oggi) {
+        if (evento.isAnnullato()) {
+            return "Evento annullato";
+        }
         if (evento.isConcluso(oggi)) {
             return "Concluso";
         }
@@ -48,6 +53,40 @@ public final class BandaUI {
             return "Adesioni chiuse";
         }
         return evento.getChiusura() == null ? "" : "Rispondi entro " + Formati.data(evento.getChiusura());
+    }
+
+    /** Come {@link #chiusura}, con " · Da confermare" per un evento non ancora confermato (per i testi senza badge). */
+    public static String stato(Evento evento, LocalDate oggi) {
+        String chiusura = chiusura(evento, oggi);
+        if (evento.getStato() != StatoEvento.DA_CONFERMARE || evento.isConcluso(oggi)) {
+            return chiusura;
+        }
+        return chiusura.isEmpty() ? "Da confermare" : chiusura + " · Da confermare";
+    }
+
+    /**
+     * Badge dello stato dell'evento per l'intestazione: le adesioni (aperte, chiuse, concluso) o "Evento annullato", più
+     * "Da confermare" per un evento non ancora confermato.
+     */
+    public static Div badgeStato(Evento evento, LocalDate oggi) {
+        Div badges = new Div();
+        badges.addClassNames("flex flex-wrap gap-2");
+        if (evento.isAnnullato()) {
+            Badge annullato = new Badge("Evento annullato", VaadinIcon.BAN.create());
+            annullato.addThemeVariants(BadgeVariant.ERROR);
+            badges.add(annullato);
+            return badges;
+        }
+        Badge adesioni = new Badge(chiusura(evento, oggi),
+            evento.isChiuso(oggi) ? VaadinIcon.LOCK.create() : VaadinIcon.CLOCK.create());
+        adesioni.addThemeVariants(evento.isChiuso(oggi) ? BadgeVariant.CONTRAST : BadgeVariant.SUCCESS);
+        badges.add(adesioni);
+        if (evento.getStato() == StatoEvento.DA_CONFERMARE && !evento.isConcluso(oggi)) {
+            Badge daConfermare = new Badge("Da confermare", VaadinIcon.QUESTION_CIRCLE.create());
+            daConfermare.addThemeVariants(BadgeVariant.WARNING);
+            badges.add(daConfermare);
+        }
+        return badges;
     }
 
     /** Badge della risposta; "Non ha risposto" se {@code null}. */

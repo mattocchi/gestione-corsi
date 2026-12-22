@@ -8,6 +8,7 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -22,13 +23,15 @@ import com.vaadin.flow.router.RouteAlias;
 import it.attocchi.entity.Evento;
 import it.attocchi.entity.EventoData;
 import it.attocchi.entity.Sezione;
+import it.attocchi.entity.StatoEvento;
 import it.attocchi.security.SecurityService;
-import it.attocchi.service.EventoService;
 import it.attocchi.service.EventoService.DataEvento;
 import it.attocchi.service.EventoService.DatiEvento;
+import it.attocchi.service.EventoService;
 import it.attocchi.service.SezioneService;
 import it.attocchi.views.Formati;
 import it.attocchi.views.MainLayout;
+import it.attocchi.views.SegmentedControl;
 import it.attocchi.views.Stili;
 import it.attocchi.views.ViewSupport;
 import jakarta.annotation.security.RolesAllowed;
@@ -66,6 +69,9 @@ public class EventoFormView extends VerticalLayout implements BeforeEnterObserve
     private final TextField luogo = new TextField("Luogo");
     private final TextArea descrizione = new TextArea("Descrizione");
     private final DatePicker termine = ViewSupport.datePicker("Termine adesioni");
+    private final SegmentedControl<StatoEvento> stato = new SegmentedControl<>("Stato dell'evento",
+        List.of(StatoEvento.values()), StatoEvento::getDescrizione, StatoEvento::getDescrizione,
+        s -> s == StatoEvento.ANNULLATO ? ButtonVariant.ERROR : null);
     private final Div righeDate = new Div();
     private final List<RigaData> date = new ArrayList<>();
     private final Map<Sezione, IntegerField> minimi = new LinkedHashMap<>();
@@ -133,10 +139,19 @@ public class EventoFormView extends VerticalLayout implements BeforeEnterObserve
             luogo.setValue(evento.getLuogo() == null ? "" : evento.getLuogo());
             descrizione.setValue(evento.getDescrizione() == null ? "" : evento.getDescrizione());
             termine.setValue(evento.getTermineAdesioni());
+            stato.setValue(evento.getStato());
             evento.getDate().forEach(this::aggiungiData);
         } else {
+            stato.setValue(StatoEvento.DA_CONFERMARE);
             aggiungiData(null);
         }
+        Span etichettaStato = new Span("Stato dell'evento");
+        etichettaStato.addClassNames(Stili.TESTO_SECONDARIO);
+        Span aiutoStato = new Span("Annullato: le risposte si chiudono e restano visibili; niente più solleciti e promemoria.");
+        aiutoStato.addClassNames(Stili.TESTO_SECONDARIO, "text-(length:--aura-font-size-s)");
+        stato.addClassNames("w-full sm:w-[28rem]");
+        Div statoEvento = new Div(etichettaStato, stato, aiutoStato);
+        statoEvento.addClassNames("flex flex-col gap-1");
         Button altraData = new Button("Aggiungi una data", VaadinIcon.PLUS.create(), e -> aggiungiData(null));
 
         FormLayout minimiForm = new FormLayout();
@@ -160,7 +175,8 @@ public class EventoFormView extends VerticalLayout implements BeforeEnterObserve
         Div pulsanti = new Div(annulla, salva);
         pulsanti.addClassNames("flex flex-wrap gap-2 py-2");
 
-        FormLayout dati = new FormLayout(nome, luogo, termine, descrizione);
+        FormLayout dati = new FormLayout(nome, luogo, termine, descrizione, statoEvento);
+        dati.setColspan(statoEvento, 2);
         dati.setColspan(nome, 2);
         dati.setColspan(descrizione, 2);
         add(indietro, titolo, dati, ViewSupport.sezione("Date"), righeDate, altraData);
@@ -234,7 +250,7 @@ public class EventoFormView extends VerticalLayout implements BeforeEnterObserve
         LocalDate termineAdesioni = termine.getValue();
         try {
             Evento salvato = eventoService.salva(eventoId, new DatiEvento(nome.getValue(), luogo.getValue(),
-                descrizione.getValue(), termineAdesioni, dateEvento, diversi), username);
+                descrizione.getValue(), termineAdesioni, dateEvento, diversi), stato.getValue(), username);
             Notification.show("Evento salvato");
             EventoView.apri(salvato.getId());
         } catch (IllegalArgumentException | IllegalStateException ex) {

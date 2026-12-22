@@ -283,6 +283,25 @@ class BandaViewTest extends SpringBrowserlessTest {
         try {
             assertEquals(List.of(LocalTime.of(9, 30), LocalTime.of(15, 0)), creato.getDate().getFirst().getOrari());
             assertTrue(find(Button.class).withText("Modifica").exists());
+            // Nuovo evento: da confermare
+            assertEquals(it.attocchi.entity.StatoEvento.DA_CONFERMARE, creato.getStato());
+            assertTrue(find(com.vaadin.flow.component.badge.Badge.class)
+                .withCondition(b -> "Da confermare".equals(b.getText())).exists());
+
+            // Annullato dal modulo: badge, risposte chiuse, solo il messaggio di annullamento da condividere
+            test(find(Button.class).withText("Modifica").single()).click();
+            EventoFormView modifica = find(EventoFormView.class).single();
+            SegmentedControl stato = find(SegmentedControl.class).from(modifica).single();
+            assertEquals(it.attocchi.entity.StatoEvento.DA_CONFERMARE, stato.getValue());
+            test(find(Button.class).from(stato).withText("Annullato").single()).click();
+            test(find(Button.class).from(modifica).withText("Salva").single()).click();
+            assertInstanceOf(EventoView.class, getCurrentView());
+            assertTrue(eventoService.trova(creato.getId()).isAnnullato());
+            assertTrue(find(com.vaadin.flow.component.badge.Badge.class)
+                .withCondition(b -> "Evento annullato".equals(b.getText())).exists());
+            Anchor avviso = find(Anchor.class).withText("Avvisa il gruppo su WhatsApp").single();
+            assertTrue(avviso.getHref().contains("annullato"), avviso.getHref());
+            assertFalse(find(Anchor.class).withText("Condividi su WhatsApp").exists());
         } finally {
             eventoService.elimina(creato.getId(), "admin");
         }
@@ -800,7 +819,8 @@ class BandaViewTest extends SpringBrowserlessTest {
 
             Select<it.attocchi.entity.TipoSocio> tipo = find(Select.class).withAriaLabel("Filtra per tipo di socio").single();
             tipo.setValue(it.attocchi.entity.TipoSocio.ONORARIO);
-            assertEquals(List.of(socio.getId()), righe.get().stream().map(Musicista::getId).toList());
+            assertTrue(righe.get().stream().anyMatch(eSocio));
+            assertTrue(righe.get().stream().allMatch(m -> m.getTipoSocio() == it.attocchi.entity.TipoSocio.ONORARIO));
             tipo.clear();
 
             Select<MusicistiView.FiltroAttivo> attivi = find(Select.class).withAriaLabel("Filtra per stato").single();

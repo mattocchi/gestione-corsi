@@ -3797,8 +3797,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
         try {
             navigate(UtentiView.class);
             var utenti = test((Grid<User>) find(Grid.class).single());
-            // 26 di prova, 18 dei dati demo e 11 della banda
-            assertEquals(55, utenti.size());
+            // 26 di prova, 18 dei dati demo e 12 della banda (con il socio onorario)
+            assertEquals(56, utenti.size());
             // Ultimo accesso: data e ora, "Mai" per chi non è mai entrato
             int riga = IntStream.range(0, utenti.size()).filter(r -> utenti.getRow(r).getUsername().equals("segreteria"))
                 .findFirst().orElseThrow();

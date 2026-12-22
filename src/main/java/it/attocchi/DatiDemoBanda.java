@@ -7,7 +7,9 @@ import it.attocchi.entity.Musicista;
 import it.attocchi.entity.Risposta;
 import it.attocchi.entity.QuotaAssociativa;
 import it.attocchi.entity.Sezione;
+import it.attocchi.entity.StatoEvento;
 import it.attocchi.entity.Tesseramento;
+import it.attocchi.entity.TipoSocio;
 import it.attocchi.entity.User;
 import it.attocchi.service.AdesioneService;
 import it.attocchi.service.EventoService;
@@ -89,12 +91,16 @@ class DatiDemoBanda {
         Evento festa = eventoService.salva(null, new DatiEvento("Festa patronale", "Piazza del Comune",
             "Servizio con sfilata e concerto in piazza: divisa completa.", oggi.plusDays(7),
             List.of(new DataEvento(oggi.plusDays(10), Set.of(LocalTime.of(10, 0), LocalTime.of(17, 30)))),
-            Map.of(clarinetti.getId(), 4)), ADMIN);
+            Map.of(clarinetti.getId(), 4)), StatoEvento.CONFERMATO, ADMIN);
         Evento processione = eventoService.salva(null, new DatiEvento("Processione della Madonna", "Chiesa parrocchiale",
             null, null, List.of(new DataEvento(oggi.plusDays(20), Set.of(LocalTime.of(20, 30))),
-                new DataEvento(oggi.plusDays(21), Set.of(LocalTime.of(10, 0)))), Map.of()), ADMIN);
+                new DataEvento(oggi.plusDays(21), Set.of(LocalTime.of(10, 0)))), Map.of()), StatoEvento.DA_CONFERMARE, ADMIN);
         Evento carnevale = eventoService.salva(null, new DatiEvento("Sfilata di Carnevale", "Centro storico", null, null,
-            List.of(new DataEvento(oggi.minusDays(30), Set.of(LocalTime.of(14, 30)))), Map.of()), ADMIN);
+            List.of(new DataEvento(oggi.minusDays(30), Set.of(LocalTime.of(14, 30)))), Map.of()), StatoEvento.CONFERMATO,
+            ADMIN);
+        DatiEvento datiConcerto = new DatiEvento("Concerto all'aperto", "Parco della villa", null, null,
+            List.of(new DataEvento(oggi.plusDays(14), Set.of(LocalTime.of(21, 0)))), Map.of());
+        Evento concerto = eventoService.salva(null, datiConcerto, StatoEvento.CONFERMATO, ADMIN);
 
         rispondi(festa, marta, oggi, Risposta.PRESENTE);
         rispondi(festa, luigi, oggi, Risposta.PRESENTE);
@@ -112,7 +118,26 @@ class DatiDemoBanda {
         }
         // Per il Carnevale Sofia ha suonato con i clarinetti
         adesioneService.impostaSezione(carnevale.getId(), sofia.getId(), clarinetti.getId(), ADMIN);
+        // Concerto annullato dopo aver raccolto qualche adesione: le risposte restano visibili
+        rispondi(concerto, luigi, oggi, Risposta.PRESENTE);
+        rispondi(concerto, irene, oggi, Risposta.INCERTO);
+        eventoService.salva(concerto.getId(), datiConcerto, StatoEvento.ANNULLATO, ADMIN);
+        socioOnorario(oggi);
         log.info("Link pubblico dell'evento demo Festa patronale: /evento/{}", festa.getCodice());
+    }
+
+    /** Socio onorario che non suona nella banda: non versa la quota, quest'anno ha fatto una donazione. */
+    private void socioOnorario(LocalDate oggi) {
+        User user = utente("Giovanni", "Onorati", Set.of());
+        Musicista socio = new Musicista();
+        socio.setSuona(false);
+        socio.setTipoSocio(TipoSocio.ONORARIO);
+        Tesseramento tesseramento = new Tesseramento(false, null);
+        tesseramento.setImportoDonazione(new java.math.BigDecimal("50"));
+        tesseramento.setDataDonazione(oggi.withDayOfYear(1).plusDays(30));
+        tesseramento.setMezzoDonazione(MezzoPagamentoQuota.CONTANTI);
+        socio.getTesseramenti().put(oggi.getYear(), tesseramento);
+        musicistaService.salva(socio, user, null);
     }
 
     private void rispondi(Evento evento, Musicista musicista, LocalDate oggi, Risposta... perData) {

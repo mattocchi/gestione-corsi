@@ -136,13 +136,16 @@ public class AdesioneService implements EventoService.DateEliminate {
         return mie;
     }
 
-    /** Perché il musicista non può rispondere all'evento (non musicista, non attivo, evento chiuso), o null. */
+    /** Perché il musicista non può rispondere all'evento (non musicista, non attivo, annullato, chiuso), o null. */
     public String motivoPerNonRispondere(Evento evento, Optional<Musicista> musicista, LocalDate oggi) {
         if (musicista.isEmpty() || !musicista.get().isSuona()) {
             return "Solo i musicisti della banda rispondono agli eventi";
         }
         if (!musicista.get().isAttivo()) {
             return "Rispondono solo i musicisti attivi: se suoni con noi, contatta la segreteria";
+        }
+        if (evento.isAnnullato()) {
+            return "L'evento è annullato: non si raccolgono più risposte";
         }
         if (evento.isChiuso(oggi)) {
             return "Le adesioni sono chiuse: per cambiare la risposta contatta lo staff della tua sezione";
@@ -313,8 +316,14 @@ public class AdesioneService implements EventoService.DateEliminate {
         return prospetto.righe().stream().filter(r -> r.musicista().isAttivo() && !r.haRisposto()).toList();
     }
 
-    /** Musicisti presenti o incerti in almeno una data non ancora passata (da ricordare alla vigilia). */
+    /**
+     * Musicisti presenti o incerti in almeno una data non ancora passata (da ricordare alla vigilia); nessuno per un
+     * evento annullato.
+     */
     public static List<RigaMusicista> daRicordare(Prospetto prospetto, LocalDate oggi) {
+        if (prospetto.evento().isAnnullato()) {
+            return List.of();
+        }
         return prospetto.righe().stream().filter(r -> prospetto.evento().getDate().stream()
             .anyMatch(d -> !d.getData().isBefore(oggi)
                 && (r.risposta(d) == Risposta.PRESENTE || r.risposta(d) == Risposta.INCERTO))).toList();
