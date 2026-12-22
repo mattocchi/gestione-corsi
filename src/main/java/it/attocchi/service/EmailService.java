@@ -201,18 +201,9 @@ public class EmailService {
         Iscrizione iscrizione = pagamentoService.findIscrizione(corsoId, allievoId);
         Destinatario destinatario = verificaInviabile(tipo, iscrizione);
 
-        InvioEmail invio = new InvioEmail();
-        invio.setDataOra(LocalDateTime.now());
-        invio.setTipo(tipo);
-        invio.setCorsoId(corsoId);
-        invio.setCorsoNome(iscrizione.getCorso().getNome());
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(iscrizione.getAllievo().getNomeCompleto());
-        invio.setDestinatario(destinatario.email());
-        invio.setDestinatarioNome(destinatario.nome());
-        invio.setOggetto(oggetto(tipo, iscrizione));
-        invio.setAllegato(documentiService.nomeFile(tipo, iscrizione));
-        invio.setInviatoDa(username);
+        InvioEmail invio = nuovoInvio(tipo, destinatario, oggetto(tipo, iscrizione),
+            documentiService.nomeFile(tipo, iscrizione), username);
+        compila(invio, iscrizione);
 
         Accesso accesso = accesso(tipo, iscrizione, false);
         InvioEmail registrato = spedisciERegistra(invio,
@@ -291,20 +282,9 @@ public class EmailService {
         RiepilogoFamiglia riepilogo = riepilogo(genitoreId, allievoId, anno);
         Destinatario destinatario = verificaInviabile(riepilogo);
 
-        InvioEmail invio = new InvioEmail();
-        invio.setDataOra(LocalDateTime.now());
-        invio.setTipo(TipoDocumento.RIEPILOGO);
-        invio.setGenitoreId(genitoreId);
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(riepilogo.intestatario());
-        invio.setAnno(anno);
-        invio.setCorsoNome(anno != null ? "Anno " + anno : "Senza anno scolastico");
-        invio.setDestinatario(destinatario.email());
-        invio.setDestinatarioNome(destinatario.nome());
-        invio.setOggetto(oggetto(riepilogo));
         Pdf pdf = documentiService.riepilogoPdf(riepilogo);
-        invio.setAllegato(pdf.nomeFile());
-        invio.setInviatoDa(username);
+        InvioEmail invio = nuovoInvio(TipoDocumento.RIEPILOGO, destinatario, oggetto(riepilogo), pdf.nomeFile(), username);
+        compila(invio, riepilogo, genitoreId, allievoId, anno);
         return spedisciERegistra(invio, () -> documentiService.emailRiepilogoHtml(riepilogo, destinatario.nome()), pdf::contenuto);
     }
 
@@ -333,19 +313,9 @@ public class EmailService {
         LetteraIncarico lettera = letteraIncaricoService.lettera(letteraId, username);
         Destinatario destinatario = verificaInviabile(lettera);
 
-        InvioEmail invio = new InvioEmail();
-        invio.setDataOra(LocalDateTime.now());
-        invio.setTipo(TipoDocumento.LETTERA_INCARICO);
-        invio.setCorsoId(lettera.getCorso().getId());
-        invio.setCorsoNome(lettera.getCorso().getNome());
-        invio.setAllievoNome(lettera.getInsegnante().getNomeCompleto());
-        invio.setAnno(lettera.getAnnoScolastico());
-        invio.setDestinatario(destinatario.email());
-        invio.setDestinatarioNome(destinatario.nome());
-        invio.setOggetto(oggetto(lettera));
         Pdf pdf = documentiService.letteraPdf(lettera);
-        invio.setAllegato(pdf.nomeFile());
-        invio.setInviatoDa(username);
+        InvioEmail invio = nuovoInvio(TipoDocumento.LETTERA_INCARICO, destinatario, oggetto(lettera), pdf.nomeFile(), username);
+        compila(invio, lettera);
         return spedisciERegistra(invio, () -> documentiService.emailLetteraHtml(lettera, destinatario.nome()), pdf::contenuto);
     }
 
@@ -390,20 +360,9 @@ public class EmailService {
         Attestazione attestazione = pagamentoService.attestazione(allievoId, anno);
         Destinatario destinatario = verificaInviabile(attestazione);
 
-        InvioEmail invio = new InvioEmail();
-        invio.setDataOra(LocalDateTime.now());
-        invio.setTipo(TipoDocumento.ATTESTAZIONE);
-        invio.setGenitoreId(attestazione.genitore() != null ? attestazione.genitore().getId() : null);
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(attestazione.allievo().getNomeCompleto());
-        invio.setAnno(String.valueOf(anno));
-        invio.setCorsoNome("Anno solare " + anno);
-        invio.setDestinatario(destinatario.email());
-        invio.setDestinatarioNome(destinatario.nome());
-        invio.setOggetto(oggetto(attestazione));
         Pdf pdf = documentiService.attestazionePdf(attestazione);
-        invio.setAllegato(pdf.nomeFile());
-        invio.setInviatoDa(username);
+        InvioEmail invio = nuovoInvio(TipoDocumento.ATTESTAZIONE, destinatario, oggetto(attestazione), pdf.nomeFile(), username);
+        compila(invio, attestazione, allievoId, anno);
         return spedisciERegistra(invio, () -> documentiService.emailAttestazioneHtml(attestazione, destinatario.nome()),
             pdf::contenuto);
     }
@@ -583,11 +542,8 @@ public class EmailService {
             throw new IllegalStateException(datiMancanti);
         }
         Destinatario destinatario = verificaDestinatarioProprio(username);
-        InvioEmail invio = nuovoInvio(tipo, destinatario, oggetto(tipo, iscrizione), pdf, username);
-        invio.setCorsoId(corsoId);
-        invio.setCorsoNome(iscrizione.getCorso().getNome());
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(iscrizione.getAllievo().getNomeCompleto());
+        InvioEmail invio = nuovoInvio(tipo, destinatario, oggetto(tipo, iscrizione), pdf.nomeFile(), username);
+        compila(invio, iscrizione);
         // Chi si invia il documento è già entrato: nel piede solo il link all'Area Corsi
         return spedisciERegistra(invio, () -> documentiService.emailHtml(tipo, corsoId, allievoId, destinatario.nome(),
             tipo == TipoDocumento.CONFERMA_ISCRIZIONE ? Accesso.GIA_ENTRATO : null), pdf::contenuto);
@@ -603,12 +559,8 @@ public class EmailService {
             throw new IllegalStateException("Nessun corso nell'anno scolastico scelto");
         }
         Destinatario destinatario = verificaDestinatarioProprio(username);
-        InvioEmail invio = nuovoInvio(TipoDocumento.RIEPILOGO, destinatario, oggetto(riepilogo), pdf, username);
-        invio.setGenitoreId(genitoreId);
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(riepilogo.intestatario());
-        invio.setAnno(anno);
-        invio.setCorsoNome(anno != null ? "Anno " + anno : "Senza anno scolastico");
+        InvioEmail invio = nuovoInvio(TipoDocumento.RIEPILOGO, destinatario, oggetto(riepilogo), pdf.nomeFile(), username);
+        compila(invio, riepilogo, genitoreId, allievoId, anno);
         return spedisciERegistra(invio, () -> documentiService.emailRiepilogoHtml(riepilogo, destinatario.nome()),
             pdf::contenuto);
     }
@@ -622,12 +574,8 @@ public class EmailService {
             throw new IllegalStateException("Nessun pagamento con bonifico nell'anno " + anno);
         }
         Destinatario destinatario = verificaDestinatarioProprio(username);
-        InvioEmail invio = nuovoInvio(TipoDocumento.ATTESTAZIONE, destinatario, oggetto(attestazione), pdf, username);
-        invio.setGenitoreId(attestazione.genitore() != null ? attestazione.genitore().getId() : null);
-        invio.setAllievoId(allievoId);
-        invio.setAllievoNome(attestazione.allievo().getNomeCompleto());
-        invio.setAnno(String.valueOf(anno));
-        invio.setCorsoNome("Anno solare " + anno);
+        InvioEmail invio = nuovoInvio(TipoDocumento.ATTESTAZIONE, destinatario, oggetto(attestazione), pdf.nomeFile(), username);
+        compila(invio, attestazione, allievoId, anno);
         return spedisciERegistra(invio, () -> documentiService.emailAttestazioneHtml(attestazione, destinatario.nome()),
             pdf::contenuto);
     }
@@ -638,11 +586,8 @@ public class EmailService {
         LetteraIncarico lettera = letteraIncaricoService.lettera(letteraId, username);
         Pdf pdf = documentiService.letteraPdf(lettera);
         Destinatario destinatario = verificaDestinatarioProprio(username);
-        InvioEmail invio = nuovoInvio(TipoDocumento.LETTERA_INCARICO, destinatario, oggetto(lettera), pdf, username);
-        invio.setCorsoId(lettera.getCorso().getId());
-        invio.setCorsoNome(lettera.getCorso().getNome());
-        invio.setAllievoNome(lettera.getInsegnante().getNomeCompleto());
-        invio.setAnno(lettera.getAnnoScolastico());
+        InvioEmail invio = nuovoInvio(TipoDocumento.LETTERA_INCARICO, destinatario, oggetto(lettera), pdf.nomeFile(), username);
+        compila(invio, lettera);
         return spedisciERegistra(invio, () -> documentiService.emailLetteraHtml(lettera, destinatario.nome()), pdf::contenuto);
     }
 
@@ -657,7 +602,7 @@ public class EmailService {
         Destinatario destinatario = verificaDestinatarioProprio(username);
         TipoDocumento tipo = TipoDocumento.RIEPILOGO_CORSI;
         InvioEmail invio = nuovoInvio(tipo, destinatario, tipo.getTitolo() + " – " + Formati.dataCompleta(riepilogo.data()),
-            pdf, username);
+            pdf.nomeFile(), username);
         invio.setCorsoNome("Corsi attivi");
         return spedisciERegistra(invio, () -> documentiService.emailRiepilogoCorsiHtml(riepilogo, destinatario.nome()),
             pdf::contenuto);
@@ -674,7 +619,8 @@ public class EmailService {
             "Nel tuo profilo non c'è un indirizzo email a cui inviare il documento"));
     }
 
-    private static InvioEmail nuovoInvio(TipoDocumento tipo, Destinatario destinatario, String oggetto, Pdf pdf,
+    /** Invio da registrare con i dati comuni a tutti i documenti; quelli del documento li aggiunge {@code compila}. */
+    private static InvioEmail nuovoInvio(TipoDocumento tipo, Destinatario destinatario, String oggetto, String allegato,
                                          String username) {
         InvioEmail invio = new InvioEmail();
         invio.setDataOra(LocalDateTime.now());
@@ -682,9 +628,43 @@ public class EmailService {
         invio.setDestinatario(destinatario.email());
         invio.setDestinatarioNome(destinatario.nome());
         invio.setOggetto(oggetto);
-        invio.setAllegato(pdf.nomeFile());
+        invio.setAllegato(allegato);
         invio.setInviatoDa(username);
         return invio;
+    }
+
+    /** Conferma o ricevuta: corso e allievo dell'iscrizione. */
+    private static void compila(InvioEmail invio, Iscrizione iscrizione) {
+        invio.setCorsoId(iscrizione.getCorso().getId());
+        invio.setCorsoNome(iscrizione.getCorso().getNome());
+        invio.setAllievoId(iscrizione.getAllievo().getId());
+        invio.setAllievoNome(iscrizione.getAllievo().getNomeCompleto());
+    }
+
+    /** Riepilogo annuale: genitore o allievo adulto e anno scolastico. */
+    private static void compila(InvioEmail invio, RiepilogoFamiglia riepilogo, Long genitoreId, Long allievoId, String anno) {
+        invio.setGenitoreId(genitoreId);
+        invio.setAllievoId(allievoId);
+        invio.setAllievoNome(riepilogo.intestatario());
+        invio.setAnno(anno);
+        invio.setCorsoNome(anno != null ? "Anno " + anno : "Senza anno scolastico");
+    }
+
+    /** Lettera di incarico: corso e insegnante (nella colonna "Allievo o insegnante"). */
+    private static void compila(InvioEmail invio, LetteraIncarico lettera) {
+        invio.setCorsoId(lettera.getCorso().getId());
+        invio.setCorsoNome(lettera.getCorso().getNome());
+        invio.setAllievoNome(lettera.getInsegnante().getNomeCompleto());
+        invio.setAnno(lettera.getAnnoScolastico());
+    }
+
+    /** Attestazione: allievo, genitore che paga e anno solare. */
+    private static void compila(InvioEmail invio, Attestazione attestazione, Long allievoId, int anno) {
+        invio.setGenitoreId(attestazione.genitore() != null ? attestazione.genitore().getId() : null);
+        invio.setAllievoId(allievoId);
+        invio.setAllievoNome(attestazione.allievo().getNomeCompleto());
+        invio.setAnno(String.valueOf(anno));
+        invio.setCorsoNome("Anno solare " + anno);
     }
 
     /** Messaggio HTML con l'eventuale PDF allegato ({@code allegato} null = nessun allegato). */
