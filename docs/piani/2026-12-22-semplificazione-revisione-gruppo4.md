@@ -40,7 +40,7 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 | 4 | Margine dei corsi calcolato una volta sola (servizio), usato da Home, Iscritti e PDF | `RiepilogoCorsiService`/`BilancioService`, `HomeView`, `RiepilogoIscrittiView` | `./mvnw test` | [x] Record `RiepilogoCorsiService.MarginiCorsi`, usato da Home e dalla stampa. Iscritti resta com'è: righe di tipo diverso (`IscrittiCorso`) e totali sulle righe filtrate, il calcolo è una sottrazione. |
 | 5 | Errori: messaggio all'utente solo per le regole violate, gli altri nel log con un messaggio generico (gestore di sessione + helper nelle viste) | `views/ViewSupport`, nuovo gestore errori, viste con `ex.getMessage()` | `./mvnw test` | [x] `ViewSupport.messaggio(ex)` in 74 catch delle viste (non in `EmailDiTestDialog`, che deve mostrare l'errore SMTP all'admin), `views/GestoreErrori` per gli errori non catturati; non introdotta un'eccezione di dominio nuova: i servizi usano già `IllegalArgument`/`IllegalState` per le regole. |
 | 6 | `EmailService`: invio e registrazione di `InvioEmail` scritti una volta per tutti i documenti | `EmailService` | `./mvnw test` (EmailServiceTest) | [~] Fatto: `nuovoInvio` + un `compila` per documento, condivisi da invio dello staff e "invia a me" (spedizione e registrazione erano già in `spedisciERegistra`). Non fatto: un'interfaccia unica per documento con invio/anteprima/invio a me generici (circa -250 righe), da valutare con la divisione di `DocumentiService`. |
-| 7 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [ ] |
+| 7 | CLAUDE.md e Registro | CLAUDE.md, questo piano | — | [x] |
 
 ## Fuori ambito
 
@@ -58,3 +58,12 @@ Dalla revisione (agente di manutenibilità) e ricontrollato con grep sul codice 
 - Concorrenza ottimistica (`@Version`): rimandata nel gruppo 2.
 
 ## Registro
+
+Eseguito il 2026-12-22, un commit per passo, `./mvnw test` verde dopo ogni passo (JDK 21): 455 test (uno nuovo,
+`MessaggioErroreTest`), nessun errore. Nessuna prova nel browser.
+
+- Comportamento invariato tranne il passo 5: un errore imprevisto in una pagina ora mostra "Si è verificato un errore
+  imprevisto…" e finisce nel log, invece del testo tecnico dell'eccezione.
+- Passo 6 parziale (vedi tabella).
+- Restano aperti: conversioni a ogni avvio (controllo su produzione con le query in *Fuori ambito*), divisione delle
+  classi grandi, interfaccia unica dei documenti in `EmailService`.
