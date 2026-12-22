@@ -60,6 +60,7 @@ public class SchedeRuoliService {
     private final AdesioneRepository adesioneRepository;
     private final SezioneRepository sezioneRepository;
     private final LinkAdesioneRepository linkAdesioneRepository;
+    private final Permessi permessi;
 
     public SchedeRuoliService(UserService userService, UserRepository userRepository,
                               InsegnanteRepository insegnanteRepository, GenitoreRepository genitoreRepository,
@@ -67,7 +68,9 @@ public class SchedeRuoliService {
                               PagamentoRepository pagamentoRepository, IscrizioneRepository iscrizioneRepository,
                               PresenzaRepository presenzaRepository, RecuperoPasswordRepository recuperoPasswordRepository,
                               MusicistaRepository musicistaRepository, AdesioneRepository adesioneRepository,
-                              SezioneRepository sezioneRepository, LinkAdesioneRepository linkAdesioneRepository) {
+                              SezioneRepository sezioneRepository, LinkAdesioneRepository linkAdesioneRepository,
+                              Permessi permessi) {
+        this.permessi = permessi;
         this.userService = userService;
         this.userRepository = userRepository;
         this.insegnanteRepository = insegnanteRepository;
@@ -141,6 +144,7 @@ public class SchedeRuoliService {
      */
     @Transactional
     public void eliminaUtente(Long userId, String usernameCorrente) {
+        permessi.verificaAdmin(usernameCorrente);
         EliminazioneUtente verifica = verificaEliminazione(userId, usernameCorrente);
         if (!verifica.possibile()) {
             throw new IllegalStateException("Impossibile eliminare l'utente: " + verifica.motivoBlocco());
@@ -170,6 +174,13 @@ public class SchedeRuoliService {
 
     private List<Allievo> figli(Genitore genitore) {
         return allievoRepository.findAll().stream().filter(a -> genitore.equals(a.getGenitore())).toList();
+    }
+
+    /** Come {@link #salvaUtente(User, String)}, da Gestione Utenti: solo l'admin. */
+    @Transactional
+    public User salvaUtente(User user, String rawPassword, String username) {
+        permessi.verificaAdmin(username);
+        return salvaUtente(user, rawPassword);
     }
 
     /** Salva l'utente da Gestione Utenti e crea le schede che mancano per i suoi ruoli. */

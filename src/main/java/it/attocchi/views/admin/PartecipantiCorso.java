@@ -332,7 +332,7 @@ public class PartecipantiCorso extends VerticalLayout {
         Button elimina = new Button("Elimina", e -> {
             conferma.close();
             try {
-                corsoService.eliminaGruppo(gruppo.getId());
+                corsoService.eliminaGruppo(gruppo.getId(), ViewSupport.utente());
             } catch (RuntimeException ex) {
                 Notification.show("Errore nell'eliminazione del gruppo: " + ex.getMessage());
             }

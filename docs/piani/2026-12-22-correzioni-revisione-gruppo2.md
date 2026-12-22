@@ -41,7 +41,7 @@ stesse regole di Utenti; limitare i tentativi di login e le richieste di recuper
 
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
-| 1 | `service/Permessi` (ruoli dell'utente, admin, staff) e varianti con lo username delle eliminazioni riservate, usate dalle viste; `salvaUtente` solo admin | `Permessi`, servizi elencati, viste admin, test | test: segreteria e insegnante rifiutati, admin sì; `./mvnw test` | [ ] |
+| 1 | `service/Permessi` (ruoli dell'utente, admin, staff) e varianti con lo username delle eliminazioni riservate, usate dalle viste; `salvaUtente` solo admin | `Permessi`, servizi elencati, viste admin, test | test: segreteria e insegnante rifiutati, admin sì; `./mvnw test` | [x] |
 | 2 | Eliminare un allievo come in Utenti (`SchedeRuoliService.eliminaAllievo`) | `SchedeRuoliService`, `AllieviView`, test | test: con iscrizioni rifiutato; senza altre schede utente eliminato; con altre schede solo ruolo tolto | [ ] |
 | 3 | Chiusura delle sessioni dopo disattivazione, sospensione, eliminazione, ruolo tolto | `SessioniUtenti`, `UserService`, `SchedeRuoliService`, `GenitoreService`, `InsegnanteService`, `MusicistaService`, test | test sul registro delle sessioni; `./mvnw test` | [ ] |
 | 4 | Blocco del login dopo 5 tentativi sbagliati per 15 minuti, messaggio in `LoginView` | `security/TentativiAccesso`, `SecurityConfig`, `LoginView`, test | test MockMvc sul filtro di login (come `LoginTest`) | [ ] |

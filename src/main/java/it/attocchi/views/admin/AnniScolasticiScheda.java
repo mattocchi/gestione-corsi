@@ -213,7 +213,7 @@ public class AnniScolasticiScheda extends VerticalLayout {
 
     private void elimina(AnnoScolastico anno) {
         try {
-            annoScolasticoService.elimina(anno.getId());
+            annoScolasticoService.elimina(anno.getId(), ViewSupport.utente());
             updateGrid();
             Notification.show("Anno scolastico eliminato");
         } catch (RuntimeException ex) {

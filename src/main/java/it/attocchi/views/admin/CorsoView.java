@@ -264,7 +264,7 @@ public class CorsoView extends VerticalLayout implements BeforeEnterObserver, Be
         Button elimina = new Button("Elimina", e -> {
             conferma.close();
             try {
-                corsoService.delete(corso);
+                corsoService.delete(corso, ViewSupport.utente());
                 Notification.show("Corso eliminato");
                 form = null;
                 FiltriIndirizzo.torna(CorsiView.class, null);

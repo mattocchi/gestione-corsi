@@ -18,6 +18,8 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class SezioneService {
 
+    private final Permessi permessi;
+
     public static final String RUOLO_STAFF = "STAFF";
 
 
@@ -30,7 +32,8 @@ public class SezioneService {
         boolean usa(Long sezioneId);
     }
 
-    public SezioneService(SezioneRepository sezioneRepository, UserRepository userRepository, List<SezioneUsata> usi) {
+    public SezioneService(SezioneRepository sezioneRepository, UserRepository userRepository, List<SezioneUsata> usi, Permessi permessi) {
+        this.permessi = permessi;
         this.sezioneRepository = sezioneRepository;
         this.userRepository = userRepository;
         this.usi = usi;
@@ -141,6 +144,13 @@ public class SezioneService {
     @Transactional
     public void impostaAttiva(Long id, boolean attiva) {
         trova(id).setAttiva(attiva);
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina la sezione solo l'admin. */
+    @Transactional
+    public void elimina(Long id, String username) {
+        permessi.verificaAdmin(username);
+        elimina(id);
     }
 
     @Transactional

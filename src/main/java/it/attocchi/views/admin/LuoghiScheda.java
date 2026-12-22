@@ -127,7 +127,7 @@ public class LuoghiScheda extends VerticalLayout {
 
     private void elimina(Luogo luogo) {
         try {
-            luogoService.elimina(luogo.getId());
+            luogoService.elimina(luogo.getId(), ViewSupport.utente());
             updateGrid();
             Notification.show("Luogo eliminato");
         } catch (RuntimeException ex) {

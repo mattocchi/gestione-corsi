@@ -377,7 +377,7 @@ public class MusicistiView extends VerticalLayout implements BeforeEnterObserver
             + (unicoRuolo ? " L'utente non avrà più ruoli: se serve, eliminalo da Utenti." : "")));
         Button elimina = new Button("Elimina", e -> {
             try {
-                musicistaService.elimina(musicista.getId());
+                musicistaService.elimina(musicista.getId(), ViewSupport.utente());
                 conferma.close();
                 updateGrid();
                 Notification.show("Scheda musicista eliminata");

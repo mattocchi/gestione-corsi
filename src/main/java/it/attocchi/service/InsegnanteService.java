@@ -18,6 +18,8 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class InsegnanteService {
 
+    private final Permessi permessi;
+
     private final InsegnanteRepository insegnanteRepository;
     private final UserService userService;
     private final CorsoRepository corsoRepository;
@@ -27,7 +29,8 @@ public class InsegnanteService {
 
     public InsegnanteService(InsegnanteRepository insegnanteRepository, UserService userService,
                              CorsoRepository corsoRepository, LezioneRepository lezioneRepository,
-                             RimborsoRepository rimborsoRepository, LetteraIncaricoRepository letteraIncaricoRepository) {
+                             RimborsoRepository rimborsoRepository, LetteraIncaricoRepository letteraIncaricoRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.letteraIncaricoRepository = letteraIncaricoRepository;
         this.insegnanteRepository = insegnanteRepository;
         this.userService = userService;
@@ -76,6 +79,13 @@ public class InsegnanteService {
             return "ha delle lettere di incarico";
         }
         return null;
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda insegnante solo l'admin. */
+    @Transactional
+    public void elimina(Long insegnanteId, String username) {
+        permessi.verificaAdmin(username);
+        elimina(insegnanteId);
     }
 
     /**

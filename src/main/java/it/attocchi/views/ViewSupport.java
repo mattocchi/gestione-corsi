@@ -33,6 +33,15 @@ import java.util.Locale;
  */
 public final class ViewSupport {
 
+    /**
+     * Username dell'utente collegato (dal contesto di Spring Security della richiesta), da passare ai servizi che
+     * controllano i permessi; vuoto se nessuno è collegato.
+     */
+    public static String utente() {
+        var autenticazione = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return autenticazione != null ? autenticazione.getName() : "";
+    }
+
     /** Parametro {@value} dell'indirizzo che apre una lista sulla scheda di uno stato, es. {@code ?stato=da-pagare}. */
     public static final String PARAMETRO_STATO = "stato";
     /** Parametro {@value} dell'anno scolastico filtrato ({@link FiltriIndirizzo}). */

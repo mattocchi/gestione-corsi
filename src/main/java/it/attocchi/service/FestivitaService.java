@@ -15,9 +15,12 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class FestivitaService {
 
+    private final Permessi permessi;
+
     private final FestivitaRepository festivitaRepository;
 
-    public FestivitaService(FestivitaRepository festivitaRepository) {
+    public FestivitaService(FestivitaRepository festivitaRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.festivitaRepository = festivitaRepository;
     }
 
@@ -91,6 +94,13 @@ public class FestivitaService {
     @Transactional
     public void impostaAttiva(Long id, boolean attiva) {
         festivitaRepository.findById(id).orElseThrow().setAttivo(attiva);
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina la festività solo l'admin. */
+    @Transactional
+    public void elimina(Long id, String username) {
+        permessi.verificaAdmin(username);
+        elimina(id);
     }
 
     @Transactional

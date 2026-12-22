@@ -23,6 +23,8 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class LuogoService {
 
+    private final Permessi permessi;
+
     public static final Comparator<Luogo> PER_NOME = Comparator.comparing(Luogo::getNome, String.CASE_INSENSITIVE_ORDER);
 
     private final LuogoRepository luogoRepository;
@@ -30,7 +32,8 @@ public class LuogoService {
     private final LezioneRepository lezioneRepository;
 
     public LuogoService(LuogoRepository luogoRepository, CorsoRepository corsoRepository,
-                        LezioneRepository lezioneRepository) {
+                        LezioneRepository lezioneRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.luogoRepository = luogoRepository;
         this.corsoRepository = corsoRepository;
         this.lezioneRepository = lezioneRepository;
@@ -103,6 +106,13 @@ public class LuogoService {
     @Transactional
     public void impostaAttivo(Long id, boolean attivo) {
         luogoRepository.findById(id).orElseThrow().setAttivo(attivo);
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina il luogo solo l'admin. */
+    @Transactional
+    public void elimina(Long id, String username) {
+        permessi.verificaAdmin(username);
+        elimina(id);
     }
 
     @Transactional

@@ -44,6 +44,8 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class CorsoService {
 
+    private final Permessi permessi;
+
     private final CorsoRepository corsoRepository;
     private final LezioneRepository lezioneRepository;
     private final PresenzaRepository presenzaRepository;
@@ -61,7 +63,8 @@ public class CorsoService {
                        AllievoRepository allievoRepository, PagamentoRepository pagamentoRepository,
                        FestivitaService festivitaService, GruppoCorsoRepository gruppoRepository,
                        NumerazioneLezioni numerazioneLezioni, LetteraIncaricoRepository letteraIncaricoRepository,
-                       OpzioneCorsoRepository opzioneRepository) {
+                       OpzioneCorsoRepository opzioneRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.opzioneRepository = opzioneRepository;
         this.letteraIncaricoRepository = letteraIncaricoRepository;
         this.gruppoRepository = gruppoRepository;
@@ -311,6 +314,13 @@ public class CorsoService {
         return salvato;
     }
 
+    /** Come {@link #eliminaGruppo(Long)}, dalle viste: elimina il gruppo solo l'admin. */
+    @Transactional
+    public void eliminaGruppo(Long gruppoId, String username) {
+        permessi.verificaAdmin(username);
+        eliminaGruppo(gruppoId);
+    }
+
     /** Elimina il gruppo: i suoi partecipanti restano senza gruppo (tutti i giorni del corso). */
     @Transactional
     public void eliminaGruppo(Long gruppoId) {
@@ -553,6 +563,13 @@ public class CorsoService {
             return inizio + "/" + (inizio + 1);
         }
         return dataInizio != null ? AnnoScolastico.di(dataInizio) : anno;
+    }
+
+    /** Come {@link #delete(Corso)}, dalle viste: elimina il corso solo l'admin. */
+    @Transactional
+    public void delete(Corso corso, String username) {
+        permessi.verificaAdmin(username);
+        delete(corso);
     }
 
     @Transactional

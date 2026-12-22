@@ -244,7 +244,7 @@ public class FestivitaScheda extends VerticalLayout {
         Dialog conferma = ViewSupport.dialog("Eliminare la festività?", "420px");
         conferma.add(new Span("\"" + festivita.getNome() + "\" non verrà più saltata dalle lezioni dei corsi."));
         Button elimina = new Button("Elimina", e -> {
-            festivitaService.elimina(festivita.getId());
+            festivitaService.elimina(festivita.getId(), ViewSupport.utente());
             updateGrid();
             conferma.close();
             Notification.show("Festività eliminata");

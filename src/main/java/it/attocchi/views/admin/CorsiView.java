@@ -228,7 +228,7 @@ public class CorsiView extends VerticalLayout implements BeforeEnterObserver {
 
     private void deleteCorso(Corso corso) {
         try {
-            corsoService.delete(corso);
+            corsoService.delete(corso, ViewSupport.utente());
             updateGrid();
             Notification.show("Corso eliminato");
         } catch (RuntimeException ex) {

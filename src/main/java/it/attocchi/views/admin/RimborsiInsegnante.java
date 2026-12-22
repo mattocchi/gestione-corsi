@@ -186,7 +186,7 @@ public class RimborsiInsegnante extends VerticalLayout {
             + " pagato il " + Formati.data(rimborso.getData())));
         Button elimina = new Button("Elimina", e -> {
             try {
-                rimborsoService.elimina(rimborso.getId());
+                rimborsoService.elimina(rimborso.getId(), ViewSupport.utente());
                 conferma.close();
                 aggiorna();
             } catch (RuntimeException ex) {

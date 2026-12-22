@@ -20,12 +20,15 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class GenitoreService {
 
+    private final Permessi permessi;
+
     private final GenitoreRepository genitoreRepository;
     private final UserService userService;
     private final AllievoRepository allievoRepository;
 
     public GenitoreService(GenitoreRepository genitoreRepository, UserService userService,
-                           AllievoRepository allievoRepository) {
+                           AllievoRepository allievoRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.genitoreRepository = genitoreRepository;
         this.userService = userService;
         this.allievoRepository = allievoRepository;
@@ -118,6 +121,13 @@ public class GenitoreService {
             }
         }
         return spostati;
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda genitore solo l'admin. */
+    @Transactional
+    public int elimina(Long genitoreId, String username) {
+        permessi.verificaAdmin(username);
+        return elimina(genitoreId);
     }
 
     /**

@@ -13,6 +13,7 @@ import com.vaadin.flow.router.Route;
 import it.attocchi.entity.User;
 import it.attocchi.security.SecurityService;
 import it.attocchi.security.SessioniUtenti;
+import it.attocchi.views.ViewSupport;
 import it.attocchi.service.SchedeRuoliService;
 import it.attocchi.service.UserService;
 import it.attocchi.views.FiltriIndirizzo;
@@ -116,7 +117,7 @@ public class UtenteView extends PaginaScheda {
                 }
                 try {
                     // Con i ruoli Insegnante o Genitore crea anche la scheda che manca, così compare in quegli elenchi
-                    return new Salvato(schedeRuoliService.salvaUtente(questo, password.getValue()).getId(),
+                    return new Salvato(schedeRuoliService.salvaUtente(questo, password.getValue(), ViewSupport.utente()).getId(),
                         "Utente salvato con successo");
                 } catch (Exception ex) {
                     Notification.show("Errore nel salvataggio: " + ex.getMessage());

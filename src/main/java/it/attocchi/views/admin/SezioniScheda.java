@@ -198,7 +198,7 @@ public class SezioniScheda extends VerticalLayout {
 
     private void elimina(Sezione sezione) {
         try {
-            sezioneService.elimina(sezione.getId());
+            sezioneService.elimina(sezione.getId(), ViewSupport.utente());
             updateGrid();
             Notification.show("Sezione eliminata");
         } catch (RuntimeException ex) {

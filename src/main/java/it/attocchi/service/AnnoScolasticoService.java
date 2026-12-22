@@ -22,10 +22,13 @@ import java.util.TreeSet;
 @Transactional(readOnly = true)
 public class AnnoScolasticoService {
 
+    private final Permessi permessi;
+
     private final AnnoScolasticoRepository annoScolasticoRepository;
     private final CorsoRepository corsoRepository;
 
-    public AnnoScolasticoService(AnnoScolasticoRepository annoScolasticoRepository, CorsoRepository corsoRepository) {
+    public AnnoScolasticoService(AnnoScolasticoRepository annoScolasticoRepository, CorsoRepository corsoRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.annoScolasticoRepository = annoScolasticoRepository;
         this.corsoRepository = corsoRepository;
     }
@@ -113,6 +116,13 @@ public class AnnoScolasticoService {
     @Transactional
     public void impostaAttivo(Long id, boolean attivo) {
         annoScolasticoRepository.findById(id).orElseThrow().setAttivo(attivo);
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina l'anno scolastico solo l'admin. */
+    @Transactional
+    public void elimina(Long id, String username) {
+        permessi.verificaAdmin(username);
+        elimina(id);
     }
 
     @Transactional

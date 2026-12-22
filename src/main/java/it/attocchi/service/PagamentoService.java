@@ -46,6 +46,8 @@ import java.util.function.Function;
 @Transactional(readOnly = true)
 public class PagamentoService {
 
+    private final Permessi permessi;
+
     /** Stato del pagamento della quota di un partecipante. */
     public enum StatoPagamento {
         SALDATO("Saldato"),
@@ -325,7 +327,8 @@ public class PagamentoService {
 
     public PagamentoService(PagamentoRepository pagamentoRepository, IscrizioneRepository iscrizioneRepository,
                             CorsoRepository corsoRepository, GenitoreRepository genitoreRepository,
-                            GruppoCorsoRepository gruppoRepository, AllievoRepository allievoRepository) {
+                            GruppoCorsoRepository gruppoRepository, AllievoRepository allievoRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.gruppoRepository = gruppoRepository;
         this.allievoRepository = allievoRepository;
         this.pagamentoRepository = pagamentoRepository;
@@ -796,6 +799,13 @@ public class PagamentoService {
         }
         pagamento.setIscrizione(iscrizione(corsoId, allievoId));
         return pagamentoRepository.save(pagamento);
+    }
+
+    /** Come {@link #elimina(Pagamento)}, dalle viste: elimina il pagamento admin e segreteria. */
+    @Transactional
+    public void elimina(Pagamento pagamento, String username) {
+        permessi.verificaStaff(username);
+        elimina(pagamento);
     }
 
     @Transactional

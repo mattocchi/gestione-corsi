@@ -304,7 +304,7 @@ public class QuotaPagamenti extends VerticalLayout {
             + " (" + pagamento.getMetodo().getDescrizione() + ")"));
         Button elimina = new Button("Elimina", e -> {
             try {
-                pagamentoService.elimina(pagamento);
+                pagamentoService.elimina(pagamento, ViewSupport.utente());
                 conferma.close();
                 aggiorna();
             } catch (RuntimeException ex) {

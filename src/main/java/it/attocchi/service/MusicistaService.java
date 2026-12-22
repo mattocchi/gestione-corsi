@@ -24,6 +24,8 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class MusicistaService implements SezioneService.SezioneUsata {
 
+    private final Permessi ruoli;
+
     /** Per sezione principale nell'ordine configurato (senza sezione in fondo), poi cognome e nome. */
     public static final Comparator<Musicista> PER_SEZIONE = Comparator
         .comparing(Musicista::getSezionePrincipale, Comparator.nullsLast(Sezione.PER_ORDINE))
@@ -37,7 +39,8 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     private final LinkAdesioneRepository linkAdesioneRepository;
 
     public MusicistaService(MusicistaRepository musicistaRepository, UserService userService, PermessiBanda permessi,
-                            AdesioneRepository adesioneRepository, LinkAdesioneRepository linkAdesioneRepository) {
+                            AdesioneRepository adesioneRepository, LinkAdesioneRepository linkAdesioneRepository, Permessi ruoli) {
+        this.ruoli = ruoli;
         this.musicistaRepository = musicistaRepository;
         this.userService = userService;
         this.permessi = permessi;
@@ -137,6 +140,13 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         userService.aggiornaContatti(username, datiUtente);
         Anagrafica.copia(dati, musicista);
         return musicista;
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda musicista solo l'admin. */
+    @Transactional
+    public void elimina(Long musicistaId, String username) {
+        ruoli.verificaAdmin(username);
+        elimina(musicistaId);
     }
 
     /** Elimina la scheda con le sue adesioni ma non l'utente, a cui si toglie il ruolo MUSICISTA. */

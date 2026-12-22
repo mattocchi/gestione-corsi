@@ -16,10 +16,13 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class RimborsoService {
 
+    private final Permessi permessi;
+
     private final RimborsoRepository rimborsoRepository;
     private final InsegnanteRepository insegnanteRepository;
 
-    public RimborsoService(RimborsoRepository rimborsoRepository, InsegnanteRepository insegnanteRepository) {
+    public RimborsoService(RimborsoRepository rimborsoRepository, InsegnanteRepository insegnanteRepository, Permessi permessi) {
+        this.permessi = permessi;
         this.rimborsoRepository = rimborsoRepository;
         this.insegnanteRepository = insegnanteRepository;
     }
@@ -58,6 +61,13 @@ public class RimborsoService {
         rimborso.setInsegnante(insegnante);
         rimborso.setNota(rimborso.getNota() != null && !rimborso.getNota().isBlank() ? rimborso.getNota().strip() : null);
         return rimborsoRepository.save(rimborso);
+    }
+
+    /** Come {@link #elimina(Long)}, dalle viste: elimina il rimborso solo l'admin. */
+    @Transactional
+    public void elimina(Long rimborsoId, String username) {
+        permessi.verificaAdmin(username);
+        elimina(rimborsoId);
     }
 
     @Transactional
