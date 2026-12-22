@@ -152,7 +152,14 @@ public class RecuperoPasswordService {
      * entrato) o reimpostarne l'accesso (solo admin, se è già entrato); vuoto altrimenti e sul proprio account.
      */
     public Optional<TipoInvito> tipoInvito(User user, String username) {
-        Set<String> ruoli = userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of());
+        return tipoInvito(user, username, userRepository.findByUsername(username).map(User::getRoles).orElse(Set.of()));
+    }
+
+    /**
+     * Come {@link #tipoInvito(User, String)} con i ruoli di {@code username} già noti (es. quelli della sessione, per
+     * il pulsante di ogni riga di una griglia senza una query per riga); {@link #invita} li ricontrolla dal database.
+     */
+    public static Optional<TipoInvito> tipoInvito(User user, String username, Set<String> ruoli) {
         // Mai sul proprio account (si cambia la password dal profilo)
         if (user.getEmail() == null || user.getEmail().isBlank() || user.getUsername().equals(username)) {
             return Optional.empty();

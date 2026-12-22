@@ -21,6 +21,9 @@ import it.attocchi.views.ViewSupport;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Pulsante delle righe di Gestione Utenti, Gestione Allievi, Genitori e Insegnanti: "Invita ad accedere" per chi non è
@@ -37,8 +40,11 @@ public final class InvitoUI {
         if (user == null) {
             return null;
         }
-        String corrente = servizio(SecurityService.class).getUsername().orElse("");
-        Optional<TipoInvito> tipo = servizio(RecuperoPasswordService.class).tipoInvito(user, corrente);
+        SecurityService sicurezza = servizio(SecurityService.class);
+        String corrente = sicurezza.getUsername().orElse("");
+        // Ruoli della sessione (si chiude quando cambiano): niente query per ogni riga della griglia
+        Set<String> ruoli = Stream.of("ADMIN", "SEGRETERIA").filter(sicurezza::hasRole).collect(Collectors.toSet());
+        Optional<TipoInvito> tipo = RecuperoPasswordService.tipoInvito(user, corrente, ruoli);
         boolean reimposta = tipo.orElse(null) == TipoInvito.REIMPOSTAZIONE;
         Button pulsante = ViewSupport.iconButton(reimposta ? VaadinIcon.KEY : VaadinIcon.PAPERPLANE,
             reimposta ? "Reimposta accesso" : "Invita ad accedere", e -> apri(user, dopoInvito));
