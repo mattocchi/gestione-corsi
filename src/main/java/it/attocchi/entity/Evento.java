@@ -44,6 +44,11 @@ public class Evento {
     @Column(nullable = false, unique = true, length = 40)
     private String codice;
 
+    /** {@code null} (eventi creati prima degli stati) = confermato; un evento nuovo nasce da confermare. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "stato", length = 20)
+    private StatoEvento stato = StatoEvento.DA_CONFERMARE;
+
     @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
     @OrderBy("data")
@@ -140,8 +145,23 @@ public class Evento {
         return ultima == null ? null : ultima.minusDays(1);
     }
 
-    /** Se i musicisti non possono più rispondere (dopo la chiusura). */
+    public StatoEvento getStato() {
+        return stato != null ? stato : StatoEvento.CONFERMATO;
+    }
+
+    public void setStato(StatoEvento stato) {
+        this.stato = stato;
+    }
+
+    public boolean isAnnullato() {
+        return getStato() == StatoEvento.ANNULLATO;
+    }
+
+    /** Se i musicisti non possono più rispondere: evento annullato, o dopo la chiusura. */
     public boolean isChiuso(LocalDate oggi) {
+        if (isAnnullato()) {
+            return true;
+        }
         LocalDate chiusura = getChiusura();
         return chiusura != null && oggi.isAfter(chiusura);
     }

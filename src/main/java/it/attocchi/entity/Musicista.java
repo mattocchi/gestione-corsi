@@ -11,8 +11,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Scheda di un musicista della banda (ruolo MUSICISTA): nome, cognome e contatti sono quelli del suo utente. Solo i
- * musicisti attivi rispondono agli eventi. I dati anagrafici (facoltativi) sono come quelli degli allievi. Il
+ * Scheda di un associato (nell'interfaccia "Associati"): chi suona nella banda ({@link #isSuona()}) ha il ruolo
+ * MUSICISTA e le sezioni, gli altri (es. soci onorari) no. Nome, cognome e contatti sono quelli del suo utente. Solo
+ * gli associati attivi che suonano rispondono agli eventi. I dati anagrafici (facoltativi) sono come quelli degli allievi. Il
  * tesseramento si registra per anno ({@link #getTesseramenti()}, con la quota associativa versata), così resta lo
  * storico. Nell'evento conta la sezione principale, salvo che staff o maestro lo spostino in una secondaria.
  */
@@ -33,6 +34,15 @@ public class Musicista implements Anagrafica {
 
     @Column(nullable = false)
     private boolean attivo = true;
+
+    /** Suona nella banda: {@code null} (schede precedenti, tutte di musicisti) = sì. */
+    @Column(name = "suona")
+    private Boolean suona = true;
+
+    /** {@code null} = ordinario. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_socio", length = 20)
+    private TipoSocio tipoSocio;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "sezione_principale_id")
@@ -85,6 +95,22 @@ public class Musicista implements Anagrafica {
 
     public void setAttivo(boolean attivo) {
         this.attivo = attivo;
+    }
+
+    public boolean isSuona() {
+        return suona == null || suona;
+    }
+
+    public void setSuona(boolean suona) {
+        this.suona = suona;
+    }
+
+    public TipoSocio getTipoSocio() {
+        return tipoSocio != null ? tipoSocio : TipoSocio.ORDINARIO;
+    }
+
+    public void setTipoSocio(TipoSocio tipoSocio) {
+        this.tipoSocio = tipoSocio;
     }
 
     public Sezione getSezionePrincipale() {
@@ -180,6 +206,19 @@ public class Musicista implements Anagrafica {
     /** Tesserato nell'anno con la quota associativa versata. */
     public boolean isQuotaVersata(int anno) {
         return tesseramento(anno).map(Tesseramento::isQuotaVersata).orElse(false);
+    }
+
+    /**
+     * In regola con l'associazione nell'anno (per l'assemblea): attivo e, se il suo tipo di socio la versa, con la quota
+     * associativa versata; il socio onorario attivo è sempre in regola.
+     */
+    public boolean isInRegola(int anno) {
+        return attivo && (!getTipoSocio().versaQuota() || isQuotaVersata(anno));
+    }
+
+    /** Donazione dell'anno, se c'è. */
+    public Optional<java.math.BigDecimal> donazione(int anno) {
+        return tesseramento(anno).map(Tesseramento::getImportoDonazione);
     }
 
     /** Sezione principale e secondarie. */
