@@ -12,7 +12,10 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Set;
 import java.util.Collection;
@@ -56,11 +59,15 @@ public class RecuperoPasswordService {
     private final RecuperoPasswordProperties proprieta;
     private final Environment environment;
     private final LinkInvitoService linkInvitoService;
+    /** Una transazione per invito in {@link #invitaTutti}. */
+    private final TransactionTemplate transazione;
 
     public RecuperoPasswordService(UserRepository userRepository, RecuperoPasswordRepository recuperoPasswordRepository,
                                    PasswordEncoder passwordEncoder, EmailService emailService,
                                    DocumentiService documentiService, RecuperoPasswordProperties proprieta,
-                                   Environment environment, LinkInvitoService linkInvitoService) {
+                                   Environment environment, LinkInvitoService linkInvitoService,
+                                   PlatformTransactionManager transactionManager) {
+        this.transazione = new TransactionTemplate(transactionManager);
         this.userRepository = userRepository;
         this.recuperoPasswordRepository = recuperoPasswordRepository;
         this.passwordEncoder = passwordEncoder;
@@ -204,8 +211,11 @@ public class RecuperoPasswordService {
             link, VALIDITA_INVITO_GIORNI, tipo == TipoInvito.REIMPOSTAZIONE);
     }
 
-    /** Invita ogni utente {@link #invitabile} tra quelli indicati; gli altri sono saltati. */
-    @Transactional
+    /**
+     * Invita ogni utente {@link #invitabile} tra quelli indicati; gli altri sono saltati. Un invito per transazione: un
+     * errore non annulla i link delle email già partite, e un'email non partita non lascia un link nuovo.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EsitoInviti invitaTutti(Collection<Long> userIds, String username) {
         int invitati = 0;
         int saltati = 0;
@@ -215,7 +225,7 @@ public class RecuperoPasswordService {
                 continue;
             }
             try {
-                invita(id, username);
+                transazione.executeWithoutResult(stato -> invita(id, username));
                 invitati++;
             } catch (IllegalStateException ex) {
                 // Email non partita: gli altri inviti proseguono

@@ -30,9 +30,13 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -89,12 +93,19 @@ public class EmailService {
     private final MailProperties mail;
     private final LetteraIncaricoService letteraIncaricoService;
     private final LinkInvitoService linkInvitoService;
+    /** Transazioni per gli invii multipli: una per invio ({@link #inviaConferme}). */
+    private final TransactionTemplate scrittura;
+    private final TransactionTemplate lettura;
 
     public EmailService(PagamentoService pagamentoService, DocumentiService documentiService,
                         IscrizioneRepository iscrizioneRepository, PagamentoRepository pagamentoRepository,
                         InvioEmailRepository invioEmailRepository, UserRepository userRepository,
                         ObjectProvider<JavaMailSender> mailSender, MailProperties mail,
-                        LetteraIncaricoService letteraIncaricoService, LinkInvitoService linkInvitoService) {
+                        LetteraIncaricoService letteraIncaricoService, LinkInvitoService linkInvitoService,
+                        PlatformTransactionManager transactionManager) {
+        this.scrittura = new TransactionTemplate(transactionManager);
+        this.lettura = new TransactionTemplate(transactionManager);
+        this.lettura.setReadOnly(true);
         this.letteraIncaricoService = letteraIncaricoService;
         this.linkInvitoService = linkInvitoService;
         this.pagamentoService = pagamentoService;
@@ -498,33 +509,45 @@ public class EmailService {
      * Invia la conferma di iscrizione a tutti i partecipanti del corso che hanno un destinatario e i dati per i
      * documenti (la data di nascita); gli altri sono solo contati.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Riepilogo inviaConferme(Long corsoId, String username) {
-        verificaPermesso(username);
-        if (iscrizioneRepository.findByCorsoIdWithAllievo(corsoId).stream().anyMatch(i -> !i.getCorso().isPubblicato())) {
-            throw new IllegalStateException("Il corso non è pubblicato: le famiglie non lo vedono ancora");
-        }
+        // Prima chi riceve e chi no, poi un invio per transazione: un errore a metà non annulla la registrazione (e i
+        // link d'invito) delle email già partite
+        DaInviare daInviare = lettura.execute(stato -> {
+            verificaPermesso(username);
+            List<Iscrizione> iscrizioni = iscrizioneRepository.findByCorsoIdWithAllievo(corsoId);
+            if (iscrizioni.stream().anyMatch(i -> !i.getCorso().isPubblicato())) {
+                throw new IllegalStateException("Il corso non è pubblicato: le famiglie non lo vedono ancora");
+            }
+            List<Long> allievi = new ArrayList<>();
+            int senzaEmail = 0;
+            int datiMancanti = 0;
+            for (Iscrizione iscrizione : iscrizioni) {
+                if (!iscrizione.getAllievo().isDatiPer(TipoDocumento.CONFERMA_ISCRIZIONE)) {
+                    datiMancanti++;
+                } else if (destinatarioDi(iscrizione.getAllievo()).isEmpty()) {
+                    senzaEmail++;
+                } else {
+                    allievi.add(iscrizione.getAllievo().getId());
+                }
+            }
+            return new DaInviare(allievi, senzaEmail, datiMancanti);
+        });
         int inviate = 0;
         int simulate = 0;
         int errori = 0;
-        int senzaEmail = 0;
-        int datiMancanti = 0;
-        for (Iscrizione iscrizione : iscrizioneRepository.findByCorsoIdWithAllievo(corsoId)) {
-            if (!iscrizione.getAllievo().isDatiPer(TipoDocumento.CONFERMA_ISCRIZIONE)) {
-                datiMancanti++;
-                continue;
-            }
-            if (destinatarioDi(iscrizione.getAllievo()).isEmpty()) {
-                senzaEmail++;
-                continue;
-            }
-            switch (invia(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, iscrizione.getAllievo().getId(), username).getEsito()) {
+        for (Long allievoId : daInviare.allievi()) {
+            InvioEmail invio = scrittura.execute(stato -> invia(TipoDocumento.CONFERMA_ISCRIZIONE, corsoId, allievoId, username));
+            switch (invio.getEsito()) {
                 case INVIATA -> inviate++;
                 case SIMULATA -> simulate++;
                 case ERRORE -> errori++;
             }
         }
-        return new Riepilogo(inviate, simulate, errori, senzaEmail, datiMancanti);
+        return new Riepilogo(inviate, simulate, errori, daInviare.senzaEmail(), daInviare.datiMancanti());
+    }
+
+    private record DaInviare(List<Long> allievi, int senzaEmail, int datiMancanti) {
     }
 
     /** Invii di un'iscrizione, dal più recente. */
