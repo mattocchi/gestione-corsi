@@ -6,6 +6,9 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import it.attocchi.views.LoginView;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -77,11 +80,31 @@ public class SecurityConfig {
     /**
      * Login con username o email ({@link UserDetailsServiceImpl}): lo stato dell'account si controlla solo dopo la
      * password, così il motivo (es. sospeso per inattività, {@link LockedException}) non rivela a chi non conosce la
-     * password quali account esistono; con la password sbagliata resta "credenziali errate".
+     * password quali account esistono; con la password sbagliata resta "credenziali errate". Dopo
+     * {@link TentativiAccesso#MASSIMO} password sbagliate per lo stesso nome l'accesso è bloccato per
+     * {@link TentativiAccesso#BLOCCO} ({@link TroppiTentativiException}), anche con la password giusta.
      */
     @Bean
-    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder,
+                                                            TentativiAccesso tentativi) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService) {
+            @Override
+            public Authentication authenticate(Authentication richiesta) throws AuthenticationException {
+                String nome = richiesta.getName();
+                if (tentativi.bloccato(nome)) {
+                    log.warn("Accesso bloccato per troppi tentativi: {}", nome);
+                    throw new TroppiTentativiException("Troppi tentativi di accesso per " + nome);
+                }
+                try {
+                    Authentication riuscita = super.authenticate(richiesta);
+                    tentativi.riuscito(nome);
+                    return riuscita;
+                } catch (BadCredentialsException ex) {
+                    tentativi.fallito(nome);
+                    throw ex;
+                }
+            }
+        };
         provider.setPasswordEncoder(passwordEncoder);
         AccountStatusUserDetailsChecker stato = new AccountStatusUserDetailsChecker();
         provider.setPreAuthenticationChecks(utente -> { });

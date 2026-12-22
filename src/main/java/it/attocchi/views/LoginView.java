@@ -2,6 +2,8 @@ package it.attocchi.views;
 
 import it.attocchi.service.UserService;
 import org.springframework.security.web.WebAttributes;
+import it.attocchi.security.TentativiAccesso;
+import it.attocchi.security.TroppiTentativiException;
 import org.springframework.security.authentication.LockedException;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.login.LoginForm;
@@ -90,13 +92,25 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         return i18n;
     }
 
+    /** Messaggio per il nome bloccato da troppe password sbagliate ({@link TentativiAccesso}). */
+    static LoginI18n troppiTentativi() {
+        LoginI18n i18n = italiano();
+        i18n.getErrorMessage().setTitle("Troppi tentativi");
+        i18n.getErrorMessage().setMessage("La password è stata sbagliata troppe volte: per sicurezza l'accesso è sospeso per "
+            + TentativiAccesso.BLOCCO.toMinutes() + " minuti. Riprova più tardi, oppure usa «Password dimenticata?».");
+        return i18n;
+    }
+
     @Override
     public void beforeEnter(BeforeEnterEvent beforeEnterEvent) {
         if (beforeEnterEvent.getLocation()
             .getQueryParameters()
             .getParameters()
             .containsKey("error")) {
-            if (ultimoErrore() instanceof LockedException) {
+            Object errore = ultimoErrore();
+            if (errore instanceof TroppiTentativiException) {
+                login.setI18n(troppiTentativi());
+            } else if (errore instanceof LockedException) {
                 login.setI18n(sospeso());
             }
             login.setError(true);

@@ -31,10 +31,16 @@ class LoginTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private TentativiAccesso tentativi;
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     private String emailOriginaleAllievo;
 
     @AfterEach
     void ripristina() {
+        tentativi.azzera();
         if (emailOriginaleAllievo != null) {
             User allievo = allievo();
             allievo.setEmail(emailOriginaleAllievo);
@@ -97,6 +103,36 @@ class LoginTest {
             insegnante.setEnabled(true);
             insegnante.setSospesoPerInattivita(false);
             userRepository.save(insegnante);
+        }
+    }
+
+    @Test
+    void troppiTentativi_bloccatoAncheConLaPasswordGiusta_perUnQuartoDOra() throws Exception {
+        User user = new User("tentativi.prova", passwordEncoder.encode("giusta123"), "Tentativi", "Prova", null);
+        user.getRoles().add("GENITORE");
+        User salvato = userRepository.save(user);
+        try {
+            // Un accesso riuscito azzera il conteggio
+            for (int i = 1; i < TentativiAccesso.MASSIMO; i++) {
+                assertThrows(BadCredentialsException.class, () -> accedi("tentativi.prova", "sbagliata"));
+            }
+            assertEquals("tentativi.prova", accedi("tentativi.prova", "giusta123").getName());
+
+            for (int i = 0; i < TentativiAccesso.MASSIMO; i++) {
+                assertThrows(BadCredentialsException.class, () -> accedi("tentativi.prova", "sbagliata"));
+            }
+            // Bloccato anche con la password giusta, con lo stesso nome scritto in un altro modo
+            assertThrows(TroppiTentativiException.class, () -> accedi("tentativi.prova", "giusta123"));
+            assertThrows(TroppiTentativiException.class, () -> accedi(" Tentativi.Prova ", "giusta123"));
+            // Gli altri no
+            assertEquals("insegnante1", accedi("insegnante1", "insegnante1").getName());
+
+            // Passato il blocco si rientra
+            tentativi.orologio(java.time.Clock.offset(java.time.Clock.systemUTC(),
+                TentativiAccesso.BLOCCO.plusMinutes(1)));
+            assertEquals("tentativi.prova", accedi("tentativi.prova", "giusta123").getName());
+        } finally {
+            userRepository.deleteById(salvato.getId());
         }
     }
 

@@ -44,7 +44,7 @@ stesse regole di Utenti; limitare i tentativi di login e le richieste di recuper
 | 1 | `service/Permessi` (ruoli dell'utente, admin, staff) e varianti con lo username delle eliminazioni riservate, usate dalle viste; `salvaUtente` solo admin | `Permessi`, servizi elencati, viste admin, test | test: segreteria e insegnante rifiutati, admin sì; `./mvnw test` | [x] |
 | 2 | Eliminare un allievo come in Utenti (`SchedeRuoliService.eliminaAllievo`) | `SchedeRuoliService`, `AllieviView`, test | test: con iscrizioni rifiutato; senza altre schede utente eliminato; con altre schede solo ruolo tolto | [x] Aggiunta la finestra di conferma in Allievi (prima eliminava al clic). |
 | 3 | Chiusura delle sessioni dopo disattivazione, sospensione, eliminazione, ruolo tolto | `SessioniUtenti`, `UserService`, `SchedeRuoliService`, `GenitoreService`, `InsegnanteService`, `MusicistaService`, test | test sul registro delle sessioni; `./mvnw test` | [x] Evento `AccessoRevocato` dai servizi, `SessioniUtenti` chiude dopo il commit. |
-| 4 | Blocco del login dopo 5 tentativi sbagliati per 15 minuti, messaggio in `LoginView` | `security/TentativiAccesso`, `SecurityConfig`, `LoginView`, test | test MockMvc sul filtro di login (come `LoginTest`) | [ ] |
+| 4 | Blocco del login dopo 5 tentativi sbagliati per 15 minuti, messaggio in `LoginView` | `security/TentativiAccesso`, `SecurityConfig`, `LoginView`, test | test MockMvc sul filtro di login (come `LoginTest`) | [x] Test sull'`AuthenticationManager` del form, come gli altri di `LoginTest`. |
 | 5 | Recupero password: al massimo 3 email per account all'ora | `RecuperoPasswordService`, test | test | [ ] |
 | 6 | CLAUDE.md e registro del piano | `CLAUDE.md`, questo file | — | [ ] |
 
