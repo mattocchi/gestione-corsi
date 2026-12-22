@@ -84,7 +84,7 @@ class DocumentiServiceTest {
             // Né la ricevuta né la conferma nominano gli insegnanti
             assertFalse(testo.contains(iscrizione.getCorso().getNomiInsegnanti()), testo);
         } finally {
-            pagamentoService.findPagamenti(corsoId, allievoId).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(corsoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -452,7 +452,7 @@ class DocumentiServiceTest {
             assertThrows(IllegalArgumentException.class, () -> documentiService.riepilogoFamigliaPer(genitoreId, "2024/2025", "insegnante1"));
             assertThrows(IllegalArgumentException.class, () -> documentiService.riepilogoFamigliaPer(-1L, "2024/2025", "admin"));
         } finally {
-            pagamentoService.findPagamenti(corsoId, allievoId).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(corsoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -512,7 +512,7 @@ class DocumentiServiceTest {
             assertThrows(IllegalArgumentException.class, () -> documentiService.attestazionePer(allievoId, 2025, "insegnante1"));
         } finally {
             pubblicazioneDocumentiService.pubblicaAttestazioni(2025, false, LocalDate.now(), "admin");
-            pagamentoService.findPagamenti(corsoId, allievoId).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(corsoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -545,7 +545,7 @@ class DocumentiServiceTest {
             genitore.setCodiceFiscale(codiceFiscale);
             genitoreService.save(genitore);
             pubblicazioneDocumentiService.pubblicaAttestazioni(2025, false, LocalDate.now(), "admin");
-            pagamentoService.findPagamenti(corsoId, allievoId).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(corsoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -593,7 +593,7 @@ class DocumentiServiceTest {
         } finally {
             corsoService.assegnaGruppo(corsoId, allievoId, null);
             corsoService.impostaOrario(corsoId, allievoId, null);
-            corsoService.eliminaGruppo(gruppo.getId());
+            corsoService.eliminaGruppo(gruppo.getId(), "admin");
         }
     }
 

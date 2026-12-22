@@ -559,7 +559,7 @@ class BandaViewTest extends SpringBrowserlessTest {
                     musicistaRepository.delete(m);
                     userRepository.deleteById(m.getUser().getId());
                 });
-            sezioneService.elimina(oboi.getId());
+            sezioneService.elimina(oboi.getId(), "admin");
         }
     }
 
@@ -609,10 +609,10 @@ class BandaViewTest extends SpringBrowserlessTest {
             test(find(Button.class).from(dialog).withAriaLabel("Apri la scheda Ottavio Doppioprova").single()).click();
             assertEquals("Ottavio Doppioprova", find(MusicistaView.class).single().getPageTitle());
         } finally {
-            musicistaRepository.findByUserId(userId).ifPresent(m -> musicistaService.elimina(m.getId()));
+            musicistaRepository.findByUserId(userId).ifPresent(m -> musicistaService.elimina(m.getId(), "admin"));
             allievoService.delete(allievoService.findById(allievo.getId()));
             userRepository.deleteById(userId);
-            sezioneService.elimina(oboi.getId());
+            sezioneService.elimina(oboi.getId(), "admin");
         }
     }
 

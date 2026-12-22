@@ -118,15 +118,14 @@ public class AnnoScolasticoService {
         annoScolasticoRepository.findById(id).orElseThrow().setAttivo(attivo);
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina l'anno scolastico solo l'admin. */
+    /** Elimina l'anno scolastico solo l'admin. */
     @Transactional
     public void elimina(Long id, String username) {
         permessi.verificaAdmin(username);
         elimina(id);
     }
 
-    @Transactional
-    public void elimina(Long id) {
+    private void elimina(Long id) {
         AnnoScolastico anno = annoScolasticoRepository.findById(id).orElseThrow();
         if (corsoRepository.existsByAnnoScolastico(anno.getNome())) {
             throw new IllegalStateException("L'anno scolastico " + anno.getNome() + " è usato da almeno un corso");

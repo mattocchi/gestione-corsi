@@ -96,15 +96,14 @@ public class FestivitaService {
         festivitaRepository.findById(id).orElseThrow().setAttivo(attiva);
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina la festività solo l'admin. */
+    /** Elimina la festività solo l'admin. */
     @Transactional
     public void elimina(Long id, String username) {
         permessi.verificaAdmin(username);
         elimina(id);
     }
 
-    @Transactional
-    public void elimina(Long id) {
+    private void elimina(Long id) {
         festivitaRepository.deleteById(id);
     }
 

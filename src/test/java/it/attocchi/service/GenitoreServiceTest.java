@@ -34,7 +34,7 @@ class GenitoreServiceTest {
             assertTrue(nuovo.getUser().getRoles().contains("GENITORE"));
             assertEquals(1, genitoreService.omonimi("ANNA", " verdi").size());
         } finally {
-            genitoreService.elimina(nuovo.getId());
+            genitoreService.elimina(nuovo.getId(), "admin");
             userService.delete(userService.findByUsername("anna.verdi"));
         }
         assertThrows(IllegalArgumentException.class, () -> genitoreService.creaRapido(" ", "Verdi", null, null));

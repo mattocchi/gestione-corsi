@@ -141,15 +141,14 @@ public class SezioneService {
         trova(id).setAttiva(attiva);
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina la sezione solo l'admin. */
+    /** Elimina la sezione solo l'admin. */
     @Transactional
     public void elimina(Long id, String username) {
         permessi.verificaAdmin(username);
         elimina(id);
     }
 
-    @Transactional
-    public void elimina(Long id) {
+    private void elimina(Long id) {
         Sezione sezione = trova(id);
         if (usata(id)) {
             throw new IllegalStateException("La sezione " + sezione.getNome() + " è assegnata a dei musicisti: disattivala");

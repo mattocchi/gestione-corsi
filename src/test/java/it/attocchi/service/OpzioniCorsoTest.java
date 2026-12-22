@@ -104,7 +104,7 @@ class OpzioniCorsoTest {
         } finally {
             if (copia != null) {
                 // Il corso si elimina con le sue opzioni
-                corsoService.delete(corsoService.findById(copia.getId()));
+                corsoService.delete(corsoService.findById(copia.getId()), "admin");
             }
             corsoService.impostaOpzione(canto.getId(), canto3, kit.getId(), false);
             eliminaOpzioni(canto);
@@ -167,7 +167,7 @@ class OpzioniCorsoTest {
             assertTrue(pagamentoService.situazione(canto.getId(), canto3).opzioni().isEmpty());
         } finally {
             if (copia != null) {
-                corsoService.delete(corsoService.findById(copia.getId()));
+                corsoService.delete(corsoService.findById(copia.getId()), "admin");
             }
             corsoService.impostaVariante(canto.getId(), canto3, null);
             pagamentoService.impostaTipoQuota(canto.getId(), canto3, TipoQuota.PIENA);

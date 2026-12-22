@@ -144,8 +144,8 @@ class BilancioServiceTest {
             assertEquals(0, new BigDecimal("16.67").compareTo(bilancioService.propostaRimborso(insegnante.getId(), mese)));
             assertEquals(0, bilancioService.propostaRimborso(insegnante.getId(), mese.plusMonths(6)).signum());
         } finally {
-            rimborsoService.elimina(rimborso.getId());
-            pagamentoService.findPagamenti(cantoId, allievoId).forEach(pagamentoService::elimina);
+            rimborsoService.elimina(rimborso.getId(), "admin");
+            pagamentoService.findPagamenti(cantoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
             lezioneService.ripristina(saltata.getId(), "insegnante1");
             Lezione daRiaprire = lezioneService.findById(completata.getId());
             daRiaprire.setCompletata(false);
@@ -180,7 +180,7 @@ class BilancioServiceTest {
             assertEquals(0, new BigDecimal("50.00").compareTo(
                 bilancioService.propostaRimborso(insegnante.getId(), YearMonth.from(prima.getData()))));
         } finally {
-            corsoService.delete(corsoService.findById(pulizia.getId()));
+            corsoService.delete(corsoService.findById(pulizia.getId()), "admin");
         }
     }
 

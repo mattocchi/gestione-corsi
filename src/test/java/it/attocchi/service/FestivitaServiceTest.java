@@ -68,7 +68,7 @@ class FestivitaServiceTest {
             festivitaService.impostaAttiva(salvata.getId(), false);
             assertFalse(festivitaService.calendario().festivo(LocalDate.of(2026, 11, 2)));
         } finally {
-            festivitaService.elimina(salvata.getId());
+            festivitaService.elimina(salvata.getId(), "admin");
         }
     }
 }

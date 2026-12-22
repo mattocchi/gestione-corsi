@@ -104,7 +104,7 @@ class EmailServiceTest {
         try {
             assertEquals(Esito.SIMULATA, emailService.invia(TipoDocumento.RICEVUTA, canto.getId(), allievo.getId(), "admin").getEsito());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 

@@ -85,7 +85,7 @@ public class InsegnanteService {
         return null;
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda insegnante solo l'admin. */
+    /** Elimina la scheda insegnante solo l'admin. */
     @Transactional
     public void elimina(Long insegnanteId, String username) {
         permessi.verificaAdmin(username);
@@ -96,8 +96,7 @@ public class InsegnanteService {
      * Elimina la scheda dell'insegnante ma non il suo utente, a cui si toglie il ruolo INSEGNANTE; non si può se ha
      * corsi, lezioni o rimborsi ({@link IllegalStateException}).
      */
-    @Transactional
-    public void elimina(Long insegnanteId) {
+    private void elimina(Long insegnanteId) {
         Insegnante insegnante = insegnanteRepository.findById(insegnanteId)
             .orElseThrow(() -> new IllegalArgumentException("Insegnante non trovato: " + insegnanteId));
         String motivo = motivoPerNonEliminare(insegnanteId);

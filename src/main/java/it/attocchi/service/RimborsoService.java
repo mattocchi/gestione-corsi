@@ -63,15 +63,14 @@ public class RimborsoService {
         return rimborsoRepository.save(rimborso);
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina il rimborso solo l'admin. */
+    /** Elimina il rimborso solo l'admin. */
     @Transactional
     public void elimina(Long rimborsoId, String username) {
         permessi.verificaAdmin(username);
         elimina(rimborsoId);
     }
 
-    @Transactional
-    public void elimina(Long rimborsoId) {
+    private void elimina(Long rimborsoId) {
         rimborsoRepository.deleteById(rimborsoId);
     }
 }

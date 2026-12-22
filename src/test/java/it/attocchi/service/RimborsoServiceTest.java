@@ -50,7 +50,7 @@ class RimborsoServiceTest {
             assertEquals(0, new BigDecimal("100").compareTo(rimborsoService.totale(insegnante.getId(), "2025/2026")));
         } finally {
             for (Rimborso r : List.of(agosto, settembre, ottobre)) {
-                rimborsoService.elimina(r.getId());
+                rimborsoService.elimina(r.getId(), "admin");
             }
         }
         assertEquals(0, rimborsoService.totale(insegnante.getId(), "2026/2027").signum());

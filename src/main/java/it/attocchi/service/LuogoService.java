@@ -108,15 +108,14 @@ public class LuogoService {
         luogoRepository.findById(id).orElseThrow().setAttivo(attivo);
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina il luogo solo l'admin. */
+    /** Elimina il luogo solo l'admin. */
     @Transactional
     public void elimina(Long id, String username) {
         permessi.verificaAdmin(username);
         elimina(id);
     }
 
-    @Transactional
-    public void elimina(Long id) {
+    private void elimina(Long id) {
         Luogo luogo = luogoRepository.findById(id).orElseThrow();
         if (usati().contains(id)) {
             throw new IllegalStateException("Il luogo " + luogo.getNome() + " è usato da corsi o lezioni: disattivalo");

@@ -498,7 +498,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                     "Margine previsto: " + Formati.euro(quoteConCosto.subtract(costoTotale)) + " (1 corso senza tariffa escluso)"),
                 indicatori().subList(saldati + 5, saldati + 7));
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -535,7 +535,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 
@@ -556,7 +556,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(1, gruppi.size());
             assertEquals("Avanzati – mar 18:00", gruppi.getCellText(0, 1));
         } finally {
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 
@@ -582,7 +582,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 
@@ -693,7 +693,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             Corso attivo = corsoService.findById(chitarra.getId());
             attivo.setAttivo(true);
             corsoService.save(attivo);
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -785,7 +785,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             Long corsoId = corsoService.findAll().getFirst().getId();
             Long allievoId = corsoService.findPartecipanti(corsoId).getFirst().getAllievo().getId();
-            pagamentoService.findPagamenti(corsoId, allievoId).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(corsoId, allievoId).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -963,7 +963,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("Corso di Chitarra · " + copia.getAnnoScolastico(),
                 find(com.vaadin.flow.component.html.H2.class).single().getText());
         } finally {
-            corsoService.delete(corsoService.findById(copia.getId()));
+            corsoService.delete(corsoService.findById(copia.getId()), "admin");
         }
     }
 
@@ -1037,7 +1037,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(pulsante(grid.getCellComponent(riga(grid, "Pulizia"), AZIONI_CORSO), "Modifica")).click();
             assertTrue(find(ComboBox.class).all().stream().anyMatch(c -> "Incaricato".equals(c.getLabel())));
         } finally {
-            corsoService.delete(corsoService.findById(pulizia.getId()));
+            corsoService.delete(corsoService.findById(pulizia.getId()), "admin");
         }
     }
 
@@ -1177,7 +1177,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 
@@ -1201,7 +1201,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 
@@ -1379,7 +1379,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(CorsiView.class).exists());
         } finally {
             if (corsoService.findById(id) != null) {
-                corsoService.delete(corsoService.findById(id));
+                corsoService.delete(corsoService.findById(id), "admin");
             }
         }
     }
@@ -1490,7 +1490,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("Marco Rossi", nuovo.getInsegnante().getNomeCompleto());
             assertEquals(LocalDate.of(2026, 11, 2), nuovo.getDataInizio());
         } finally {
-            corsoService.delete(nuovo);
+            corsoService.delete(nuovo, "admin");
         }
     }
 
@@ -1569,7 +1569,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             var aggiornati = test((Grid<Corso>) find(Grid.class).single());
             assertEquals(Formati.data(LocalDate.of(2027, 1, 11)), aggiornati.getCellText(riga(aggiornati, "Corso di Tromba"), 3));
         } finally {
-            corsoService.delete(nuovo);
+            corsoService.delete(nuovo, "admin");
         }
     }
 
@@ -1770,7 +1770,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 allievoService.delete(nuovo);
                 userService.delete(nuovo.getUser());
             }
-            genitoreService.elimina(genitore.getId());
+            genitoreService.elimina(genitore.getId(), "admin");
             userService.delete(genitore.getUser());
         }
     }
@@ -1880,7 +1880,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(annoScolastico.isEmpty());
             assertFalse(test(annoScolastico).getSuggestions().contains("2045/2046"));
         } finally {
-            annoScolasticoService.elimina(anno.getId());
+            annoScolasticoService.elimina(anno.getId(), "admin");
         }
     }
 
@@ -2374,7 +2374,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(find(Button.class).withText("Elimina").single()).click();
             assertEquals(0, rate.size());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -2438,7 +2438,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(0, new BigDecimal("200").compareTo(aggiornate.getRow(rigaDi(aggiornate, allievo)).situazione().residuo()));
             assertEquals(allievo, tornati.getSelectedItems().iterator().next().allievo());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
             pagamentoService.impostaQuota(canto.getId(), allievo.getId(), null, null);
         }
     }
@@ -2479,7 +2479,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(ComboBox.class).all().stream().noneMatch(c -> c.getAriaLabel().filter("Filtra per genitore"::equals).isPresent()
                 && c.isVisible()));
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
             riattiva(canto);
         }
     }
@@ -2534,7 +2534,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             stato.setValue(CorsiView.FiltroStato.NON_ATTIVI);
             assertEquals(0, grid.size());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -2631,7 +2631,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("15/12/2050 · 28/02/2051", anni.getCellText(0, 3));
             assertEquals(ScadenzePagamento.Origine.ANNO, annoScolasticoService.scadenzeAnno("2050/2051").origine());
         } finally {
-            annoScolasticoService.elimina(nuovo.getId());
+            annoScolasticoService.elimina(nuovo.getId(), "admin");
         }
     }
 
@@ -2685,7 +2685,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(lezioneService.findByCorso(canto.getId()).stream().noneMatch(l -> l.getData().equals(giorno)));
             assertEquals(30, lezioneService.findByCorso(canto.getId()).size());
         } finally {
-            festivitaService.elimina(nuova.getId());
+            festivitaService.elimina(nuova.getId(), "admin");
             corsoService.aggiornaLezioni(canto.getId());
         }
     }
@@ -2731,7 +2731,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             test(pulsante(festivita.getCellComponent(riga, 4), "Disattiva")).click();
             assertFalse(festivitaService.calendario().festivo(ponte));
         } finally {
-            festivitaService.elimina(nuova.getId());
+            festivitaService.elimina(nuova.getId(), "admin");
         }
     }
 
@@ -2835,8 +2835,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(1, test((Grid<Presenza>) find(Grid.class).from(registro()).single()).size());
         } finally {
             lezioneService.eliminaAggiunta(sabato.getId(), "insegnante2");
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
             assegnati.forEach(a -> corsoService.impostaOrario(chitarra.getId(), a.getId(), null));
         }
     }
@@ -2864,8 +2864,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(Span.class).from(dettaglio).withText(Formati.data(sabato.getData()) + ", 10:00").exists());
         } finally {
             lezioneService.eliminaAggiunta(sabato.getId(), "insegnante2");
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
         }
     }
 
@@ -3014,7 +3014,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(nome.isInvalid());
             assertEquals(quanti + 1, luogoService.elenco().size());
         } finally {
-            luogoService.elimina(nuovo.getId());
+            luogoService.elimina(nuovo.getId(), "admin");
         }
     }
 
@@ -3082,7 +3082,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals(insegnante.getId(), ((Grid<BilancioService.RigaRimborsi>) find(Grid.class).single())
                 .getSelectedItems().iterator().next().insegnante().getId());
         } finally {
-            rimborsoService.rimborsi(insegnante.getId(), "2024/2025").forEach(r -> rimborsoService.elimina(r.getId()));
+            rimborsoService.rimborsi(insegnante.getId(), "2024/2025").forEach(r -> rimborsoService.elimina(r.getId(), "admin"));
         }
     }
 
@@ -3177,8 +3177,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(Span.class).withText("Totale ricevuto: 120,00 €").exists());
             assertFalse(find(Button.class).all().stream().anyMatch(b -> b.getText().contains("rimborso")));
         } finally {
-            rimborsoService.elimina(mio.getId());
-            rimborsoService.elimina(suo.getId());
+            rimborsoService.elimina(mio.getId(), "admin");
+            rimborsoService.elimina(suo.getId(), "admin");
         }
     }
 
@@ -3277,7 +3277,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 "Non ancora pubblica per le famiglie: attestazioni del 2025 non pubblicate")));
             assertTrue(find(Button.class).withText("Invia attestazione").single().isEnabled());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -3845,7 +3845,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
     void admin_eliminaLaSchedaInsegnanteSoloSenzaCollegamenti() {
         Insegnante insegnante1 = insegnanteService.findByUsername("insegnante1").orElseThrow();
         assertNotNull(insegnanteService.motivoPerNonEliminare(insegnante1.getId()));
-        assertThrows(IllegalStateException.class, () -> insegnanteService.elimina(insegnante1.getId()));
+        assertThrows(IllegalStateException.class, () -> insegnanteService.elimina(insegnante1.getId(), "admin"));
 
         User user = new User();
         user.setUsername("ex.insegnante");
@@ -4838,7 +4838,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
                 corsoService.assegnaGruppo(chitarra.getId(), a.getId(), null);
                 corsoService.impostaOrario(chitarra.getId(), a.getId(), null);
             });
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
             corsoService.generaLezioni(chitarra);
         }
     }
@@ -5103,7 +5103,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             List<String> testi = find(Span.class).from(find(Dialog.class).single()).all().stream().map(Span::getText).toList();
             assertTrue(testi.contains("Piccoli – sab 10:00"), testi.toString());
         } finally {
-            corsoService.eliminaGruppo(piccoli.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
         }
     }
@@ -5154,8 +5154,8 @@ class ViewAccessTest extends SpringBrowserlessTest {
             navigate("presenze/" + martedi.getId(), RegistroLezioneView.class);
             assertEquals(1, find(Tabs.class).from(registro()).all().size());
         } finally {
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
             assegnati.forEach(a -> corsoService.impostaOrario(chitarra.getId(), a.getId(), null));
         }
     }
@@ -5421,7 +5421,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertEquals("Avanzati – gio 19:00", righe.getCellText(riga, 1));
         } finally {
             corsoService.assegnaGruppo(canto.getId(), allievo.getId(), null);
-            corsoService.eliminaGruppo(gruppo.getId());
+            corsoService.eliminaGruppo(gruppo.getId(), "admin");
         }
     }
 
@@ -5460,7 +5460,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(Badge.class).from(grid.getCellComponent(riga, 0)).all().stream()
                 .anyMatch(b -> "Servizio".equals(b.getText())));
         } finally {
-            corsoService.delete(corsoService.findById(pulizia.getId()));
+            corsoService.delete(corsoService.findById(pulizia.getId()), "admin");
         }
     }
 
@@ -5685,7 +5685,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             assertTrue(find(Span.class).all().stream().anyMatch(span -> span.isVisible()
                 && span.getText().startsWith("È una festività (Chiusura di prova)")));
         } finally {
-            festivitaService.elimina(chiusura.getId());
+            festivitaService.elimina(chiusura.getId(), "admin");
         }
     }
 
@@ -6047,7 +6047,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             // Sola lettura: nessun pulsante di modifica
             assertFalse(find(Button.class).from(dialog).withText("Aggiungi pagamento").exists());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
             Corso corso = corsoService.findById(canto.getId());
             corso.setPrezzoPreiscrizione(null);
             corsoService.save(corso);
@@ -6185,7 +6185,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
             // Ricevuta di un allievo che non è suo figlio: come se non esistesse
             assertThrows(IllegalArgumentException.class, () -> documentiService.ricevutaPer(canto.getId(), altro.getId(), "genitore3"));
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), figlio.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), figlio.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -6265,7 +6265,7 @@ class ViewAccessTest extends SpringBrowserlessTest {
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.eliminaGruppo(gruppo.getId());
+            corsoService.eliminaGruppo(gruppo.getId(), "admin");
         }
     }
 

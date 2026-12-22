@@ -65,7 +65,7 @@ class PagamentoServiceTest {
             negativo.setImporto(new BigDecimal("-1"));
             assertThrows(IllegalArgumentException.class, () -> pagamentoService.salva(canto.getId(), allievo, negativo));
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo).forEach(p -> pagamentoService.elimina(p, "admin"));
             pagamentoService.impostaQuota(canto.getId(), allievo, null, null);
         }
     }
@@ -131,11 +131,11 @@ class PagamentoServiceTest {
         pagamentoService.salva(canto.getId(), allievo.getId(), rata);
         try {
             assertThrows(IllegalStateException.class, () -> corsoService.rimuoviIscrizione(canto.getId(), allievo.getId()));
-            assertThrows(IllegalStateException.class, () -> corsoService.delete(canto));
+            assertThrows(IllegalStateException.class, () -> corsoService.delete(canto, "admin"));
             assertThrows(IllegalStateException.class, () -> allievoService.delete(allievo));
             assertEquals(7, corsoService.findPartecipanti(canto.getId()).size());
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -163,7 +163,7 @@ class PagamentoServiceTest {
             assertEquals(java.util.List.of("Allievo Canto5", "Allievo Canto4", "Allievo Canto3", "Allievo Canto2",
                 "Allievo Canto1", "Allievo Canto6", "Allievo Canto7"), nomi);
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 }

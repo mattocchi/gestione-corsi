@@ -101,13 +101,13 @@ class AdesioneServiceTest {
     void pulisci() {
         eventoService.elimina(evento.getId(), "admin");
         for (Musicista m : List.of(carlo, sara, inattivo)) {
-            musicistaService.elimina(m.getId());
+            musicistaService.elimina(m.getId(), "admin");
         }
         clarinetti.setStaff(new HashSet<>());
         sezioneService.salva(clarinetti);
         utenti.forEach(userRepository::deleteById);
-        sezioneService.elimina(clarinetti.getId());
-        sezioneService.elimina(sax.getId());
+        sezioneService.elimina(clarinetti.getId(), "admin");
+        sezioneService.elimina(sax.getId(), "admin");
     }
 
     private Map<Long, Risposta> risposte(Risposta prima, Risposta seconda) {

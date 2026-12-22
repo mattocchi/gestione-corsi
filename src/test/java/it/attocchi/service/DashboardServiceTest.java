@@ -143,8 +143,8 @@ class DashboardServiceTest {
             assertEquals(piccoli.getId(), figlio.gruppo().getId());
         } finally {
             lezioneService.delete(lezioneService.findById(lezione.getId()));
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
         }
     }
 }

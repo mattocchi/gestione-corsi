@@ -40,7 +40,7 @@ class SezioneServiceTest {
             assertFalse(sezioneService.attive().stream().anyMatch(s -> s.getId().equals(flauti.getId())));
             assertTrue(sezioneService.elenco().stream().anyMatch(s -> s.getId().equals(flauti.getId())));
         } finally {
-            sezioneService.elimina(flauti.getId());
+            sezioneService.elimina(flauti.getId(), "admin");
         }
     }
 
@@ -66,8 +66,8 @@ class SezioneServiceTest {
                 assertEquals(n + 1, elenco.get(n).getOrdine());
             }
         } finally {
-            sezioneService.elimina(prima.getId());
-            sezioneService.elimina(seconda.getId());
+            sezioneService.elimina(prima.getId(), "admin");
+            sezioneService.elimina(seconda.getId(), "admin");
         }
     }
 
@@ -112,7 +112,7 @@ class SezioneServiceTest {
             salvata.setStaffPrincipale(null);
             salvata.setStaff(new java.util.HashSet<>());
             sezioneService.salva(salvata);
-            sezioneService.elimina(salvata.getId());
+            sezioneService.elimina(salvata.getId(), "admin");
             userRepository.deleteById(capo.getId());
             userRepository.deleteById(aiuto.getId());
         }

@@ -95,7 +95,7 @@ class MusicistaServiceTest {
             assertEquals(it.attocchi.entity.MezzoPagamentoQuota.PAYPAL, riletto.tesseramento(2025).orElseThrow().getMezzo());
             assertEquals(null, riletto.tesseramento(2026).orElseThrow().getMezzo(), "mezzo solo con quota versata");
             assertTrue(sezioneService.usata(corni.getId()));
-            assertThrows(IllegalStateException.class, () -> sezioneService.elimina(corni.getId()));
+            assertThrows(IllegalStateException.class, () -> sezioneService.elimina(corni.getId(), "admin"));
 
             tuba = new Musicista();
             tuba.setSezionePrincipale(tube);
@@ -109,17 +109,17 @@ class MusicistaServiceTest {
             assertTrue(musicistaService.visibiliA(corno.getUser().getUsername()).isEmpty());
         } finally {
             if (corno != null) {
-                musicistaService.elimina(corno.getId());
+                musicistaService.elimina(corno.getId(), "admin");
                 userRepository.deleteById(corno.getUser().getId());
             }
             if (tuba != null) {
-                musicistaService.elimina(tuba.getId());
+                musicistaService.elimina(tuba.getId(), "admin");
                 userRepository.deleteById(tuba.getUser().getId());
             }
             corni.setStaff(new HashSet<>());
             sezioneService.salva(corni);
-            sezioneService.elimina(corni.getId());
-            sezioneService.elimina(tube.getId());
+            sezioneService.elimina(corni.getId(), "admin");
+            sezioneService.elimina(tube.getId(), "admin");
             userRepository.deleteById(staff.getId());
             userRepository.deleteById(maestro.getId());
         }
@@ -176,7 +176,7 @@ class MusicistaServiceTest {
             }
             userRepository.findAll().stream().filter(u -> "Registroprova".equals(u.getCognome()))
                 .forEach(u -> userRepository.deleteById(u.getId()));
-            sezioneService.elimina(corni.getId());
+            sezioneService.elimina(corni.getId(), "admin");
         }
     }
 }

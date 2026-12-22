@@ -146,7 +146,7 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         return musicista;
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda musicista solo l'admin. */
+    /** Elimina la scheda musicista solo l'admin. */
     @Transactional
     public void elimina(Long musicistaId, String username) {
         ruoli.verificaAdmin(username);
@@ -154,8 +154,7 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     }
 
     /** Elimina la scheda con le sue adesioni ma non l'utente, a cui si toglie il ruolo MUSICISTA. */
-    @Transactional
-    public void elimina(Long musicistaId) {
+    private void elimina(Long musicistaId) {
         Musicista musicista = trova(musicistaId);
         adesioneRepository.deleteByMusicistaId(musicistaId);
         linkAdesioneRepository.deleteByMusicistaId(musicistaId);

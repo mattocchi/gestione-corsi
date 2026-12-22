@@ -47,7 +47,7 @@ class AnnoScolasticoServiceTest {
             assertTrue(nuovo.isAttivo());
             assertTrue(annoScolasticoService.scelteCorso(null).contains("2040/2041"));
         } finally {
-            annoScolasticoService.elimina(nuovo.getId());
+            annoScolasticoService.elimina(nuovo.getId(), "admin");
         }
     }
 
@@ -61,7 +61,7 @@ class AnnoScolasticoServiceTest {
             assertTrue(scelte.contains("2041/2042"));
             assertEquals(scelte.stream().sorted().toList(), scelte);
         } finally {
-            annoScolasticoService.elimina(nuovo.getId());
+            annoScolasticoService.elimina(nuovo.getId(), "admin");
         }
     }
 
@@ -69,7 +69,7 @@ class AnnoScolasticoServiceTest {
     void elimina_bloccatoSeUsatoDaUnCorso() {
         AnnoScolastico usato = annoScolasticoService.elenco().stream()
             .filter(a -> a.getNome().equals("2024/2025")).findFirst().orElseThrow();
-        assertThrows(IllegalStateException.class, () -> annoScolasticoService.elimina(usato.getId()));
+        assertThrows(IllegalStateException.class, () -> annoScolasticoService.elimina(usato.getId(), "admin"));
     }
 
     @Test
@@ -85,7 +85,7 @@ class AnnoScolasticoServiceTest {
             // Per i corsi nuovi solo gli attivi
             assertFalse(annoScolasticoService.scelteCorso(null).contains("2019/2020"));
         } finally {
-            annoScolasticoService.elimina(vecchio.getId());
+            annoScolasticoService.elimina(vecchio.getId(), "admin");
         }
     }
 
@@ -113,7 +113,7 @@ class AnnoScolasticoServiceTest {
             annoScolasticoService.impostaScadenze(anno.getId(), null, null);
             assertEquals(ScadenzePagamento.Origine.STANDARD, annoScolasticoService.scadenzeAnno("2042/2043").origine());
         } finally {
-            annoScolasticoService.elimina(anno.getId());
+            annoScolasticoService.elimina(anno.getId(), "admin");
         }
     }
 
@@ -126,7 +126,7 @@ class AnnoScolasticoServiceTest {
             assertThrows(IllegalArgumentException.class,
                 () -> annoScolasticoService.impostaScadenze(anno.getId(), LocalDate.of(2043, 12, 1), LocalDate.of(2043, 12, 1)));
         } finally {
-            annoScolasticoService.elimina(anno.getId());
+            annoScolasticoService.elimina(anno.getId(), "admin");
         }
     }
 

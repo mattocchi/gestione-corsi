@@ -102,7 +102,7 @@ class ElencoDocumentiServiceTest {
             assertTrue(elencoDocumentiService.documentiDi("genitore3").stream()
                 .anyMatch(d -> d.tipo() == TipoDocumento.RICEVUTA && d.iscrizione().getAllievo().getId().equals(allievo.getId())));
         } finally {
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 
@@ -189,7 +189,7 @@ class ElencoDocumentiServiceTest {
         } finally {
             pubblicazioneDocumentiService.imposta(TipoDocumento.CONFERMA_ISCRIZIONE, true, "admin");
             pubblicazioneDocumentiService.pubblicaAttestazioni(2025, false, LocalDate.now(), "admin");
-            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(pagamentoService::elimina);
+            pagamentoService.findPagamenti(canto.getId(), allievo.getId()).forEach(p -> pagamentoService.elimina(p, "admin"));
         }
     }
 

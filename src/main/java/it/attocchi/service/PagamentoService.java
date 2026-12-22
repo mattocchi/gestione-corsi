@@ -770,15 +770,14 @@ public class PagamentoService {
         return pagamentoRepository.save(pagamento);
     }
 
-    /** Come {@link #elimina(Pagamento)}, dalle viste: elimina il pagamento admin e segreteria. */
+    /** Elimina il pagamento admin e segreteria. */
     @Transactional
     public void elimina(Pagamento pagamento, String username) {
         permessi.verificaStaff(username);
         elimina(pagamento);
     }
 
-    @Transactional
-    public void elimina(Pagamento pagamento) {
+    private void elimina(Pagamento pagamento) {
         pagamentoRepository.deleteById(pagamento.getId());
     }
 

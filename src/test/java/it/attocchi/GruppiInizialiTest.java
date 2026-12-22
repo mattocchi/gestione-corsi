@@ -73,7 +73,7 @@ class GruppiInizialiTest {
         } finally {
             jdbc.execute("DROP TABLE iscrizione_giorni");
             allievi.forEach(a -> corsoService.assegnaGruppo(chitarra.getId(), a.getId(), null));
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
         }
     }
 

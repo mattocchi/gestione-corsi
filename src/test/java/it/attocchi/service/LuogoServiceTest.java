@@ -33,13 +33,13 @@ class LuogoServiceTest {
             assertEquals(esterno, salvato.getLuogo());
             assertTrue(salvato.getLuoghiAbilitati().contains(esterno));
             assertTrue(luogoService.usati().contains(esterno.getId()));
-            assertThrows(IllegalStateException.class, () -> luogoService.elimina(esterno.getId()));
+            assertThrows(IllegalStateException.class, () -> luogoService.elimina(esterno.getId(), "admin"));
         } finally {
             Corso ripristino = corsoService.findById(canto.getId());
             ripristino.setLuogo(prima);
             ripristino.getLuoghiAbilitati().remove(esterno);
             corsoService.save(ripristino);
-            luogoService.elimina(esterno.getId());
+            luogoService.elimina(esterno.getId(), "admin");
         }
     }
 
@@ -59,7 +59,7 @@ class LuogoServiceTest {
             assertFalse(luogoService.attivi().stream().anyMatch(l -> l.getId().equals(sala.getId())));
             assertTrue(luogoService.elenco().stream().anyMatch(l -> l.getId().equals(sala.getId())));
         } finally {
-            luogoService.elimina(sala.getId());
+            luogoService.elimina(sala.getId(), "admin");
         }
         assertFalse(luogoService.elenco().stream().anyMatch(l -> l.getId().equals(sala.getId())));
     }

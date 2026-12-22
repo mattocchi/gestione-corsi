@@ -127,7 +127,7 @@ public class GenitoreService {
         return spostati;
     }
 
-    /** Come {@link #elimina(Long)}, dalle viste: elimina la scheda genitore solo l'admin. */
+    /** Elimina la scheda genitore solo l'admin. */
     @Transactional
     public int elimina(Long genitoreId, String username) {
         permessi.verificaAdmin(username);
@@ -138,8 +138,7 @@ public class GenitoreService {
      * Elimina la scheda del genitore ma non il suo utente: i figli restano senza genitore e all'utente si toglie il
      * ruolo GENITORE (se era l'unico, resta senza ruoli). Restituisce quanti figli sono rimasti senza genitore.
      */
-    @Transactional
-    public int elimina(Long genitoreId) {
+    private int elimina(Long genitoreId) {
         Genitore genitore = genitoreRepository.findById(genitoreId)
             .orElseThrow(() -> new IllegalArgumentException("Genitore non trovato: " + genitoreId));
         List<Allievo> figli = allievoRepository.findAll().stream().filter(a -> genitore.equals(a.getGenitore())).toList();

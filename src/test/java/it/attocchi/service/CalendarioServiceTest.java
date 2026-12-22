@@ -114,8 +114,8 @@ class CalendarioServiceTest {
             // Lo staff vede sempre l'orario del gruppo
             assertEquals(LocalTime.of(11, 0), delGiorno(calendarioService.lezioniDelMese("insegnante2", OTTOBRE, null), 5).get(1).orario());
         } finally {
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
             // Assegnati al gruppo avevano preso il suo orario: tornano senza
             for (String username : List.of("allievo_chitarra1", "allievo_chitarra2", "allievo_chitarra3")) {
                 corsoService.impostaOrario(chitarra.getId(), allievoService.findByUsername(username).orElseThrow().getId(), null);
@@ -156,8 +156,8 @@ class CalendarioServiceTest {
             assertEquals(List.of("SATURDAY Corso di Chitarra 11:00-11:40 Grandi"),
                 calendarioService.settimanaTipo("allievo_chitarra3", null).stream().map(CalendarioServiceTest::testo).toList());
         } finally {
-            corsoService.eliminaGruppo(piccoli.getId());
-            corsoService.eliminaGruppo(grandi.getId());
+            corsoService.eliminaGruppo(piccoli.getId(), "admin");
+            corsoService.eliminaGruppo(grandi.getId(), "admin");
             for (String username : List.of("allievo_chitarra1", "allievo_chitarra3")) {
                 corsoService.impostaOrario(chitarra.getId(), allievoService.findByUsername(username).orElseThrow().getId(), null);
             }

@@ -82,7 +82,7 @@ class CorsoServiceTest {
             assertEquals(java.util.stream.IntStream.rangeClosed(1, 30).boxed().toList(),
                 dopo.stream().map(Lezione::getNumeroLezione).sorted().toList());
         } finally {
-            festivitaService.elimina(ponte.getId());
+            festivitaService.elimina(ponte.getId(), "admin");
             corsoService.aggiornaLezioni(canto.getId());
             lezioneService.impostaNote(terza.getId(), null, null, "admin");
         }
@@ -108,7 +108,7 @@ class CorsoServiceTest {
             assertTrue(corsoService.findPartecipanti(copia.getId()).isEmpty());
             assertTrue(lezioneService.findByCorso(copia.getId()).isEmpty());
         } finally {
-            corsoService.delete(corsoService.findById(copia.getId()));
+            corsoService.delete(corsoService.findById(copia.getId()), "admin");
         }
     }
 
@@ -126,7 +126,7 @@ class CorsoServiceTest {
             assertEquals(LocalDate.of(2025, 12, 15), copia.getScadenzaPrimaRata());
             assertEquals(LocalDate.of(2026, 2, 28), copia.getScadenzaSecondaRata());
         } finally {
-            corsoService.delete(corsoService.findById(copia.getId()));
+            corsoService.delete(corsoService.findById(copia.getId()), "admin");
             Corso ripristino = corsoService.findById(canto.getId());
             ripristino.setScadenzaPrimaRata(null);
             ripristino.setScadenzaSecondaRata(null);
@@ -163,7 +163,7 @@ class CorsoServiceTest {
             corsoService.generaLezioni(conNumero);
             assertEquals(4, lezioneService.findByCorso(salvato.getId()).size());
         } finally {
-            corsoService.delete(corsoService.findById(salvato.getId()));
+            corsoService.delete(corsoService.findById(salvato.getId()), "admin");
         }
     }
 
@@ -337,14 +337,14 @@ class CorsoServiceTest {
             assertEquals(Set.of(DayOfWeek.SATURDAY, DayOfWeek.MONDAY), giorniConPresenza(chitarra, allievo));
 
             // Gruppo eliminato: di nuovo tutti i giorni
-            corsoService.eliminaGruppo(gruppo.getId());
+            corsoService.eliminaGruppo(gruppo.getId(), "admin");
             assertNull(iscrizione(chitarra, allievo).getGruppo());
             assertTrue(corsoService.gruppi(chitarra.getId()).isEmpty());
             assertEquals(Set.of(DayOfWeek.TUESDAY, DayOfWeek.SATURDAY, DayOfWeek.MONDAY), giorniConPresenza(chitarra, allievo));
         } finally {
             corsoService.assegnaGruppo(chitarra.getId(), allievo.getId(), null);
             corsoService.impostaOrario(chitarra.getId(), allievo.getId(), null);
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
             if (nuovaSabato != null) {
                 lezioneService.eliminaAggiunta(nuovaSabato, "admin");
             }
@@ -394,7 +394,7 @@ class CorsoServiceTest {
                 corsoService.assegnaGruppo(chitarra.getId(), allievo.apply(n).getId(), null);
                 corsoService.impostaOrario(chitarra.getId(), allievo.apply(n).getId(), null);
             }
-            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId()));
+            corsoService.gruppi(chitarra.getId()).forEach(g -> corsoService.eliminaGruppo(g.getId(), "admin"));
             corsoService.rimuoviIscrizione(chitarra.getId(), nuovo.getId());
             allievoService.delete(allievoService.findById(nuovo.getId()));
         }
@@ -455,8 +455,8 @@ class CorsoServiceTest {
                 corsoService.assegnaGruppo(chitarra.getId(), a.getId(), null);
                 corsoService.impostaOrario(chitarra.getId(), a.getId(), null);
             });
-            corsoService.eliminaGruppo(martedi.getId());
-            corsoService.eliminaGruppo(sabato.getId());
+            corsoService.eliminaGruppo(martedi.getId(), "admin");
+            corsoService.eliminaGruppo(sabato.getId(), "admin");
             corsoService.generaLezioni(chitarra);
         }
         // Senza gruppi: come prima, 30 date con tutti gli iscritti e un contatore unico

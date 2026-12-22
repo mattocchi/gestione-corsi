@@ -330,7 +330,7 @@ public class CorsoService {
         return salvato;
     }
 
-    /** Come {@link #eliminaGruppo(Long)}, dalle viste: elimina il gruppo solo l'admin. */
+    /** Elimina il gruppo solo l'admin. */
     @Transactional
     public void eliminaGruppo(Long gruppoId, String username) {
         permessi.verificaAdmin(username);
@@ -338,8 +338,7 @@ public class CorsoService {
     }
 
     /** Elimina il gruppo: i suoi partecipanti restano senza gruppo (tutti i giorni del corso). */
-    @Transactional
-    public void eliminaGruppo(Long gruppoId) {
+    private void eliminaGruppo(Long gruppoId) {
         GruppoCorso gruppo = gruppoRepository.findById(gruppoId)
             .orElseThrow(() -> new IllegalArgumentException("Gruppo non trovato: " + gruppoId));
         verificaModificabile(gruppo.getCorso());
@@ -581,15 +580,14 @@ public class CorsoService {
         return dataInizio != null ? AnnoScolastico.di(dataInizio) : anno;
     }
 
-    /** Come {@link #delete(Corso)}, dalle viste: elimina il corso solo l'admin. */
+    /** Elimina il corso solo l'admin. */
     @Transactional
     public void delete(Corso corso, String username) {
         permessi.verificaAdmin(username);
         delete(corso);
     }
 
-    @Transactional
-    public void delete(Corso corso) {
+    private void delete(Corso corso) {
         if (pagamentoRepository.existsByCorso(corso.getId())) {
             throw new IllegalStateException("Il corso ha pagamenti registrati: eliminali prima di eliminare il corso");
         }
