@@ -216,7 +216,7 @@ public class EmailService {
     /**
      * Accesso del destinatario per il piede della conferma di iscrizione (null per gli altri documenti): a chi non è
      * mai entrato ({@link RecuperoPasswordService#invitabile}) un nuovo link d'invito valido
-     * {@link #VALIDITA_LINK_CONFERMA_GIORNI} giorni, che annulla i precedenti ({@code esempio}: link d'esempio per
+     * {@link #VALIDITA_LINK_CONFERMA_GIORNI} giorni, senza annullare i link già inviati ({@code esempio}: link d'esempio per
      * l'anteprima, senza creare nulla).
      */
     private Accesso accesso(TipoDocumento tipo, Iscrizione iscrizione, boolean esempio) {
@@ -231,7 +231,7 @@ public class EmailService {
         String email = user.getEmail().strip();
         boolean emailUnica = userRepository.findByEmailIgnoreCase(email).size() == 1;
         String link = esempio ? linkInvitoService.esempio()
-            : linkInvitoService.crea(user, VALIDITA_LINK_CONFERMA_GIORNI);
+            : linkInvitoService.crea(user, VALIDITA_LINK_CONFERMA_GIORNI, false);
         return Accesso.primo(user.getUsername(), emailUnica ? email : null, link, VALIDITA_LINK_CONFERMA_GIORNI);
     }
 

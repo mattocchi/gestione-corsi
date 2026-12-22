@@ -174,7 +174,7 @@ public class RecuperoPasswordService {
             user.setPassword(passwordEncoder.encode(nuovoToken()));
             log.info("Accesso di {} reimpostato da {}", user.getUsername(), username);
         }
-        String link = linkInvitoService.crea(user, VALIDITA_INVITO_GIORNI);
+        String link = linkInvitoService.crea(user, VALIDITA_INVITO_GIORNI, true);
         var esito = emailService.inviaMessaggio(user.getEmail(), oggettoInvito(tipo), corpoInvito(user, tipo, link));
         if (esito == Esito.ERRORE) {
             throw new IllegalStateException("Invio dell'email non riuscito per " + user.getUsername());

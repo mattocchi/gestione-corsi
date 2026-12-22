@@ -28,13 +28,18 @@ public class LinkInvitoService {
     }
 
     /**
-     * Nuovo link d'invito per {@code user}, valido {@code giorni} giorni: annulla i link precedenti dell'account (ne vale
-     * uno per volta) e aggiorna {@link User#getInvitatoIl()}. {@code user} dev'essere gestito dalla transazione.
+     * Nuovo link d'invito per {@code user}, valido {@code giorni} giorni, e aggiorna {@link User#getInvitatoIl()}.
+     * Con {@code annullaPrecedenti} i link precedenti dell'account (invito, recupero) non valgono più, come per un invito
+     * esplicito o una reimpostazione dell'accesso; senza (conferme di iscrizione) restano validi, così due conferme allo
+     * stesso genitore non si annullano a vicenda: al primo uso si annullano tutti. {@code user} dev'essere gestito dalla
+     * transazione.
      */
     @Transactional
-    public String crea(User user, int giorni) {
+    public String crea(User user, int giorni, boolean annullaPrecedenti) {
         String token = RecuperoPasswordService.nuovoToken();
-        recuperoPasswordRepository.deleteByUserId(user.getId());
+        if (annullaPrecedenti) {
+            recuperoPasswordRepository.deleteByUserId(user.getId());
+        }
         recuperoPasswordRepository.save(new RecuperoPassword(user, RecuperoPasswordService.hash(token),
             LocalDateTime.now().plusDays(giorni), true));
         user.setInvitatoIl(LocalDateTime.now());

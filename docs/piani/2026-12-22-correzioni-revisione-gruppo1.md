@@ -44,7 +44,7 @@ transazione, presenze senza controllo dei permessi, ricevuta senza pagamenti).
 | Passo | Cosa | File | Verifica | Stato |
 |---|---|---|---|---|
 | 1 | Salvataggio dalle schede: `UserService.aggiorna` (nome, cognome, email, telefono, ruoli aggiunti, password solo se scritta) e `aggiornaDaGestione` (in più ruoli ed "Attivo", per Utenti) sull'utente letto dal database; usati da Allievo/Genitore/Insegnante/Musicista/SchedeRuoli | `UserService`, `AllievoService`, `GenitoreService`, `InsegnanteService`, `MusicistaService`, `SchedeRuoliService`, test | test: salvataggio con oggetto vecchio non riporta indietro password/attivo/ultimo accesso; `./mvnw test` | [x] |
-| 2 | Le conferme di iscrizione non annullano i link già inviati (`LinkInvitoService.crea` con `annullaPrecedenti`) | `LinkInvitoService`, `EmailService`, `RecuperoPasswordService`, test | test: due conferme allo stesso genitore, entrambi i link validi; `./mvnw test` | [ ] |
+| 2 | Le conferme di iscrizione non annullano i link già inviati (`LinkInvitoService.crea` con `annullaPrecedenti`) | `LinkInvitoService`, `EmailService`, `RecuperoPasswordService`, test | test: due conferme allo stesso genitore, entrambi i link validi; `./mvnw test` | [x] |
 | 3 | Un invio = una transazione in `inviaConferme` e `invitaTutti` | `EmailService`, `RecuperoPasswordService` | `./mvnw test` | [ ] |
 | 4 | Presenze: `LezioneService.salvaPresenza` con controllo dei permessi, usato dal registro (Attuale e Tocco) | `LezioneService`, `RegistroLezioneView`, `RegistroCompatto`, test | test: insegnante di un altro corso rifiutato; `./mvnw test` | [ ] |
 | 5 | Ricevuta senza pagamenti non disponibile alle famiglie | `DocumentiService`, test | test; `./mvnw test` | [ ] |

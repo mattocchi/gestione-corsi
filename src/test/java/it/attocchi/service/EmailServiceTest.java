@@ -164,11 +164,11 @@ class EmailServiceTest {
             assertTrue(link.getFirst().getScadenza().isBefore(LocalDateTime.now().plusDays(31)));
             assertNotNull(userRepository.findByUsername("genitore3").orElseThrow().getInvitatoIl());
 
-            // Un secondo invio annulla il link precedente: ne vale uno per volta
+            // Un secondo invio (es. per un altro figlio) non annulla il link precedente: valgono entrambi
             emailService.invia(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(), "segreteria");
             List<RecuperoPassword> nuovi = linkDi(genitore);
-            assertEquals(1, nuovi.size());
-            assertFalse(nuovi.getFirst().getTokenHash().equals(link.getFirst().getTokenHash()));
+            assertEquals(2, nuovi.size());
+            assertTrue(nuovi.stream().anyMatch(l -> l.getTokenHash().equals(link.getFirst().getTokenHash())));
 
         } finally {
             recuperoPasswordRepository.deleteAll(linkDi(genitore));
