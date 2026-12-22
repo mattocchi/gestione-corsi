@@ -334,6 +334,11 @@ public class PagamentoService {
         this.genitoreRepository = genitoreRepository;
     }
 
+    /** {@code true} se l'iscrizione ha pagamenti (e quindi una ricevuta). */
+    public boolean haPagamenti(Long corsoId, Long allievoId) {
+        return pagamentoRepository.existsByIscrizione(corsoId, allievoId);
+    }
+
     public Iscrizione findIscrizione(Long corsoId, Long allievoId) {
         return iscrizione(corsoId, allievoId);
     }

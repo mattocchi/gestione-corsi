@@ -166,10 +166,12 @@ public class DocumentiService {
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException(tipo.getBreve() + " non trovata");
         }
-        // Il corso in preparazione (non pubblicato) lo vede solo lo staff
         // Il corso in preparazione e il tipo non pubblicato li vede solo lo staff
+        // Alle famiglie la ricevuta solo con pagamenti, come nel loro elenco (ElencoDocumentiService)
         if (!puoVedere(iscrizione.getAllievo(), username)
-                || ((!iscrizione.getCorso().isPubblicato() || !pubblicazioneDocumentiService.visibile(tipo)) && !staff(username))) {
+                || ((!iscrizione.getCorso().isPubblicato() || !pubblicazioneDocumentiService.visibile(tipo)
+                    || (tipo == TipoDocumento.RICEVUTA && !pagamentoService.haPagamenti(corsoId, allievoId)))
+                    && !staff(username))) {
             throw new IllegalArgumentException(tipo.getBreve() + " non trovata");
         }
         return new Pdf(nomeFile(tipo, iscrizione), documentoPdf(tipo, corsoId, allievoId));

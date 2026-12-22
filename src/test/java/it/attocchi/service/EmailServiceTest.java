@@ -334,11 +334,11 @@ class EmailServiceTest {
         assertEquals("genitore3@example.com", riepilogo.getDestinatario());
         assertEquals(2, emailService.tuttiGliInvii().size());
 
-        // Documenti non suoi: come per l'anteprima, "non trovato"; ricevuta senza pagamenti: niente da inviare
+        // Documenti non suoi e ricevuta senza pagamenti: come per l'anteprima, "non trovato"
         assertThrows(IllegalArgumentException.class,
             () -> emailService.inviaAMe(TipoDocumento.CONFERMA_ISCRIZIONE, canto.getId(), allievo.getId(), "genitore1"));
         assertThrows(IllegalArgumentException.class, () -> emailService.inviaRiepilogoAMe(genitoreId, null, "2024/2025", "genitore1"));
-        assertThrows(IllegalStateException.class,
+        assertThrows(IllegalArgumentException.class,
             () -> emailService.inviaAMe(TipoDocumento.RICEVUTA, canto.getId(), allievo.getId(), "genitore3"));
         assertEquals(2, emailService.tuttiGliInvii().size());
     }

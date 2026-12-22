@@ -355,6 +355,28 @@ class DocumentiServiceTest {
     }
 
     @Test
+    void ricevuta_allaFamigliaSoloConPagamenti() {
+        // Un'iscrizione dei figli di un genitore con e una senza pagamenti
+        List<PagamentoService.RigaPagamento> righe = genitoreService.findAll().stream()
+            .flatMap(g -> pagamentoService.righePagamentiDeiFigli(g.getUser().getUsername()).stream())
+            .filter(r -> r.corso().isPubblicato())
+            .toList();
+        PagamentoService.RigaPagamento senza = righe.stream()
+            .filter(r -> !pagamentoService.haPagamenti(r.corso().getId(), r.allievo().getId())).findFirst().orElseThrow();
+        PagamentoService.RigaPagamento con = righe.stream()
+            .filter(r -> pagamentoService.haPagamenti(r.corso().getId(), r.allievo().getId())).findFirst().orElseThrow();
+        String genitoreSenza = senza.allievo().getGenitore().getUser().getUsername();
+        String genitoreCon = con.allievo().getGenitore().getUser().getUsername();
+
+        assertThrows(IllegalArgumentException.class,
+            () -> documentiService.ricevutaPer(senza.corso().getId(), senza.allievo().getId(), genitoreSenza));
+        assertNotNull(documentiService.confermaPer(senza.corso().getId(), senza.allievo().getId(), genitoreSenza));
+        assertNotNull(documentiService.ricevutaPer(con.corso().getId(), con.allievo().getId(), genitoreCon));
+        // Lo staff la vede comunque
+        assertNotNull(documentiService.ricevutaPer(senza.corso().getId(), senza.allievo().getId(), "segreteria"));
+    }
+
+    @Test
     void allievoAdulto_vedeIPropriPagamentiERiepilogo() throws IOException {
         it.attocchi.entity.Allievo allievo = allievoService.findByUsername("allievo_canto1").orElseThrow();
         it.attocchi.entity.Genitore genitore = allievo.getGenitore();
@@ -370,9 +392,11 @@ class DocumentiServiceTest {
             assertEquals(1, pagamentoService.righePagamentiPropri("allievo_canto1").size());
             assertEquals(0, new BigDecimal("600").compareTo(pagamentoService.situazionePropria("allievo_canto1").orElseThrow().quota()));
             assertEquals(java.util.List.of("2024/2025"), pagamentoService.anniDellAllievo(allievo.getId()));
-            assertNotNull(documentiService.ricevutaPer(cantoId, allievo.getId(), "allievo_canto1"));
+            assertNotNull(documentiService.confermaPer(cantoId, allievo.getId(), "allievo_canto1"));
+            // Senza pagamenti non c'è la ricevuta
+            assertThrows(IllegalArgumentException.class, () -> documentiService.ricevutaPer(cantoId, allievo.getId(), "allievo_canto1"));
             // Un altro allievo non vede i suoi documenti
-            assertThrows(IllegalArgumentException.class, () -> documentiService.ricevutaPer(cantoId, allievo.getId(), "allievo_canto2"));
+            assertThrows(IllegalArgumentException.class, () -> documentiService.confermaPer(cantoId, allievo.getId(), "allievo_canto2"));
 
             DocumentiService.Pdf pdf = documentiService.riepilogoAllievoPer(allievo.getId(), "2024/2025", "allievo_canto1");
             assertEquals("riepilogo-pagamenti-allievo-canto1-2024-2025.pdf", pdf.nomeFile());
