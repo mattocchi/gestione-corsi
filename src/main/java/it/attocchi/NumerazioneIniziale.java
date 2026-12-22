@@ -10,8 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * All'avvio, in ogni profilo, rinumera per giorno della settimana le lezioni dei corsi con gruppi (vedi
- * {@link NumerazioneLezioni}): sistema i numeri delle lezioni generate prima di questa regola. Dopo
- * {@link GruppiIniziali}, che crea i gruppi dai giorni per allievo della versione precedente.
+ * {@link NumerazioneLezioni}): sistema i numeri delle lezioni generate prima di questa regola.
  */
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE)
