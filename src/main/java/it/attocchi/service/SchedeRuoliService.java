@@ -248,10 +248,16 @@ public class SchedeRuoliService {
         return salvaUtente(user, rawPassword);
     }
 
-    /** Salva l'utente da Gestione Utenti e crea le schede che mancano per i suoi ruoli. */
+    /**
+     * Salva l'utente da Gestione Utenti e crea le schede che mancano per i suoi ruoli; togliendo il ruolo MUSICISTA la
+     * scheda resta come associato che non suona.
+     */
     @Transactional
     public User salvaUtente(User user, String rawPassword) {
         User salvato = userService.aggiornaDaGestione(user, rawPassword);
+        if (!salvato.getRoles().contains("MUSICISTA")) {
+            musicistaRepository.findByUserId(salvato.getId()).filter(Musicista::isSuona).ifPresent(m -> m.setSuona(false));
+        }
         completaSchede(salvato);
         return salvato;
     }
@@ -265,7 +271,9 @@ public class SchedeRuoliService {
         schede.put("INSEGNANTE", insegnanteRepository.findAll().stream().map(i -> i.getUser().getId()).collect(Collectors.toSet()));
         schede.put("GENITORE", genitoreRepository.findAll().stream().map(g -> g.getUser().getId()).collect(Collectors.toSet()));
         schede.put("ALLIEVO", allievoRepository.findAll().stream().map(a -> a.getUser().getId()).collect(Collectors.toSet()));
-        schede.put("MUSICISTA", musicistaRepository.findAll().stream().map(m -> m.getUser().getId()).collect(Collectors.toSet()));
+        // Gli associati che non suonano hanno la scheda senza il ruolo MUSICISTA: non è un'incongruenza
+        schede.put("MUSICISTA", musicistaRepository.findAll().stream().filter(Musicista::isSuona)
+            .map(m -> m.getUser().getId()).collect(Collectors.toSet()));
         Map<Long, List<String>> incongruenze = new HashMap<>();
         for (User user : userRepository.findAll()) {
             schede.forEach((ruolo, utentiConScheda) -> {
@@ -312,13 +320,16 @@ public class SchedeRuoliService {
             allievoRepository.save(allievo);
             create++;
         }
-        if (user.getRoles().contains("MUSICISTA") && musicistaRepository.findByUserId(user.getId()).isEmpty()) {
+        Optional<Musicista> associato = musicistaRepository.findByUserId(user.getId());
+        if (user.getRoles().contains("MUSICISTA") && associato.isEmpty()) {
             Musicista musicista = new Musicista();
             musicista.setUser(user);
             anagraficaEsistente(user).ifPresent(da -> Anagrafica.copia(da, musicista));
             musicistaRepository.save(musicista);
             create++;
         }
+        // Un associato che non suonava riceve il ruolo MUSICISTA (Utenti): ora suona nella banda
+        associato.filter(m -> !m.isSuona() && user.getRoles().contains("MUSICISTA")).ifPresent(m -> m.setSuona(true));
         return create;
     }
 

@@ -138,7 +138,7 @@ public class AdesioneService implements EventoService.DateEliminate {
 
     /** Perché il musicista non può rispondere all'evento (non musicista, non attivo, evento chiuso), o null. */
     public String motivoPerNonRispondere(Evento evento, Optional<Musicista> musicista, LocalDate oggi) {
-        if (musicista.isEmpty()) {
+        if (musicista.isEmpty() || !musicista.get().isSuona()) {
             return "Solo i musicisti della banda rispondono agli eventi";
         }
         if (!musicista.get().isAttivo()) {
@@ -264,7 +264,7 @@ public class AdesioneService implements EventoService.DateEliminate {
         Map<Long, Adesione> perMusicista = new HashMap<>();
         adesioneRepository.findByEventoId(eventoId).forEach(a -> perMusicista.put(a.getMusicista().getId(), a));
         Map<Long, Musicista> musicisti = new LinkedHashMap<>();
-        musicistaRepository.findByAttivoTrue().forEach(m -> musicisti.put(m.getId(), m));
+        musicistaRepository.findByAttivoTrue().stream().filter(Musicista::isSuona).forEach(m -> musicisti.put(m.getId(), m));
         perMusicista.values().stream().filter(a -> !a.getRisposte().isEmpty())
             .forEach(a -> musicisti.putIfAbsent(a.getMusicista().getId(), a.getMusicista()));
 

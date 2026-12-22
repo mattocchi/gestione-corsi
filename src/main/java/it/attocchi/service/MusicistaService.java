@@ -52,20 +52,26 @@ public class MusicistaService implements SezioneService.SezioneUsata {
         this.linkAdesioneRepository = linkAdesioneRepository;
     }
 
-    /** Musicisti che l'utente può vedere: tutti per admin, segreteria e maestro, quelli delle sue sezioni per lo staff. */
+    /**
+     * Associati che l'utente può vedere: tutti per admin e segreteria, chi suona per il maestro, chi suona nelle sue
+     * sezioni per lo staff.
+     */
     public List<Musicista> visibiliA(String username) {
-        if (permessi.gestisceEventi(username)) {
+        if (ruoli.isStaff(username)) {
             return musicistaRepository.findAll().stream().sorted(PER_SEZIONE).toList();
+        }
+        if (permessi.gestisceEventi(username)) {
+            return musicistaRepository.findAll().stream().filter(Musicista::isSuona).sorted(PER_SEZIONE).toList();
         }
         List<Sezione> sezioni = permessi.sezioniStaff(username);
         return musicistaRepository.findAll().stream()
-            .filter(m -> m.getSezioni().stream().anyMatch(sezioni::contains))
+            .filter(m -> m.isSuona() && m.getSezioni().stream().anyMatch(sezioni::contains))
             .sorted(PER_SEZIONE).toList();
     }
 
-    /** Musicisti attivi: possono rispondere agli eventi. */
+    /** Associati attivi che suonano nella banda: possono rispondere agli eventi. */
     public List<Musicista> attivi() {
-        return musicistaRepository.findByAttivoTrue().stream().sorted(PER_SEZIONE).toList();
+        return musicistaRepository.findByAttivoTrue().stream().filter(Musicista::isSuona).sorted(PER_SEZIONE).toList();
     }
 
     public Musicista trova(Long id) {
@@ -93,15 +99,20 @@ public class MusicistaService implements SezioneService.SezioneUsata {
     }
 
     /**
-     * Salva insieme utente e scheda (admin e segreteria). Un musicista nuovo riceve il ruolo MUSICISTA; senza
-     * username ha un accesso generato e disattivato ({@link UserService#accessoGeneratoSeManca}). La sezione
-     * principale è obbligatoria e non può essere anche secondaria; il numero di registro, se c'è, è positivo e unico; data e mezzo del versamento della quota restano solo
-     * negli anni con la quota versata.
+     * Salva insieme utente e scheda dell'associato (admin e segreteria). Chi suona nella banda ha il ruolo MUSICISTA e
+     * la sezione principale (obbligatoria, mai anche secondaria); chi non suona non ha sezioni e perde il ruolo, con le
+     * sue sessioni chiuse. Un associato nuovo senza username ha un accesso generato e disattivato
+     * ({@link UserService#accessoGeneratoSeManca}). Il numero di registro, se c'è, è positivo e unico; data e mezzo
+     * restano solo con la quota versata o con la donazione, che deve essere maggiore di zero.
      */
     @Transactional
     public Musicista salva(Musicista musicista, User user, String rawPassword) {
-        if (musicista.getSezionePrincipale() == null) {
+        if (musicista.isSuona() && musicista.getSezionePrincipale() == null) {
             throw new IllegalArgumentException("Scegli la sezione principale");
+        }
+        if (!musicista.isSuona()) {
+            musicista.setSezionePrincipale(null);
+            musicista.getSezioniSecondarie().clear();
         }
         Integer numero = musicista.getNumeroRegistro();
         if (numero != null && numero < 1) {
@@ -122,14 +133,33 @@ public class MusicistaService implements SezioneService.SezioneUsata {
             t.setDataVersamento(null);
             t.setMezzo(null);
         });
+        musicista.getTesseramenti().values().stream()
+            .filter(t -> t.getImportoDonazione() != null && t.getImportoDonazione().signum() <= 0).findFirst()
+            .ifPresent(t -> {
+                throw new IllegalArgumentException("La donazione deve essere maggiore di zero");
+            });
+        // Data e mezzo della donazione solo con la donazione
+        musicista.getTesseramenti().values().stream().filter(t -> !t.haDonazione()).forEach(t -> {
+            t.setDataDonazione(null);
+            t.setMezzoDonazione(null);
+        });
         Set<Sezione> secondarie = new HashSet<>(musicista.getSezioniSecondarie());
         secondarie.remove(musicista.getSezionePrincipale());
         musicista.setSezioniSecondarie(secondarie);
-        if (musicista.getId() == null) {
+        if (musicista.isSuona()) {
             user.getRoles().add(PermessiBanda.MUSICISTA);
+        } else {
+            user.getRoles().remove(PermessiBanda.MUSICISTA);
+        }
+        if (musicista.getId() == null) {
             rawPassword = userService.accessoGeneratoSeManca(user, rawPassword);
         }
-        musicista.setUser(userService.aggiorna(user, rawPassword));
+        User salvato = userService.aggiorna(user, rawPassword);
+        // aggiorna aggiunge i ruoli ma non li toglie: chi non suona più perde il ruolo e le sessioni aperte
+        if (!musicista.isSuona() && salvato.getRoles().remove(PermessiBanda.MUSICISTA)) {
+            eventi.publishEvent(AccessoRevocato.di(salvato.getUsername()));
+        }
+        musicista.setUser(salvato);
         return musicistaRepository.save(musicista);
     }
 

@@ -736,7 +736,7 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
   _Chiarimento 2026-12-22: Tipo di socio sulla scheda: Ordinario / Onorario / Sostenitore, valido per tutti gli anni; l'onorario non deve versare la quota. Nel tesseramento di ogni anno una Donazione (importo, data e mezzo) per qualsiasi socio, anche insieme alla quota; colonna, filtro e totali separati da quelli delle quote._
 * [ ] Verifica che nella sezione Musicisti possiamo gestire questi aspetti in vista della prossima gestione di assemblea associativa, che ci siano adeguati filtri in elenco per filtrare.
   _Chiarimento 2026-12-22: Filtro "In regola" nell'anno: ordinari e sostenitori con la quota versata, onorari attivi sempre, con il conteggio; il resto della gestione dell'assemblea si farà dopo._
-* [ ] La partecipazione agli eventi riguarda soci attivi.
+* [x] La partecipazione agli eventi riguarda soci attivi. _(completata 2026-12-22)_
   _Chiarimento 2026-12-22: Rispondono agli eventi gli associati attivi che suonano nella banda._
 
 ### EVENTI
