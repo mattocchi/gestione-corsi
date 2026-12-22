@@ -46,7 +46,7 @@ stesse regole di Utenti; limitare i tentativi di login e le richieste di recuper
 | 3 | Chiusura delle sessioni dopo disattivazione, sospensione, eliminazione, ruolo tolto | `SessioniUtenti`, `UserService`, `SchedeRuoliService`, `GenitoreService`, `InsegnanteService`, `MusicistaService`, test | test sul registro delle sessioni; `./mvnw test` | [x] Evento `AccessoRevocato` dai servizi, `SessioniUtenti` chiude dopo il commit. |
 | 4 | Blocco del login dopo 5 tentativi sbagliati per 15 minuti, messaggio in `LoginView` | `security/TentativiAccesso`, `SecurityConfig`, `LoginView`, test | test MockMvc sul filtro di login (come `LoginTest`) | [x] Test sull'`AuthenticationManager` del form, come gli altri di `LoginTest`. |
 | 5 | Recupero password: al massimo 3 email per account all'ora | `RecuperoPasswordService`, test | test | [x] |
-| 6 | CLAUDE.md e registro del piano | `CLAUDE.md`, questo file | — | [ ] |
+| 6 | CLAUDE.md e registro del piano | `CLAUDE.md`, questo file | — | [x] Aggiornato anche con le correzioni del gruppo 1. |
 
 ## Fuori ambito
 
@@ -56,3 +56,18 @@ attuale nel profilo (rafforzamenti minori della revisione, da decidere).
 
 ## Registro
 
+Eseguito il 2026-12-22, un commit per passo, `./mvnw test` verde dopo ogni passo (con JDK 21): 453 test, nessun
+errore (446 all'inizio; nuovi `PermessiTest`, `SchedeRuoliServiceTest.eliminaAllievo_comeInUtenti`,
+`SessioniUtentiTest.disattivatoOConUnRuoloInMeno_…`, `LoginTest.troppiTentativi_…`,
+`RecuperoPasswordServiceTest.richiesta_alMassimoTreEmailAllOraPerAccount`).
+
+- Passo 1: i metodi di eliminazione senza username restano pubblici senza controlli, perché i test li usano per
+  ripulire (oltre 100 chiamate); toglierli o renderli interni è nel gruppo 4 (semplificazione).
+- Passo 2: Allievi eliminava al primo clic, senza conferma: aggiunta la finestra di conferma, che dice se si elimina
+  anche l'utente.
+- Passo 4: il conteggio è per nome scritto nel form, quindi username ed email dello stesso account hanno contatori
+  separati (al massimo 10 tentativi alternandoli). Il blocco vale anche per l'utente vero: chi conosce un username può
+  bloccarlo per 15 minuti (scelta accettata).
+- Passi 4 e 5: contatori in memoria, si azzerano al riavvio (un solo server).
+- Non provato nel browser: il messaggio "Troppi tentativi" usa lo stesso meccanismo già provato per "Account sospeso".
+- Restano fuori: `@Version`, gruppi 3 e 4 della revisione.
