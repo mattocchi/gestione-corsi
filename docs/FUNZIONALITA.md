@@ -725,3 +725,16 @@ Riferimento di ogni voce: `[F-AAAA-MM-GG/AMBITO.n]` (vedi `CLAUDE.md`, *Feature 
 * [x] Eventi: dopo un tocco aggiornare solo i conteggi, senza ricaricare tutto il prospetto e ridisegnare tabella e "Condividi" (punto 2 della proposta). _(completata 2026-12-10)_
   _Chiarimento 2026-12-10: Dopo un tocco si rilegge il prospetto (economico dopo il punto 3) e si aggiornano solo le righe e i conteggi cambiati, anche quelli cambiati da altri; "Condividi e promemoria" si ridisegna solo se cambiano i musicisti da sollecitare o da ricordare._
 * [x] Eventi: eliminare le query ripetute per ogni musicista nel prospetto (punto 3 della proposta). _(completata 2026-12-10)_
+
+## FUNZIONALITA del 22-12-2026
+
+### ASSOCIATI
+
+* [ ] Gestione migliorata degli associati: sulla sezione Musicisti di fatto vorrei gestire elenco Associati in cui possiamo eventualmente filtrare per attivi e non attivi, quelli che sono musicisti e non.
+* [ ] Alcuni associati sono ad esempio soci onorari, e non versano la quota iscrizione ma accade che talvolta fanno comunque una donazione quindi anziché segnare quota di iscrizione versata segnamo un importo che hanno versato come donazione simbolica (a volte anche di più della quota associativa).
+* [ ] Verifica che nella sezione Musicisti possiamo gestire questi aspetti in vista della prossima gestione di assemblea associativa, che ci siano adeguati filtri in elenco per filtrare.
+* [ ] La partecipazione agli eventi riguarda soci attivi.
+
+### EVENTI
+
+* [ ] Alcuni eventi potrebbero essere annullati: vorrei indicare gli eventi per cui abbiamo raccolto adesioni che poi vengono annullati o non confermati.
